@@ -738,9 +738,8 @@ convertFnCall = convertFnCallImpl
 
 // --- Block conversion ---
 
-// Converts a scope's statements. The members of a recursive group, a maximal
-// run of adjacent named fns, are registered with their declared types before
-// any member's body is converted, so that the members can call each other.
+// Converts a scope's statements. A recursive group's members are registered
+// with their declared types before any member's body is converted.
 fn convertStatementsImpl(nodes: array[any], pkg: any, tables: any): array[any] {
     val converted: array[any] = []
     var i = 1

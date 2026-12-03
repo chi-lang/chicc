@@ -68,13 +68,10 @@ pub fn unrecognizedName(name: string, cp: { line: int, column: int } | unit): Me
     newMessage("UNRECOGNIZED_NAME", "Name '$name' was not recognized", cp)
 }
 
-// Two members of one recursive group, a run of adjacent named fns, share a name.
 pub fn duplicateGroupMember(name: string, cp: { line: int, column: int } | unit): Message {
     newMessage("DUPLICATE_NAME", "Function '$name' is declared twice in one group of adjacent fns", cp)
 }
 
-// A recursive group member reads `name`, which resolves outside the group,
-// while a later member of the group declares `name`.
 pub fn groupMemberShadowsName(name: string, cp: { line: int, column: int } | unit): Message {
     newMessage("SHADOWED_NAME", "Name '$name' resolves outside this group of adjacent fns, but a later fn of the group declares '$name'. Rename one of them or separate the fns with another statement.", cp)
 }
