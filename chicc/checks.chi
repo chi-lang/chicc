@@ -3,41 +3,46 @@ package chicc/checks
 import std/lang { luaExpr, embedLua }
 import chicc/types { Type, tUnit, typeEquals }
 import chicc/unification { newConstraint, tryUnify }
-import chicc/messages { unrecognizedName, ambiguousName, cannotAccessInternalName, notAFunction, cannotChangeImmutableVariable, typeMismatch, genericError }
+import chicc/messages { unrecognizedName, ambiguousName, duplicateGroupMember, groupMemberShadowsName, cannotAccessInternalName, notAFunction, cannotChangeImmutableVariable, typeMismatch, genericError }
 import chicc/ast { exprChildren }
-import chicc/symbols { CompileTables, ctIsFailedName }
+import chicc/parse_ast { namedFnRunEnd }
+import chicc/symbols { CompileTables, ctIsFailedName, ctGetAliasedPackage, ctGetLocalSymbol, lookupLoadedPublicSymbolQualifiers }
+import std/lang.map { emptyMap }
 
 // --- Module-level state for checkNames ---
 
-var cnDefinedNames: any = unit
+// A name in scope. A member of the recursive group being walked keeps its
+// position in the group, and whether its name resolves outside the group, until
+// its own declaration is walked; any other name has index 0.
+type ScopeName = { group: { current: int }, index: int, resolvesOutside: bool }
+
+val plainName: ScopeName = { group: { current: 0 }, index: 0, resolvesOutside: false }
+
+var cnDefinedNames = emptyMap[string, ScopeName]()
 var cnMessages: any = unit
 var cnCtRef: any = unit
 // Number of weave templates enclosing the node being walked
 var cnWeaveDepth: int = 0
 
 fn cnInit(ct: any, messages: any) {
-    cnDefinedNames = luaExpr("{}")
+    cnDefinedNames = emptyMap[string, ScopeName]()
     cnMessages = messages
     cnCtRef = ct
     cnWeaveDepth = 0
 }
 
 fn cnHasName(name: string): bool {
-    val names = cnDefinedNames
-    val result: bool = luaExpr("names[name] == true")
-    result
+    cnDefinedNames.get(name) != unit
 }
 
 fn cnAddName(name: string) {
-    val names = cnDefinedNames
-    embedLua("names[name] = true")
+    cnDefinedNames.put(name, plainName)
 }
 
 fn cnWithNewScope(f: () -> unit) {
-    // Copy current scope into a new Lua table
     val prevNames = cnDefinedNames
-    val newNames: any = luaExpr("{}")
-    embedLua("for k, v in pairs(prevNames) do newNames[k] = v end")
+    val newNames = emptyMap[string, ScopeName]()
+    for name in prevNames.keys() { newNames.put(name, prevNames.get(name)) }
     cnDefinedNames = newNames
     f()
     cnDefinedNames = prevNames
@@ -57,34 +62,58 @@ fn cnSectionToCp(sec: any): { line: int, column: int } | unit {
     }
 }
 
+fn cnInTables(varName: string): bool {
+    val ct = cnCtRef
+    ct != unit && (ctGetAliasedPackage(ct as CompileTables, varName) != unit || ctGetLocalSymbol(ct as CompileTables, varName) != unit)
+}
+
+// Whether `name`, declared by a member of a recursive group, also resolves
+// to exactly one binding outside the group. At package level, a symbol of the
+// package itself, declared earlier or known from an earlier load of the
+// package, binds the same package member, so the reference keeps its target.
+fn cnResolvesOutsideGroup(name: string, atPackage: bool): bool {
+    if cnHasName(name) { return atPackage == false }
+    val ct = cnCtRef as CompileTables
+    if ctGetAliasedPackage(ct, name) != unit { return true }
+    val pkg = ct.currentPackage
+    val ownQualifier = "${pkg.moduleName}/${pkg.packageName}"
+    val sym = ctGetLocalSymbol(ct, name)
+    if sym != unit {
+        return atPackage == false || "${sym.moduleName}/${sym.packageName}" != ownQualifier
+    }
+    val quals = lookupLoadedPublicSymbolQualifiers(name)
+    quals.size() == 1 && (atPackage == false || quals[1] != ownQualifier)
+}
+
 // Reports `varName` at `sec` unless it is in scope, resolves to exactly one
 // symbol through the compile tables, or already failed with its own message.
+// A group member read before its declaration while its name also resolves
+// outside the group is reported too: the read would silently change meaning.
 fn cnCheckName(varName: string, sec: any) {
-    if cnHasName(varName) == false {
-        val ct = cnCtRef
-        val aliased = luaExpr("ct ~= nil and require('chicc/symbols').ctGetAliasedPackage(ct, varName) or nil") as any
-        if aliased == unit {
-            val localSym = luaExpr("ct ~= nil and require('chicc/symbols').ctGetLocalSymbol(ct, varName) or nil") as any
-            if localSym == unit && ctIsFailedName(ct as CompileTables, varName) == false {
-                // Fallback: a public symbol from any loaded package is
-                // reachable without an explicit import (JVM-style). When more
-                // than one loaded package exports the name we must not pick
-                // one silently — report the ambiguity so the user qualifies,
-                // aliases, or uses UFCS.
-                val quals = luaExpr("require('chicc/symbols').lookupLoadedPublicSymbolQualifiers(varName)") as array[string]
-                val qcount = luaExpr("#quals") as int
-                val cp = cnSectionToCp(sec)
-                if qcount == 0 {
-                    cnAddMessage(unrecognizedName(varName, cp))
-                } else if qcount > 1 {
-                    val joined = luaExpr("table.concat(quals, ', ')") as string
-                    cnAddMessage(ambiguousName(varName, joined, cp))
-                }
-                // qcount == 1: resolves unambiguously, no message
+    val entry: ScopeName | unit = cnDefinedNames.get(varName)
+    if entry == unit {
+        if cnInTables(varName) == false && ctIsFailedName(cnCtRef as CompileTables, varName) == false {
+            // Fallback: a public symbol from any loaded package is
+            // reachable without an explicit import (JVM-style). When more
+            // than one loaded package exports the name we must not pick
+            // one silently — report the ambiguity so the user qualifies,
+            // aliases, or uses UFCS.
+            val quals = lookupLoadedPublicSymbolQualifiers(varName)
+            val cp = cnSectionToCp(sec)
+            if quals.size() == 0 {
+                cnAddMessage(unrecognizedName(varName, cp))
+            } else if quals.size() > 1 {
+                cnAddMessage(ambiguousName(varName, quals.joinToStringWithSeparator(", "), cp))
             }
+            // one qualifier: resolves unambiguously, no message
         }
+    } else if entry.resolvesOutside && entry.index > entry.group.current {
+        cnAddMessage(groupMemberShadowsName(varName, cnSectionToCp(sec)))
     }
 }
+
+// Forward declaration: cnWalkParseAst and cnWalkStatementsImpl call each other.
+var cnWalkStatements: (array[any], bool) -> unit = { items, atPackage -> unit }
 
 fn cnWalkParseAst(node: any) {
     val tag = luaExpr("node.tag") as string
@@ -110,14 +139,7 @@ fn cnWalkParseAst(node: any) {
                 cnAddName(argName)
                 i = i + 1
             }
-            val body = luaExpr("node.body") as any
-            val bodyCount = luaExpr("#body") as int
-            var j = 1
-            while j <= bodyCount {
-                val item = luaExpr("body[j]") as any
-                cnWalkParseAst(item)
-                j = j + 1
-            }
+            cnWalkStatements(node.body as array[any], false)
         })
     } else if tag == "ParseFor" {
         // The iterable, state and init are evaluated before the loop
@@ -208,16 +230,7 @@ fn cnWalkParseAst(node: any) {
             i = i + 1
         }
     } else if tag == "ParseBlock" {
-        cnWithNewScope({
-            val body = luaExpr("node.body") as any
-            val bodyCount = luaExpr("#body") as int
-            var i = 1
-            while i <= bodyCount {
-                val item = luaExpr("body[i]") as any
-                cnWalkParseAst(item)
-                i = i + 1
-            }
-        })
+        cnWithNewScope({ cnWalkStatements(node.body as array[any], false) })
     } else if tag == "ParseGroup" {
         val value = luaExpr("node.value") as any
         if value != unit { cnWalkParseAst(value) }
@@ -342,6 +355,42 @@ fn cnWalkParseAst(node: any) {
     }
 }
 
+fn cnWalkGroup(items: array[any], first: int, last: int, atPackage: bool) {
+    val group = { current: 0 }
+    val names: array[string] = []
+    var k = first
+    while k <= last {
+        val node = items[k]
+        val name = node.name as string
+        if names.any { n -> n == name } {
+            cnAddMessage(duplicateGroupMember(name, cnSectionToCp(node.section)))
+        } else {
+            names.push(name)
+            cnDefinedNames.put(name, { group: group, index: k - first + 1, resolvesOutside: cnResolvesOutsideGroup(name, atPackage) })
+        }
+        k = k + 1
+    }
+    k = first
+    while k <= last {
+        group.current = k - first + 1
+        cnWalkParseAst(items[k])
+        k = k + 1
+    }
+}
+
+// Walks a scope's statements. The members of a recursive group, a maximal run
+// of adjacent named fns, are in scope in all the members' bodies.
+fn cnWalkStatementsImpl(items: array[any], atPackage: bool) {
+    var i = 1
+    while i <= items.size() {
+        val last = namedFnRunEnd(items, i)
+        if last > i { cnWalkGroup(items, i, last, atPackage) } else { cnWalkParseAst(items[i]) }
+        i = last + 1
+    }
+}
+
+cnWalkStatements = cnWalkStatementsImpl
+
 // --- Public API: checkNames ---
 // nodes: array of ParseAst (the code field from ParseProgram)
 // ct: CompileTables
@@ -367,13 +416,7 @@ pub fn importConflictCheck(imports: any, messages: any): unit {
 
 pub fn checkNames(nodes: any, ct: any, messages: any): unit {
     cnInit(ct, messages)
-    val count = luaExpr("#nodes") as int
-    var i = 1
-    while i <= count {
-        val node = luaExpr("nodes[i]") as any
-        cnWalkParseAst(node)
-        i = i + 1
-    }
+    cnWalkStatements(nodes as array[any], true)
 }
 
 // =================================================================

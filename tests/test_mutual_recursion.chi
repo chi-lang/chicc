@@ -1,0 +1,127 @@
+import chicc/test_util { test, assertEqual, summary }
+import chicc/compiler { compileToLua, newLuaCompilationEnv }
+import std/lang { loadLuaCode }
+
+// A recursive group is a maximal run of adjacent named fns in one scope; its
+// members see each other's names in their bodies.
+
+fn codesOf(result: any): string {
+    val messages = result.messages as array[any]
+    messages.map { m -> m.code as string }.joinToStringWithSeparator(",")
+}
+
+fn messageCodes(src: string): string {
+    codesOf(compileToLua(src, newLuaCompilationEnv()))
+}
+
+// Compiles `src`, expecting no messages, runs it and returns its `r`.
+// Each source declares its own package so that members left by one test are
+// not seen by the next.
+fn runR(src: string): any {
+    val result: any = compileToLua(src, newLuaCompilationEnv())
+    assertEqual(codesOf(result), "")
+    if result.luaCode == unit { return unit }
+    val run = loadLuaCode(result.luaCode as string) as () -> any
+    val pkg: any = run()
+    if pkg == unit { unit } else { pkg.r }
+}
+
+// The test runtime resolves unknown Lua globals through package tables, so
+// every member has a name no other package defines.
+
+test("fn: adjacent local fns call each other") {
+    val src = "package t74/a1\nfn outer(n: int): bool {\n    fn isEven74a1(k: int): bool { if k == 0 { true } else { isOdd74a1(k - 1) } }\n    fn isOdd74a1(k: int): bool { if k == 0 { false } else { isEven74a1(k - 1) } }\n    isEven74a1(n)\n}\nval r = outer(4)\n"
+    assertEqual(runR(src), true)
+}
+
+test("package: adjacent fns call each other") {
+    val src = "package t74/a2\nfn isEven74a2(k: int): bool { if k == 0 { true } else { isOdd74a2(k - 1) } }\nfn isOdd74a2(k: int): bool { if k == 0 { false } else { isEven74a2(k - 1) } }\nval r = isEven74a2(4)\n"
+    assertEqual(runR(src), true)
+}
+
+test("fn: a comment between members does not end the group") {
+    val src = "package t74/a3\nfn outer(n: int): bool {\n    fn isEven74a3(k: int): bool { if k == 0 { true } else { isOdd74a3(k - 1) } }\n    // odd\n    fn isOdd74a3(k: int): bool { if k == 0 { false } else { isEven74a3(k - 1) } }\n    isEven74a3(n)\n}\nval r = outer(3)\n"
+    assertEqual(runR(src), false)
+}
+
+test("lambda: adjacent fns in a lambda body call each other") {
+    val src = "package t74/a4\nval f = { n: int ->\n    fn isEven74a4(k: int): bool { if k == 0 { true } else { isOdd74a4(k - 1) } }\n    fn isOdd74a4(k: int): bool { if k == 0 { false } else { isEven74a4(k - 1) } }\n    isEven74a4(n)\n}\nval r = f(6)\n"
+    assertEqual(runR(src), true)
+}
+
+test("fn: generic members call each other") {
+    val src = "package t74/b1\nfn outer(): string {\n    fn idA74b1[T](x: T, n: int): T { if n == 0 { x } else { idB74b1(x, n - 1) } }\n    fn idB74b1[T](x: T, n: int): T { if n == 0 { x } else { idA74b1(x, n - 1) } }\n    \"\${idA74b1(1, 3)}\${idA74b1(\"s\", 2)}\"\n}\nval r = outer()\n"
+    assertEqual(runR(src), "1s")
+}
+
+test("package: generic members call each other") {
+    val src = "package t74/b2\nfn idA74b2[T](x: T, n: int): T { if n == 0 { x } else { idB74b2(x, n - 1) } }\nfn idB74b2[T](x: T, n: int): T { if n == 0 { x } else { idA74b2(x, n - 1) } }\nval r = \"\${idA74b2(1, 3)}\${idA74b2(\"s\", 2)}\"\n"
+    assertEqual(runR(src), "1s")
+}
+
+test("fn: members call each other through UFCS") {
+    val src = "package t74/b3\nfn outer(n: int): bool {\n    fn isEven74b3(k: int): bool { if k == 0 { true } else { (k - 1).isOdd74b3() } }\n    fn isOdd74b3(k: int): bool { if k == 0 { false } else { (k - 1).isEven74b3() } }\n    n.isEven74b3()\n}\nval r = outer(4)\n"
+    assertEqual(runR(src), true)
+}
+
+test("package: members call each other through UFCS") {
+    val src = "package t74/b4\nfn isEven74b4(k: int): bool { if k == 0 { true } else { (k - 1).isOdd74b4() } }\nfn isOdd74b4(k: int): bool { if k == 0 { false } else { (k - 1).isEven74b4() } }\nval r = 4.isEven74b4()\n"
+    assertEqual(runR(src), true)
+}
+
+test("package: a statement between fns ends the group") {
+    val src = "package t74/c1\nfn a(): int { b74c1() }\nval x = 1\nfn b74c1(): int { 7 }\n"
+    assertEqual(messageCodes(src), "UNRECOGNIZED_NAME")
+}
+
+test("fn: a statement between fns ends the group") {
+    val src = "package t74/c2\nfn outer(): int {\n    fn a(): int { b74c2() }\n    val x = a()\n    fn b74c2(): int { 7 }\n    x\n}\n"
+    assertEqual(messageCodes(src), "UNRECOGNIZED_NAME")
+}
+
+test("fn: two members of a group with one name are reported") {
+    val src = "package t74/d1\nfn outer(): int {\n    fn d74d1(): int { 1 }\n    fn d74d1(): int { 2 }\n    d74d1()\n}\n"
+    assertEqual(messageCodes(src), "DUPLICATE_NAME")
+}
+
+test("package: two members of a group with one name are reported") {
+    val src = "package t74/d2\nfn d74d2(): int { 1 }\nfn d74d2(): int { 2 }\n"
+    assertEqual(messageCodes(src), "DUPLICATE_NAME")
+}
+
+test("fn: a member reading an outer name that a later member declares is reported") {
+    val src = "package t74/e1\nfn outer(): int {\n    val helper74e1 = 3\n    if true {\n        fn a(): int { helper74e1 }\n        fn helper74e1(): int { 2 }\n        a()\n    } else { 0 }\n}\n"
+    assertEqual(messageCodes(src), "SHADOWED_NAME")
+}
+
+test("package: a member reading an import that a later member declares is reported") {
+    val src = "package t74/e2\nimport std/lang.string { len }\nfn a(): int { len(\"ab\") }\nfn len(s: string): int { 0 }\n"
+    assertEqual(messageCodes(src), "SHADOWED_NAME")
+}
+
+test("fn: a member's UFCS call that resolves outside the group, to a later member's name, is reported") {
+    val src = "package t74/e4\nfn outer(s: string): int {\n    fn a(t: string): int { t.len() }\n    fn len(t: string): int { 42 }\n    a(s)\n}\n"
+    assertEqual(messageCodes(src), "SHADOWED_NAME")
+}
+
+test("fn: a member's UFCS call to a package fn named like a later member is reported") {
+    val src = "package t74/e5\nfn helper74e5(k: int): int { 100 }\nfn outer(n: int): int {\n    fn a(k: int): int { k.helper74e5() }\n    fn helper74e5(k: int): int { 2 }\n    a(n)\n}\n"
+    assertEqual(messageCodes(src), "SHADOWED_NAME")
+}
+
+test("package: an earlier package fn of a later member's name is not an outer name") {
+    val src = "package t74/e6\nfn helper74e6(): int { 1 }\nval x = 0\nfn a(): int { helper74e6() }\nfn helper74e6(): int { 2 }\nval r = a()\n"
+    assertEqual(runR(src), 2)
+}
+
+test("fn: an earlier member of the same name is not an outer name") {
+    val src = "package t74/e3\nfn helper74e3(): int { 1 }\nfn outer(): int {\n    fn helper74e3(): int { 2 }\n    fn a(): int { helper74e3() }\n    a()\n}\nval r = outer()\n"
+    assertEqual(runR(src), 2)
+}
+
+test("fn: an outer name read before a later local fn of that name keeps its meaning") {
+    val src = "package t74/f1\nfn helper74f1(): int { 3 }\nfn outer(): int {\n    val x = helper74f1()\n    fn helper74f1(): int { 4 }\n    x\n}\nval r = outer()\n"
+    assertEqual(runR(src), 3)
+}
+
+summary()

@@ -2,7 +2,7 @@
 package chicc/emitter
 import std/lang { luaExpr, embedLua }
 import chicc/util { newStringBuilder, StringBuilder, append, toString }
-import chicc/ast { Program, Expr, Target, DotTarget, HandleCase, FnParam, ExprField, exprChildren }
+import chicc/ast { Program, Expr, Target, DotTarget, HandleCase, FnParam, ExprField, exprChildren, localFnRunEnd }
 import chicc/types { Type, tUnit, typeEquals }
 import std/lang.map { emptyMap, Map }
 import chicc/source { Section }
@@ -323,14 +323,11 @@ pub fn emitVariableAccess(st: EmitterState, expr: Expr): string {
     targetName(st, expr.target as Target)
 }
 
-pub fn emitFn(st: EmitterState, expr: Expr, name: string, isTopLevel: bool): string {
+// Emits `expr` as a Lua function statement that starts with `header`, the
+// text up to the parameter list, and binds `luaFnName`.
+fn emitFnWithHeader(st: EmitterState, expr: Expr, luaFnName: string, header: string): string {
     val parentSourceLine = st.statementSourceLine
-    val safeTmpName = if name.len() == 0 { nextTmpName(st) } else { luaName(name) }
-    if isTopLevel {
-        emit(st, "function __P_.$safeTmpName(")
-    } else {
-        emit(st, "local function $safeTmpName(")
-    }
+    emit(st, header)
     val params = expr.parameters
     val paramCount = luaExpr("#params") as int
     var paramStr = ""
@@ -381,7 +378,13 @@ pub fn emitFn(st: EmitterState, expr: Expr, name: string, isTopLevel: bool): str
     emit(st, " end;")
     st.statementSourceLine = parentSourceLine
     st.discardReturnValues = previousDiscardReturnValues
-    safeTmpName
+    luaFnName
+}
+
+pub fn emitFn(st: EmitterState, expr: Expr, name: string, isTopLevel: bool): string {
+    val safeTmpName = if name.len() == 0 { nextTmpName(st) } else { luaName(name) }
+    val header = if isTopLevel { "function __P_.$safeTmpName(" } else { "local function $safeTmpName(" }
+    emitFnWithHeader(st, expr, safeTmpName, header)
 }
 
 pub fn emitNameDeclaration(st: EmitterState, expr: Expr): string {
@@ -495,14 +498,33 @@ pub fn emitBlock(st: EmitterState, expr: Expr): string {
     val bodyCount = luaExpr("#blockItems") as int
     var lastResult = "nil"
     var slot = ""
+    // The last member of the group being emitted. Its members are declared as
+    // locals before the first one, so that each body sees the later members.
+    var groupLast = 0
     var i = 1
     while i <= bodyCount {
         val child = blockItems[i] as Expr
+        if i > groupLast {
+            val last = localFnRunEnd(blockItems, i)
+            if last > i {
+                groupLast = last
+                val names: array[string] = []
+                var k = i
+                while k <= last {
+                    names.push(luaName((blockItems[k] as Expr).declName))
+                    k = k + 1
+                }
+                emit(st, "local ${names.joinToStringWithSeparator(",")};")
+            }
+        }
         if st.trackSourceLines && child.section != unit {
             st.statementSourceLine = (child.section as Section).startLine
         }
         val scoped = if i < bodyCount { scopableStatement(child) } else { false }
-        if scoped {
+        if i <= groupLast {
+            val name = luaName(child.declName)
+            lastResult = emitFnWithHeader(st, child.value as Expr, name, "function $name(")
+        } else if scoped {
             slot = emitScopedStatement(st, child, slot)
         } else {
             lastResult = emitExpr(st, child)

@@ -2,9 +2,10 @@
 package chicc/typer
 import std/lang { luaExpr, embedLua }
 import chicc/types { Type, TypeId, RecordField, tUnit, tBool, tInt, tFloat, tString, tAny, typeEquals, sumCreate, sumType, recordType, arrayType, functionType, polyType, mapType, intTypeId, floatTypeId, unfoldRecursive, typeToString, instantiate, sumListTypes }
-import chicc/source { Section, toCodePoint }
-import chicc/ast { Expr, Target, DotTarget, variableAccessExpr, localTarget, packageTarget, setExprType, setExprDotTarget, fieldDotTarget }
-import chicc/messages { notAFunction }
+import chicc/source { Section, toCodePoint, sectionCodePoint }
+import chicc/ast { Expr, Target, DotTarget, localFnRunEnd, variableAccessExpr, localTarget, packageTarget, setExprType, setExprDotTarget, fieldDotTarget }
+import chicc/messages { notAFunction, groupMemberShadowsName }
+import std/lang.map { emptyMap }
 import chicc/unification { unify, unifyWithUf, ufNew, ufResolve, ufAllBindings, ufLowerAbove, newConstraint }
 import chicc/inference_context { icFreshVariable, icGetTargetType, icWithNewLocalScope, icDefineLocalSymbol, icUpdateSymbolType, icListLocalFunctionsForType, icListCurrentPackageFunctionsForType, icListTypesPackageFunctionsForType, icListAllLoadedFunctionsForType }
 
@@ -457,6 +458,24 @@ pub fn typeTerms(terms: any, constraints: any, level: int): array[any] {
     results
 }
 
+// The declared types of the local group members whose declarations are being
+// typed, defined ahead so that the members can call each other.
+val pendingGroupMembers = emptyMap[any, bool]()
+
+// The function a UFCS call of `name` on `receiverType` resolves to, or unit;
+// a local binding whose type scheme is `skipped` is left out. A local binding
+// comes first and shadows the package symbol.
+fn resolveUfcs(name: string, receiverType: any, skipped: any): any {
+    val localFns = icListLocalFunctionsForType(name, receiverType, skipped)
+    if localFns.size() >= 1 { return localFns[1] }
+    val pkgFns = icListCurrentPackageFunctionsForType(name, receiverType)
+    if pkgFns.size() == 1 { return pkgFns[1] }
+    val typePkgFns = icListTypesPackageFunctionsForType(name, receiverType)
+    if typePkgFns.size() == 1 { return typePkgFns[1] }
+    val allFns = icListAllLoadedFunctionsForType(name, receiverType)
+    if allFns.size() == 1 { allFns[1] } else { unit }
+}
+
 // The value restriction: only a binding of one of these is generalized.
 fn isSyntacticValue(value: any): bool {
     value.kind == "fn" || value.kind == "variable_access" || value.kind == "atom"
@@ -565,8 +584,33 @@ fn typeTermImpl(term: any, level: int, constraints: any): Type {
             tUnit
         } else {
             val lastType: any = icWithNewLocalScope({
-                val types = typeTerms(bodyExprs, constraints, level + 1)
-                types[types.size()]
+                val items = bodyExprs as array[any]
+                var lastItemType: any = tUnit
+                var i = 1
+                while i <= bodyCount {
+                    // The members of a group see each other's declared types.
+                    val last = localFnRunEnd(items, i)
+                    val memberSchemes: array[Type] = []
+                    if last > i {
+                        var m = i
+                        while m <= last {
+                            val member = items[m]
+                            val scheme = polyType(level + 1, member.expectedType as Type)
+                            icDefineLocalSymbol(member.declName, scheme)
+                            pendingGroupMembers.put(scheme, true)
+                            memberSchemes.push(scheme)
+                            m = m + 1
+                        }
+                    }
+                    var k = i
+                    while k <= last {
+                        lastItemType = typeTerm(items[k], level + 1, constraints)
+                        k = k + 1
+                    }
+                    for scheme in memberSchemes { pendingGroupMembers.remove(scheme) }
+                    i = last + 1
+                }
+                lastItemType
             })
             lastType
         }
@@ -719,31 +763,12 @@ fn typeTermImpl(term: any, level: int, constraints: any): Type {
             faResult
         } else {
             // UFCS: look for functions
-            val localFns = icListLocalFunctionsForType(fieldName, finalReceiverType)
-            val localCount = localFns.size()
-            // A local binding comes first and shadows the package symbol
-            val fn_: any = if localCount >= 1 {
-                localFns[1]
-            } else {
-                val pkgFns = icListCurrentPackageFunctionsForType(fieldName, finalReceiverType)
-                val pkgCount = pkgFns.size()
-                if pkgCount == 1 {
-                    pkgFns[1]
-                } else {
-                    val typePkgFns = icListTypesPackageFunctionsForType(fieldName, finalReceiverType)
-                    val typePkgCount = typePkgFns.size()
-                    if typePkgCount == 1 {
-                        typePkgFns[1]
-                    } else {
-                        val allFns = icListAllLoadedFunctionsForType(fieldName, finalReceiverType)
-                        val allCount = allFns.size()
-                        if allCount == 1 {
-                            allFns[1]
-                        } else {
-                            unit
-                        }
-                    }
-                }
+            val fn_: any = resolveUfcs(fieldName, finalReceiverType, unit)
+            // The call would silently switch from its outer target to a later
+            // group member
+            if fn_ != unit && pendingGroupMembers.has(fn_.typeScheme) && resolveUfcs(fieldName, finalReceiverType, fn_.typeScheme) != unit {
+                val msg = groupMemberShadowsName(fieldName, sectionCodePoint(memberSection as Section | unit))
+                embedLua("error(msg)")
             }
             if fn_ != unit {
                 val dotTarget = luaExpr("fn_.dotTarget") as DotTarget | unit

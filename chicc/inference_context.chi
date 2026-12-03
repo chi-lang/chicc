@@ -209,13 +209,15 @@ pub fn icTrialUnify(typeScheme: any, receiverType: any): bool {
 // local scopes only the innermost binding of the name is a candidate: the
 // emitted Lua call cannot reach an outer one. A binding that does not fit the
 // receiver is skipped, so the package symbol is still tried.
-pub fn icListLocalFunctionsForType(name: string, receiverType: any): array[any] {
+// A local binding whose type scheme is `skipped` is passed over, so that an
+// outer binding of the name is listed instead.
+pub fn icListLocalFunctionsForType(name: string, receiverType: any, skipped: any): array[any] {
     val results: array[any] = []
     var scope = icLocalSymbols
     var bound = false
     while scope != icPackageSymbols && !bound {
         val localSym: any = scope.symbols.get(name)
-        if localSym != unit {
+        if localSym != unit && localSym != skipped {
             bound = true
             if icTrialUnify(localSym, receiverType) {
                 val localEntry: any = { dotTarget: localBindingDotTarget(name), typeScheme: localSym }

@@ -357,6 +357,22 @@ pub fn newExprField(name: string, value: Expr): ExprField {
 
 pub fn exprKind(e: Expr): string { e.kind }
 pub fn exprExprType(e: Expr): Type | unit { e.exprType }
+fn isLocalNamedFn(e: Expr): bool {
+    e.kind == "name_declaration" && e.isNamedFn && (e.target as Target).tag == "local"
+}
+
+// A local recursive group is a maximal run of adjacent local named fn
+// declarations in one block. Returns the index of the last declaration of the
+// run that starts at `first`; `first` itself when the run has one member or
+// none.
+pub fn localFnRunEnd(items: array[any], first: int): int {
+    var last = first
+    while isLocalNamedFn(items[first] as Expr) && last < items.size() && isLocalNamedFn(items[last + 1] as Expr) {
+        last = last + 1
+    }
+    last
+}
+
 pub fn exprUsed(e: Expr): bool { e.used }
 pub fn exprSection(e: Expr): Section | unit { e.section }
 pub fn exprAtomValue(e: Expr): string { e.atomValue }
