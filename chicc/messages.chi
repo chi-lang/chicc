@@ -38,6 +38,11 @@ pub fn internalError(msg: string): Message {
     newMessage("INTERNAL_ERROR", "Internal compiler error: $msg", unit)
 }
 
+// checkNames let `name` through, but the AST converter has no binding for it.
+pub fn unboundNameError(name: string, cp: { line: int, column: int } | unit): Message {
+    newMessage("INTERNAL_ERROR", "Internal compiler error: name '$name' has no binding", cp)
+}
+
 pub fn typeMismatch(expected: string, actual: string, cp: { line: int, column: int } | unit): Message {
     newMessage("TYPE_MISMATCH", "Expected type is '$expected' but got '$actual'", cp)
 }

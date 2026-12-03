@@ -2,7 +2,8 @@ package chicc/ast_converter
 import std/lang { luaExpr, embedLua }
 import std/lang.map { emptyMap }
 import std/math { finf }
-import chicc/source { Section }
+import chicc/source { Section, sectionCodePoint }
+import chicc/messages { unboundNameError }
 import chicc/types { Type, TypeId, RecordField, tAny, tUnit, tBool, tInt, tFloat, tString, variableType, functionType, recordType, sumType, arrayType, recursiveType, polyType, occursIn, newTypeId, variantNameOf, sumListTypes }
 import chicc/ast { Expr, Target, FnParam, HandleCase, ExprField, localTarget, localTargetWithMutability, packageTarget, packageTargetWithMutability, setExprType, atomExpr, interpolatedStringExpr, createRecordExpr, createVariantExpr, createArrayExpr, variableAccessExpr, fieldAccessExpr, fieldAssignmentExpr, variableAssignmentExpr, declarationExpr, fnExpr, blockExpr, fnCallExpr, ifElseExpr, infixOpExpr, prefixOpExpr, castExpr_, whileLoopExpr, forLoopExpr, breakExpr, continueExpr, indexOpExpr, indexedAssignmentExpr, isExpr, effectDefinitionExpr, handleExpr, returnExpr, newHandleCase, newExprField, newFnParam }
 import chicc/parse_ast { ParseAst, ParseProgram, ParseTypeAlias, ParseVariantTypeDefinition, VariantConstructor, paArguments, paArrayValues, paBody, paBoolValue, paCallee, paCondition, paEffectCases, paElseBody, paElseCase, paFloatValue, paForBody, paForInit, paForState, paForVars, paFormalArguments, paFuncBody, paHandleBody, paIndexExpr, paIndexValue, paInterpValue, paIsMutable, paIsPublic, paIterable, paLeft, paLongValue, paLoopBody, paMemberName, paMemberSection, paName, paOp, paOpTemplate, paParts, paReceiver, paReceiverName, paRecordFields, paReturnTypeRef, paReturnValue, paRight, paSection, paStringValue, paSymbolName, paTag, paThenBody, paTypeParameters, paTypeRef, paValue, paVariable, paVariableName, paWhenCases }
@@ -118,7 +119,9 @@ fn isFnLocal(name: string): bool {
     fst != unit && fstGet(fst as FnSymbolTable, name) != unit
 }
 
-fn getSymbolSkippingLocals(name: string, tables: any): Target {
+// Raises instead of returning a local target, which the emitter would write
+// as a Lua global.
+fn getSymbolSkippingLocals(name: string, sec: Section | unit, tables: any): Target {
     val ctSym: any = ctGetLocalSymbol(tables as CompileTables, name)
     if ctSym != unit {
         val symMod = luaExpr("ctSym.moduleName") as string
@@ -129,17 +132,17 @@ fn getSymbolSkippingLocals(name: string, tables: any): Target {
     // Fallback: search all loaded packages for a public symbol (JVM-style
     // import-free resolution of public declarations).
     val loadedSym: any = lookupLoadedPublicSymbol(name)
-    if loadedSym != unit {
-        val loadedMod = luaExpr("loadedSym.moduleName") as string
-        val loadedPkg = luaExpr("loadedSym.packageName") as string
-        return packageTargetWithMutability(loadedMod, loadedPkg, name, loadedSym.isMutable as bool)
+    if loadedSym == unit {
+        val msg = unboundNameError(name, sectionCodePoint(sec))
+        embedLua("error(msg)")
     }
-    // Not found: return local target
-    localTarget(name)
+    val loadedMod = loadedSym.moduleName as string
+    val loadedPkg = loadedSym.packageName as string
+    packageTargetWithMutability(loadedMod, loadedPkg, name, loadedSym.isMutable as bool)
 }
 
-pub fn getSymbol(name: string, tables: any): Target {
-    if isFnLocal(name) { localTargetWithMutability(name, isMutableLocal(name)) } else { getSymbolSkippingLocals(name, tables) }
+pub fn getSymbol(name: string, sec: Section | unit, tables: any): Target {
+    if isFnLocal(name) { localTargetWithMutability(name, isMutableLocal(name)) } else { getSymbolSkippingLocals(name, sec, tables) }
 }
 
 // Whether the local binding getSymbol resolves `name` to here is mutable;
@@ -310,11 +313,11 @@ pub fn convert(node: any, pkg: any, tables: any): Expr {
         convertFnCall(node, pkg, tables)
     } else if tag == "ParseVariableRead" {
         val varName = node.paVariableName()
-        val tgt = getSymbol(varName, tables)
+        val tgt = getSymbol(varName, sec, tables)
         variableAccessExpr(tgt, sec)
     } else if tag == "ParseAssignment" {
         val varName = node.paVariableName()
-        val tgt = getSymbol(varName, tables)
+        val tgt = getSymbol(varName, sec, tables)
         val isMut = isMutableLocal(varName)
         val val_ = convert(node.paValue(), pkg, tables)
         variableAssignmentExpr(tgt, isMut, val_, sec)
@@ -978,14 +981,9 @@ fn convertHandleImpl(node: any, pkg: any, tables: any): Expr {
         currentFnSymbolTable = virtualFst
 
         // Effects are declared at package level, so locals never hide them
-        var eMod = ""
-        var ePkg = ""
-        val effTarget: any = getSymbolSkippingLocals(effName, tables)
-        val effTargetTag = luaExpr("effTarget.tag") as string
-        if effTargetTag == "package" {
-            eMod = luaExpr("effTarget.moduleName") as string
-            ePkg = luaExpr("effTarget.packageName") as string
-        }
+        val effTarget = getSymbolSkippingLocals(effName, caseSec as Section | unit, tables)
+        val eMod = effTarget.moduleName
+        val ePkg = effTarget.packageName
 
         // Add "resume" and argument names as local symbols
         fstAddLocal(virtualFst, "resume", unit, false)

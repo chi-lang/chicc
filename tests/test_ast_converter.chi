@@ -528,18 +528,11 @@ test("getSymbol - from compileTables") {
     val ctx = makeTestContext()
     val sym = newSymbol("test", "main", "myVar", tInt, false, false)
     ctDefineSymbol(ctx.tables, sym)
-    val tgt: any = getSymbol("myVar", ctx.tables)
+    val tgt: any = getSymbol("myVar", unit, ctx.tables)
     val tgtTag: string = luaExpr("tgt.tag")
     assertEqual(tgtTag, "package")
     val tgtName: string = luaExpr("tgt.name")
     assertEqual(tgtName, "myVar")
-}
-
-test("getSymbol - not found returns local target") {
-    val ctx = makeTestContext()
-    val tgt: any = getSymbol("unknown", ctx.tables)
-    val tgtTag: string = luaExpr("tgt.tag")
-    assertEqual(tgtTag, "local")
 }
 
 summary()
