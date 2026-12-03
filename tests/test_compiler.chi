@@ -291,6 +291,33 @@ test("compileToLua: error produces nil luaCode") {
     assertTrue(msgCount > 0)
 }
 
+// checkNames accepts a name the AST converter cannot bind. Compilation must
+// fail at the name instead of emitting it as a Lua global.
+fn assertUnresolvedAt(src: string, name: string, line: int, column: int) {
+    val result: any = compileToLua(src, newLuaCompilationEnv())
+    assertTrue(result.luaCode == unit)
+    val msgs: array[any] = result.messages
+    assertEqual(msgs.size(), 1)
+    if msgs.size() > 0 {
+        val msg = msgs[1]
+        assertEqual(msg.code, "INTERNAL_ERROR")
+        assertTrue((msg.text as string).contains("'$name'"))
+        assertTrue(msg.codePoint != unit)
+        if msg.codePoint != unit {
+            assertEqual(msg.codePoint.line, line)
+            assertEqual(msg.codePoint.column, column)
+        }
+    }
+}
+
+test("compileToLua: a package alias read as a value fails at the name") {
+    assertUnresolvedAt("package t/aliasvalue\nimport std/lang.array as arr\nval x = arr\n", "arr", 3, 9)
+}
+
+test("compileToLua: a handler for an undeclared effect fails at the case") {
+    assertUnresolvedAt("package t/undeclaredeffect\nval r = handle { 1 } with { nothere(x) -> resume(x) }\n", "nothere", 2, 29)
+}
+
 // UFCS method on an `any` receiver whose name is exported by several
 // loaded packages — `size` lives in array, map and set (regression for
 // issue #11 / commit ca49d6e). Needs a real compilation env: with
