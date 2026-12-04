@@ -6,9 +6,6 @@ on:
     branches: [main]
 
 env:
-  # std.chim is compiled Lua and compile.chi uses its compileModules, so its
-  # version affects the generated chicc.lua. Bump deliberately.
-  STDLIB_SHA: 37cb4055458677c60017cb7632cfe4287f9c86f2
   CHI_HOME: ${{ github.workspace }}/.chi-home
 
 jobs:
@@ -17,12 +14,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - &install-toolchain
-        name: Install toolchain
-        run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq luajit
-          mkdir -p "$CHI_HOME/lib"
-          curl -fsSL "https://raw.githubusercontent.com/chi-lang/stdlib/$STDLIB_SHA/std.chim" -o "$CHI_HOME/lib/std.chim"
+      - uses: ./.github/actions/toolchain
       - run: make verify CHI=./run_chicc.sh
       - name: Committed chicc.lua is the fixed point of the sources
         run: git diff --exit-code chicc.lua
@@ -40,7 +32,7 @@ jobs:
       SHARDS: 4
     steps:
       - uses: actions/checkout@v4
-      - *install-toolchain
+      - uses: ./.github/actions/toolchain
       - name: Run tests
         env:
           CHI_BOOTSTRAP: ${{ github.workspace }}/run_chicc.sh
