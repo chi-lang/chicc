@@ -187,4 +187,12 @@ test("eval run by an imported file cannot give its own package name to a file") 
     assertTrue(output.contains("RELATIVE_IMPORT_NAME_TAKEN"))
 }
 
+test("a cycle through eval code names its package") {
+    writeString("relrepl4b.chi", "pub fn fb(): int { 2 }\nval e = eval(\"import ./relrepl4c\\n1\")")
+    writeString("relrepl4c.chi", "import ./relrepl4b\npub fn fc(): int { 3 }")
+    val output = repl("import ./relrepl4c\n")
+    embedLua("os.remove('relrepl4b.chi'); os.remove('relrepl4c.chi')")
+    assertTrue(output.contains("relrepl4c.chi -> user/default -> relrepl4c.chi"))
+}
+
 summary()

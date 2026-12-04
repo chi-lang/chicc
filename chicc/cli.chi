@@ -117,6 +117,7 @@ fn compileSource(inputPath: string): string | unit {
     val packages: array[string] = []
     val imports = newRelativeImports({
         folder: folderOf(inputPath),
+        entryFile: inputPath,
         readFile: readSource,
         loadPackage: { pkg: RelativePackage ->
             // Only the package's metadata: compiling must not run its code.
@@ -473,7 +474,7 @@ fn runPackage(pkg: RelativePackage): string | unit {
 
 // Relative imports of the REPL and eval(): from the current working
 // directory, shared so that a file is loaded once.
-val cwdImports = newRelativeImports({ folder: "", readFile: readSource, loadPackage: runPackage })
+val cwdImports = newRelativeImports({ folder: "", entryFile: "", readFile: readSource, loadPackage: runPackage })
 
 // The launchers compile eval() code with it (chi_compile).
 pub fn newEvalCompilationEnv(): any {

@@ -16,6 +16,11 @@ type SourceFile = { path: string, source: string }
 // Relative imports reading `files` (paths relative to `folder`) and running
 // each package as soon as it compiles, like the REPL does.
 fn sessionIn(folder: string, files: array[SourceFile]): Session {
+    sessionFrom(folder, "", files)
+}
+
+// A session compiling `entryFile` first.
+fn sessionFrom(folder: string, entryFile: string, files: array[SourceFile]): Session {
     val contents: Map[string, string] = emptyMap()
     for f in files {
         contents.put("$folder${f.path}", f.source)
@@ -24,6 +29,7 @@ fn sessionIn(folder: string, files: array[SourceFile]): Session {
     val loads: array[string] = []
     val imports = newRelativeImports({
         folder: folder,
+        entryFile: entryFile,
         readFile: { path: string ->
             reads.push(path)
             if contents.has(path) { contents.get(path) } else { unit }
@@ -155,7 +161,14 @@ test("a cycle among relative imports is reported at the import closing it") {
     ])
     val result = compileIn(s, "package rel10/main\nimport ./a { x }\nval r = x")
     assertEqual(result.luaCode, unit)
-    assertEqual(messagesOf(result), "rel10/b.chi: [RELATIVE_IMPORT_CYCLE] Relative imports form a cycle: rel10/a -> rel10/b -> rel10/a (line 2, col 1)")
+    assertEqual(messagesOf(result), "rel10/b.chi: [RELATIVE_IMPORT_CYCLE] Relative imports form a cycle: rel10/a.chi -> rel10/b.chi -> rel10/a.chi (line 2, col 1)")
+}
+
+test("a program importing its own file is a cycle") {
+    val s = sessionFrom("rel21/", "rel21/main.chi", [{ path: "main.chi", source: "import ./main { f }\npub fn f(): int { 1 }" }])
+    val result = compileIn(s, "import ./main { f }\npub fn f(): int { 1 }")
+    assertEqual(messagesOf(result), "[RELATIVE_IMPORT_CYCLE] Relative imports form a cycle: rel21/main.chi -> rel21/main.chi (line 1, col 1)")
+    assertEqual(s.reads.size(), 0)
 }
 
 test("one file reached under two package names is reported at the import") {
@@ -211,6 +224,7 @@ test("errors inside a loaded file are reported with its path") {
 test("a package the host fails to load is reported at the import") {
     val imports = newRelativeImports({
         folder: "rel14/",
+        entryFile: "",
         readFile: { path: string -> "pub val x = 1" },
         loadPackage: { pkg: RelativePackage -> "boom" }
     })

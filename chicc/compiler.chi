@@ -517,6 +517,8 @@ type RelativePackage = { name: string, path: string, luaCode: string, program: P
 type RelativeHost = {
     // "" or a folder path ending with "/".
     folder: string,
+    // The file of the code the session compiles first, "" when it is no file.
+    entryFile: string,
     readFile: (string) -> string | unit,
     // Makes the package known to the compilations that import it. Returns an
     // error text when it cannot.
@@ -558,14 +560,14 @@ fn importRelative(imports: RelativeImports, ns: any, pkg: Package, cp: { line: i
     val chain = imports.chain
     val cycleStart = chain.indexOf { c -> c.path == path }
     if cycleStart != unit {
-        val names: array[string] = []
+        val files: array[string] = []
         var i = cycleStart as int
         while i <= chain.size() {
-            names.push(chain[i].name)
+            files.push(if chain[i].path != "" { chain[i].path } else { chain[i].name })
             i = i + 1
         }
-        names.push(name)
-        return [relativeImportCycle(names.joinToStringWithSeparator(" -> "), cp)]
+        files.push(path)
+        return [relativeImportCycle(files.joinToStringWithSeparator(" -> "), cp)]
     }
     if imports.loaded.has(path) {
         val loadedAs = imports.loaded.get(path)
@@ -664,7 +666,7 @@ fn compileParsed(parseResult: any, ns: any, importedAs: Package | unit): Compila
     val chain: array[{ path: string, name: string }] = if relativeImports != unit { (relativeImports as RelativeImports).chain } else { [] }
     val isEntry = relativeImports != unit && importedAs == unit
     if isEntry {
-        chain.push({ path: "", name: "$moduleName/$packageName" })
+        chain.push({ path: if chain.size() == 0 { (relativeImports as RelativeImports).host.entryFile } else { "" }, name: "$moduleName/$packageName" })
     }
     for imp in sourceImports as array[ParseImport] {
         if imp.moduleName == "." {
