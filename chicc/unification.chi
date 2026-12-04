@@ -2,7 +2,7 @@
 package chicc/unification
 import std/lang { luaExpr, embedLua }
 import chicc/types { Type, TypeId, RecordField, tAny, tUnit, functionType, recordType, sumCreate, arrayType, recursiveType, polyType, variableType, typeIdEquals, typeToString }
-import std/lang.map { emptyMap, remove }
+import std/lang.map { Map, emptyMap, remove }
 import chicc/messages { Message, typeMismatch, functionArityError, infiniteType }
 import chicc/source { Section, toCodePoint }
 
@@ -138,8 +138,13 @@ pub fn ufFind(uf: any, variable: Type): Type {
     result as Type
 }
 
-// Deeply resolve a type through the union-find, replacing all bound variables
-pub fn ufResolve(uf: any, t: Type): Type {
+// `memo` maps the nodes already resolved under the current bindings, and
+// bound variables by key, to their results, so a type shared by many
+// paths is resolved once. A result computed while a binding is removed
+// differs from one computed with it, so each removal gets its own memo.
+fn ufResolveMemo(uf: any, t: Type, memo: Map[any, Type]): Type {
+    val cached: any = memo.get(t)
+    if cached != unit { return cached as Type }
     val tag = t.tag
     var result: any = t
     if tag == "var" {
@@ -151,11 +156,17 @@ pub fn ufResolve(uf: any, t: Type): Type {
                 result = found
             }
         } else {
-            // Temporarily unbind variable to prevent infinite recursion on recursive types
             val key = varKey(t)
-            uf.remove(key)
-            result = ufResolve(uf, found)
-            uf.put(key, found)
+            val resolvedVar: any = memo.get(key)
+            if resolvedVar != unit {
+                result = resolvedVar
+            } else {
+                // Temporarily unbind variable to prevent infinite recursion on recursive types
+                uf.remove(key)
+                result = ufResolveMemo(uf, found, emptyMap())
+                uf.put(key, found)
+                memo.put(key, result as Type)
+            }
         }
     } else if tag == "primitive" {
         result = t
@@ -167,7 +178,7 @@ pub fn ufResolve(uf: any, t: Type): Type {
         var i = 1
         while i <= count {
             val child = types[i]
-            val resolved = ufResolve(uf, child)
+            val resolved = ufResolveMemo(uf, child, memo)
             newTypes.push(resolved)
             if luaExpr("resolved ~= child") as bool { changed = true }
             i = i + 1
@@ -184,7 +195,7 @@ pub fn ufResolve(uf: any, t: Type): Type {
         while i <= count {
             val f = fields[i]
             val ft = luaExpr("f.fieldType") as Type
-            val resolved = ufResolve(uf, ft)
+            val resolved = ufResolveMemo(uf, ft, memo)
             if luaExpr("resolved ~= ft") as bool {
                 changed = true
                 val newField = { name: f.name, fieldType: resolved }
@@ -200,32 +211,38 @@ pub fn ufResolve(uf: any, t: Type): Type {
     } else if tag == "sum" {
         val lhs = luaExpr("t.lhs") as Type
         val rhs = luaExpr("t.rhs") as Type
-        val newLhs = ufResolve(uf, lhs)
-        val newRhs = ufResolve(uf, rhs)
+        val newLhs = ufResolveMemo(uf, lhs, memo)
+        val newRhs = ufResolveMemo(uf, rhs, memo)
         if luaExpr("newLhs ~= lhs or newRhs ~= rhs") as bool {
             result = sumCreate(t.ids, newLhs, newRhs, t.typeParams)
         }
     } else if tag == "array" {
         val elem = luaExpr("t.elementType") as Type
-        val newElem = ufResolve(uf, elem)
+        val newElem = ufResolveMemo(uf, elem, memo)
         if luaExpr("newElem ~= elem") as bool {
             result = arrayType(newElem, t.typeParams)
         }
     } else if tag == "recursive" {
         val inner = luaExpr("t.innerType") as Type
-        val newInner = ufResolve(uf, inner)
+        val newInner = ufResolveMemo(uf, inner, memo)
         if luaExpr("newInner ~= inner") as bool {
             val v = luaExpr("t.variable") as Type
             result = recursiveType(v, newInner)
         }
     } else if tag == "poly" {
         val b = luaExpr("t.body") as Type
-        val newBody = ufResolve(uf, b)
+        val newBody = ufResolveMemo(uf, b, memo)
         if luaExpr("newBody ~= b") as bool {
             result = polyType(t.level, newBody)
         }
     }
+    memo.put(t, result as Type)
     result as Type
+}
+
+// Deeply resolve a type through the union-find, replacing all bound variables
+pub fn ufResolve(uf: any, t: Type): Type {
+    ufResolveMemo(uf, t, emptyMap())
 }
 
 // Return all bindings from the union-find as solution entries {variable, replacement}
