@@ -1,0 +1,85 @@
+import chicc/test_util { test, assertEqual, assertTrue, summary, withinLimits }
+import chicc/compiler { compileToLua, newLuaCompilationEnv }
+import std/lang { loadLuaCode }
+
+// The unknowns in a package-level binding's type are one set of type
+// variables for the whole package: top-level code and every named fn body.
+
+// Asserts that compiling `src` reports exactly one TYPE_MISMATCH, at `line`.
+fn assertMismatchAt(src: string, line: int) {
+    val result: any = compileToLua(src, newLuaCompilationEnv())
+    val messages = result.messages as array[any]
+    assertEqual(messages.map { m -> m.code as string }.joinToStringWithSeparator(","), "TYPE_MISMATCH")
+    if messages.size() == 1 {
+        assertTrue(messages[1].codePoint != unit)
+        assertEqual(messages[1].codePoint.line as int, line)
+    }
+}
+
+// Compiles and runs `src`; returns its package table. Each source declares
+// its own package so that members left by one test are not seen by the next.
+fn compileAndRun(src: string): any {
+    val result: any = compileToLua(src, newLuaCompilationEnv())
+    val messages = result.messages as array[any]
+    assertEqual(messages.map { m -> m.code as string }.joinToStringWithSeparator(","), "")
+    val run = loadLuaCode(result.luaCode as string) as () -> any
+    run()
+}
+
+test("a fn cannot push another type into a top-level-fixed package array") {
+    withinLimits(30) {
+        val src = "package t/pm1\nval xs = []\nxs.push(1)\nfn addName() { xs.push(\"a\") }\naddName()\nprintln(xs[1] + xs[2])"
+        assertMismatchAt(src, 4)
+    }
+}
+
+test("two fns cannot push different types into one package array") {
+    withinLimits(30) {
+        val src = "package t/pm2\nval xs = []\nfn addNum() { xs.push(1) }\nfn addName() { xs.push(\"a\") }"
+        assertMismatchAt(src, 4)
+    }
+}
+
+test("a fn declared before the top-level use is checked against it") {
+    withinLimits(30) {
+        val src = "package t/pm3\nval xs = []\nfn addName() { xs.push(\"a\") }\nxs.push(1)"
+        assertMismatchAt(src, 3)
+    }
+}
+
+test("a fn reading a package array is checked against its element type") {
+    withinLimits(30) {
+        val src = "package t/pm4\nval xs = []\nxs.push(1)\nfn firstStr(): string { xs[1] }"
+        assertMismatchAt(src, 4)
+    }
+}
+
+test("a fn cannot assign another type to a package var") {
+    withinLimits(30) {
+        val src = "package t/pm5\nvar x = []\nx = [1]\nfn setNames() { x = [\"a\"] }"
+        assertMismatchAt(src, 4)
+    }
+}
+
+test("top-level code and a fn may push the same type") {
+    withinLimits(30) {
+        val src = "package t/pm6\nval xs = []\nxs.push(1)\nfn addNum() { xs.push(2) }\naddNum()\nval r = xs[1] + xs[2]"
+        assertEqual(compileAndRun(src).r as int, 3)
+    }
+}
+
+test("fns alone may fix a package array's element type") {
+    withinLimits(30) {
+        val src = "package t/pm7\nval xs = []\nfn addNum() { xs.push(2) }\nfn first(): int { xs[1] }\naddNum()\nval r = first() + 1"
+        assertEqual(compileAndRun(src).r as int, 3)
+    }
+}
+
+test("type parameters of different fns stay distinct") {
+    withinLimits(30) {
+        val src = "package t/pm8\nval xs = []\nfn addNum() { xs.push(2) }\nfn id[T](x: T): T { x }\nfn twice[T](x: T): array[T] { [x, x] }\nval s: string = id(\"a\")\nval r = id(1) + twice(\"b\").size()"
+        assertEqual(compileAndRun(src).r as int, 3)
+    }
+}
+
+summary()
