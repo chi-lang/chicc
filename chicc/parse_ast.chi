@@ -376,6 +376,13 @@ pub fn parseGroup(val_: any, sec: Section | unit): ParseAst {
     p
 }
 
+// `(e: T)`: a group whose value is checked against the type `tRef`.
+pub fn parseAnnotatedGroup(val_: any, tRef: any, sec: Section | unit): ParseAst {
+    val p = parseGroup(val_, sec)
+    p.typeRef = tRef
+    p
+}
+
 pub fn parseIfElse(cond: any, thenB: any, elseB: any, sec: Section | unit): ParseAst {
     val p = emptyParseAst("ParseIfElse", sec)
     p.condition = cond
