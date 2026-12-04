@@ -792,6 +792,18 @@ pub fn compile(source: string, ns: any): CompilationResult {
 // compileToLua — full pipeline from source to Lua code
 // ============================================================================
 
+// compile() catches crashes only in the phases it runs; emission comes after.
+fn emitReportingCrash(prog: Program, emitModule: bool, messages: array[any]): string | unit {
+    val emit = emitProgram
+    embedLua("__chicc_emit_ok, __chicc_emit_result = pcall(emit, prog, emitModule)")
+    if luaExpr("__chicc_emit_ok") as bool {
+        luaExpr("__chicc_emit_result") as string
+    } else {
+        messages.push(thrownMessage(luaExpr("__chicc_emit_result") as any))
+        unit
+    }
+}
+
 pub fn compileToLua(source: string, ns: any): any {
     val result = compile(source, ns)
     val hasErr = hasErrors(result)
@@ -799,7 +811,7 @@ pub fn compileToLua(source: string, ns: any): any {
         luaExpr("{ messages = result.messages, luaCode = nil }") as any
     } else {
         embedLua("local __emit_t0 = os.getenv('CHI_PROFILE') and os.clock()")
-        val luaCode = emitProgram(result.program as Program, true)
+        val luaCode = emitReportingCrash(result.program as Program, true, result.messages)
         embedLua("if __emit_t0 then io.stderr:write('[profile] ' .. (result.program.packageDef.packageName or '?') .. ': emit=' .. string.format('%.0f', (os.clock()-__emit_t0)*1000) .. 'ms\\n') end")
         luaExpr("{ messages = result.messages, luaCode = luaCode }") as any
     }
@@ -915,7 +927,11 @@ pub fn compileReplLine(source: string, session: ReplSession): ReplLine {
         return { messages: result.messages, luaCode: unit, shouldPrint: false, valueType: unit, namedFns: [], definedNames: [], imports: [] }
     }
     val prog = result.program as Program
-    val luaCode = emitProgram(prog, false)
+    val emitted = emitReportingCrash(prog, false, result.messages)
+    if emitted == unit {
+        return { messages: result.messages, luaCode: unit, shouldPrint: false, valueType: unit, namedFns: [], definedNames: [], imports: [] }
+    }
+    val luaCode = emitted as string
     val exprCount = prog.expressions.size()
     var shouldPrint = false
     var valueType: Type | unit = unit
