@@ -1569,11 +1569,16 @@ pub fn parseImportEntries(p: Parser): array[ParseImportEntry] {
 
 // -- parseSingleImport --
 // Parses: import MODULE/PACKAGE [as alias] [{ entries }]
+// MODULE is `.` in a relative import.
 pub fn parseSingleImport(p: Parser): ParseImport {
     val startTok = expect(p, TK_IMPORT)
     val startSec = tokenSection(startTok)
-    val modTok = expect(p, TK_ID)
-    val moduleName = modTok.value
+    val moduleName = if peek(p) == TK_DOT {
+        advance(p)
+        "."
+    } else {
+        expect(p, TK_ID).value
+    }
     expect(p, TK_SLASH)
     // Parse package name: id (.id)*
     val pkgTok = expect(p, TK_ID)

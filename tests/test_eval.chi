@@ -1,5 +1,6 @@
 import chicc/test_util { test, assertEqual, assertTrue, assertFalse, summary }
 import std/lang { eval, luaExpr, embedLua }
+import std/io.file { writeString }
 
 // ===== eval() contract tests (#19) =====
 
@@ -17,6 +18,13 @@ test("eval of invalid source raises a clear compilation error") {
     val msg = luaExpr("tostring(__ev_err)") as string
     assertTrue(msg.contains("eval: compilation failed"))
     assertTrue(msg.contains("SYNTAX_ERROR"))
+}
+
+test("eval imports a relative package from the current working directory") {
+    writeString("releval1.chi", "pub fn seven(): int { 7 }")
+    val pkg: any = eval("import ./releval1 { seven }\nval r = seven()")
+    embedLua("os.remove('releval1.chi')")
+    assertEqual(pkg.r, 7)
 }
 
 summary()

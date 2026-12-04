@@ -41,7 +41,8 @@ local _COMPILER = package.loaded['chicc/compiler']
 
 -- chi_compile(source) -> luaCode on success, nil + formatted messages on failure
 chi_compile = function(source)
-  local ns = _COMPILER.newLuaCompilationEnv()
+  -- The seed compiler that builds chicc has no newEvalCompilationEnv.
+  local ns = (_CLI.newEvalCompilationEnv or _COMPILER.newLuaCompilationEnv)()
   local result = _COMPILER.compileToLua(source, ns)
   if result and result.luaCode then return result.luaCode end
   local parts = {}

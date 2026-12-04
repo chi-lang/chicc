@@ -157,8 +157,9 @@ static int load_compiler(lua_State *L) {
      * Returns luaCode on success, nil + formatted messages on failure. */
     if (luaL_dostring(L,
             "local _COMPILER = package.loaded['chicc/compiler']\n"
+            "local _CLI = package.loaded['chicc/cli']\n"
             "chi_compile = function(source)\n"
-            "  local ns = _COMPILER.newLuaCompilationEnv()\n"
+            "  local ns = _CLI.newEvalCompilationEnv()\n"
             "  local result = _COMPILER.compileToLua(source, ns)\n"
             "  if result and result.luaCode then return result.luaCode end\n"
             "  local parts = {}\n"

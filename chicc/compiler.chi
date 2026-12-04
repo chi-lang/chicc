@@ -5,16 +5,16 @@
 package chicc/compiler
 import std/lang { luaExpr, embedLua }
 import chicc/source { Section, sectionCodePoint }
-import chicc/ast { Expr, Import, ImportEntry, TypeAlias, Program, newPackage, newProgram, newImport, newImportEntry, newTypeAlias }
+import chicc/ast { Expr, Import, ImportEntry, TypeAlias, Program, Package, newPackage, newProgram, newImport, newImportEntry, newTypeAlias }
 import chicc/types { Type, TypeId }
-import chicc/messages { Message, invalidModuleName, invalidPackageName, cannotAccessInternalName, unrecognizedName, packageNotFound, internalError, mutuallyRecursiveTypes }
+import chicc/messages { Message, invalidModuleName, invalidPackageName, cannotAccessInternalName, unrecognizedName, packageNotFound, internalError, mutuallyRecursiveTypes, relativeImportNotFound, relativeImportWrongPackage, relativeImportCycle, relativeImportTwoNames, relativeImportFailed }
 import chicc/symbols { CompileTables, newCompileTables, ctDefineTypeAlias, ctMarkFailedName, ttGet }
 import chicc/ast_converter { orderTypeDeclarations, typeDeclarationNames }
 import chicc/checks { checkNames, importConflictCheck, visibilityCheck, fnCallCheck, immutabilityCheck, returnTypeCheck }
 import chicc/inference_context { icInit, icDefineLocalSymbol }
 import chicc/emitter { emitProgram }
 import chicc/parse_ast { ParseImport, ParseImportEntry, ParseVariantTypeDefinition, VariantConstructor, newParseImport, newParseImportEntry }
-import std/lang.map { emptyMap, remove, values, forEach, put }
+import std/lang.map { Map, emptyMap, remove, values, forEach, put, has, get }
 import chicc/unification { ufNew, ufBind }
 
 // ============================================================================
@@ -492,15 +492,127 @@ fn parseSource(source: string): any {
     }
 }
 
+// compile() catches crashes only in the phases it runs; emission comes after.
+fn emitReportingCrash(prog: Program, emitModule: bool, messages: array[any]): string | unit {
+    val emit = emitProgram
+    embedLua("__chicc_emit_ok, __chicc_emit_result = pcall(emit, prog, emitModule)")
+    if luaExpr("__chicc_emit_ok") as bool {
+        luaExpr("__chicc_emit_result") as string
+    } else {
+        messages.push(thrownMessage(luaExpr("__chicc_emit_result") as any))
+        unit
+    }
+}
+
+// ============================================================================
+// Relative imports
+// ============================================================================
+
+// A package compiled from a relatively imported file.
+type RelativePackage = { name: string, path: string, luaCode: string, program: Program }
+
+// The host of a compilation reads the imported files and decides what a
+// compiled package turns into; the compiler names the packages and reports
+// the errors.
+type RelativeHost = {
+    // "" or a folder path ending with "/".
+    folder: string,
+    readFile: (string) -> string | unit,
+    // Makes the package known to the compilations that import it. Returns an
+    // error text when it cannot.
+    loadPackage: (RelativePackage) -> string | unit
+}
+
+type RelativeImports = {
+    host: RelativeHost,
+    // Package name of each loaded file, by path.
+    loaded: Map[string, string],
+    // Files being compiled, the outermost first.
+    chain: array[{ path: string, name: string }]
+}
+
+// One per session: a file is loaded once however many compilations import it.
+pub fn newRelativeImports(host: RelativeHost): RelativeImports {
+    { host: host, loaded: emptyMap(), chain: [] }
+}
+
+pub fn withRelativeImports(ns: any, imports: RelativeImports): any {
+    ns.relativeImports = imports
+    ns
+}
+
+// `m` as reported in the compilation importing the file at `path`.
+fn inFile(m: any, path: string): any {
+    if m.file != unit { m } else { { code: m.code, text: m.text, codePoint: m.codePoint, file: path } }
+}
+
+// Loads the package `pkg` names from its file, unless already loaded.
+// Returns the messages of a failure, positioned at `cp` unless they come from
+// inside the file.
+fn importRelative(imports: RelativeImports, pkg: Package, cp: { line: int, column: int }): array[any] {
+    val name = "${pkg.moduleName}/${pkg.packageName}"
+    val path = "${imports.host.folder}${pkg.packageName}.chi"
+    val chain = imports.chain
+    val cycleStart = chain.indexOf { c -> c.path == path }
+    if cycleStart != unit {
+        val names: array[string] = []
+        var i = cycleStart as int
+        while i <= chain.size() {
+            names.push(chain[i].name)
+            i = i + 1
+        }
+        names.push(name)
+        return [relativeImportCycle(names.joinToStringWithSeparator(" -> "), cp)]
+    }
+    if imports.loaded.has(path) {
+        val loadedAs = imports.loaded.get(path)
+        return if loadedAs == name { [] } else { [relativeImportTwoNames(path, loadedAs, name, cp)] }
+    }
+    val read = imports.host.readFile
+    val source = read(path)
+    if source == unit {
+        return [relativeImportNotFound(path, name, cp)]
+    }
+    val parseResult = parseSource(source as string)
+    val decl: any = parseResult.parsedProgram.packageDefinition
+    if decl != unit {
+        val declared = "${decl.moduleName}/${decl.packageName}"
+        if declared != name {
+            return [relativeImportWrongPackage(path, declared, name, cp)]
+        }
+    }
+    chain.push({ path: path, name: name })
+    val result = compileParsed(parseResult, withRelativeImports(newLuaCompilationEnv(), imports), pkg)
+    chain.pop()
+    val messages = result.messages
+    if messages.size() == 0 {
+        val prog = result.program as Program
+        val luaCode = emitReportingCrash(prog, true, messages)
+        if luaCode != unit {
+            val load = imports.host.loadPackage
+            val loadError = load({ name: name, path: path, luaCode: luaCode as string, program: prog })
+            if loadError != unit {
+                return [relativeImportFailed(path, name, loadError as string, cp)]
+            }
+            imports.loaded.put(path, name)
+        }
+    }
+    messages.map { m -> inFile(m, path) }
+}
+
 // ============================================================================
 // compile — main compilation pipeline
 // ============================================================================
 
 pub fn compile(source: string, ns: any): CompilationResult {
+    compileParsed(parseSource(source), ns, unit)
+}
+
+// `importedAs` names the package when the source declares none.
+fn compileParsed(parseResult: any, ns: any, importedAs: Package | unit): CompilationResult {
     embedLua("local __prof = os.getenv('CHI_PROFILE') ~= nil")
     embedLua("local __ts = {}; if __prof then __ts[0] = os.clock() end")
     // PHASE 1: PARSE
-    val parseResult = parseSource(source)
     val parsedProgram = luaExpr("parseResult.parsedProgram") as any
     val parseMessages = luaExpr("parseResult.messages") as any
 
@@ -522,8 +634,32 @@ pub fn compile(source: string, ns: any): CompilationResult {
     if pkgDef != unit {
         moduleName = luaExpr("parsedProgram.packageDefinition.moduleName") as string
         packageName = luaExpr("parsedProgram.packageDefinition.packageName") as string
+    } else if importedAs != unit {
+        moduleName = (importedAs as Package).moduleName
+        packageName = (importedAs as Package).packageName
     }
     val pkg = luaExpr("{ moduleName = moduleName, packageName = packageName }") as any
+
+    // From here on a relative import is an import from this module. Its
+    // package is loaded before the imports are validated.
+    val sourceImports = luaExpr("parsedProgram.imports") as any
+    val relativeImports: any = if ns != unit { ns.relativeImports } else { unit }
+    val failedRelative: array[ParseImport] = []
+    for imp in sourceImports as array[ParseImport] {
+        if imp.moduleName == "." {
+            imp.moduleName = moduleName
+            if relativeImports != unit {
+                val sec = imp.section as Section
+                val failures = importRelative(relativeImports as RelativeImports, { moduleName: moduleName, packageName: imp.packageName }, { line: sec.startLine, column: sec.startCol })
+                if failures.size() > 0 {
+                    failedRelative.push(imp)
+                    for m in failures {
+                        resultMessages.push(m)
+                    }
+                }
+            }
+        }
+    }
 
     // PHASE 2: VALIDATE PACKAGE AND IMPORTS
     val emptyModName = luaExpr("moduleName == ''") as bool
@@ -539,7 +675,6 @@ pub fn compile(source: string, ns: any): CompilationResult {
 
     // Validate imported names exist and are public. The name an unresolved
     // entry binds is marked failed below, so its uses are not reported again.
-    val sourceImports = luaExpr("parsedProgram.imports") as any
     val failedImportNames: array[string] = []
     val importCount = luaExpr("#sourceImports") as int
     var ii = 1
@@ -548,7 +683,16 @@ pub fn compile(source: string, ns: any): CompilationResult {
         val impMod = luaExpr("imp.moduleName") as string
         val impPkg = luaExpr("imp.packageName") as string
         val entries = luaExpr("imp.entries") as any
-        val entryCount = luaExpr("#entries") as int
+        val relativeFailed = failedRelative.any { f -> f == imp }
+        if relativeFailed {
+            if imp.packageAlias != "" {
+                failedImportNames.push(imp.packageAlias as string)
+            }
+            for entry in entries as array[any] {
+                failedImportNames.push(if entry.alias != "" { entry.alias as string } else { entry.name as string })
+            }
+        }
+        val entryCount = if relativeFailed { 0 } else { luaExpr("#entries") as int }
         var pkgMissingReported = false
         var ei = 1
         while ei <= entryCount {
@@ -796,18 +940,6 @@ pub fn compile(source: string, ns: any): CompilationResult {
 // compileToLua — full pipeline from source to Lua code
 // ============================================================================
 
-// compile() catches crashes only in the phases it runs; emission comes after.
-fn emitReportingCrash(prog: Program, emitModule: bool, messages: array[any]): string | unit {
-    val emit = emitProgram
-    embedLua("__chicc_emit_ok, __chicc_emit_result = pcall(emit, prog, emitModule)")
-    if luaExpr("__chicc_emit_ok") as bool {
-        luaExpr("__chicc_emit_result") as string
-    } else {
-        messages.push(thrownMessage(luaExpr("__chicc_emit_result") as any))
-        unit
-    }
-}
-
 pub fn compileToLua(source: string, ns: any): any {
     val result = compile(source, ns)
     val hasErr = hasErrors(result)
@@ -857,11 +989,12 @@ fn replUserNames(): array[string] {
 
 type ReplSession = {
     // Explicit imports by the name they bind.
-    imports: any
+    imports: any,
+    relativeImports: RelativeImports | unit
 }
 
 pub fn newReplCompilationEnv(): ReplSession {
-    { imports: emptyMap() }
+    { imports: emptyMap(), relativeImports: unit }
 }
 
 // The imports in effect for the next REPL line. newCompileTables lets a later
@@ -926,6 +1059,7 @@ pub fn compileReplLine(source: string, session: ReplSession): ReplLine {
     // caches built from its earlier contents.
     val lineNs: any = luaExpr("__chicc_mkEnv()")
     lineNs.getPreludeImports = { -> replPrelude(session) }
+    lineNs.relativeImports = session.relativeImports
     val result = compile(source, lineNs)
     if hasErrors(result) {
         return { messages: result.messages, luaCode: unit, shouldPrint: false, valueType: unit, namedFns: [], definedNames: [], imports: [] }
@@ -956,6 +1090,11 @@ pub fn compileReplLine(source: string, session: ReplSession): ReplLine {
     }
     // compile() does not tell the line's own imports from the prelude.
     val lineImports = parseSource(source).parsedProgram.imports as array[ParseImport]
+    for imp in lineImports {
+        if imp.moduleName == "." {
+            imp.moduleName = prog.packageDef.moduleName
+        }
+    }
     { messages: result.messages, luaCode: luaCode, shouldPrint: shouldPrint, valueType: valueType, namedFns: namedFns, definedNames: replDefinedNames(prog), imports: lineImports }
 }
 
@@ -995,11 +1134,13 @@ pub fn formatMessage(msg: any): string {
     val code = luaExpr("msg.code or 'ERROR'") as string
     val text = luaExpr("msg.text or 'Unknown error'") as string
     val cp = luaExpr("msg.codePoint") as any
+    val file: any = msg.file
+    val filePrefix = if file != unit { "$file: " } else { "" }
     if cp != unit {
         val line = luaExpr("cp.line") as int
         val col = luaExpr("cp.column") as int
-        "[$code] $text (line $line, col $col)"
+        "${filePrefix}[$code] $text (line $line, col $col)"
     } else {
-        "[$code] $text"
+        "${filePrefix}[$code] $text"
     }
 }
