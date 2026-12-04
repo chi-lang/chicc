@@ -174,7 +174,7 @@ end
 -- Effect handling
 function chi_handle_effect(co, resumeValue, handlers)
     local ok, effectName, effectArgs = coroutine.resume(co, resumeValue)
-    if not ok then error(effectName) end
+    if not ok then error(effectName, 0) end
     if coroutine.status(co) == "dead" then
         return effectName
     end
