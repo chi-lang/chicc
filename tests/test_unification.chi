@@ -102,7 +102,8 @@ test("unify: mismatched primitives throws typeMismatch") {
     val c = newConstraint(tInt, tString, testSection, [])
     val constraints: array[any] = luaExpr("{}")
     embedLua("table.insert(constraints, c)")
-    embedLua("local ok, err = pcall(unify, constraints)")
+    val unifyFn = unify
+    embedLua("local ok, err = pcall(unifyFn, constraints)")
     val ok: bool = luaExpr("ok")
     assertFalse(ok)
     val code: string = luaExpr("err.code")
@@ -130,7 +131,8 @@ test("unify: function arity mismatch throws error") {
     val c = newConstraint(expected, actual, testSection, [])
     val constraints: array[any] = luaExpr("{}")
     embedLua("table.insert(constraints, c)")
-    embedLua("local ok, err = pcall(unify, constraints)")
+    val unifyFn = unify
+    embedLua("local ok, err = pcall(unifyFn, constraints)")
     val ok: bool = luaExpr("ok")
     assertFalse(ok)
     val code: string = luaExpr("err.code")
@@ -183,7 +185,8 @@ test("unify: record missing field throws error") {
     val c = newConstraint(expected, actual, testSection, [])
     val constraints: array[any] = luaExpr("{}")
     embedLua("table.insert(constraints, c)")
-    embedLua("local ok, err = pcall(unify, constraints)")
+    val unifyFn = unify
+    embedLua("local ok, err = pcall(unifyFn, constraints)")
     val ok: bool = luaExpr("ok")
     assertFalse(ok)
     val code: string = luaExpr("err.code")
@@ -296,7 +299,8 @@ fn thunkList(name: string, elem: Type): Type {
 fn unifyCode(expected: Type, actual: Type): string {
     val constraints: array[any] = []
     constraints.push(newConstraint(expected, actual, testSection, []))
-    embedLua("local ok, err = pcall(unify, constraints); __unifyCode = ok and '' or (type(err) == 'table' and err.code or tostring(err))")
+    val unifyFn = unify
+    embedLua("local ok, err = pcall(unifyFn, constraints); __unifyCode = ok and '' or (type(err) == 'table' and err.code or tostring(err))")
     luaExpr("__unifyCode") as string
 }
 
@@ -382,7 +386,8 @@ test("unify: infinite type throws error") {
     val c = newConstraint(v, fnType, testSection, [])
     val constraints: array[any] = luaExpr("{}")
     embedLua("table.insert(constraints, c)")
-    embedLua("local ok, err = pcall(unify, constraints)")
+    val unifyFn = unify
+    embedLua("local ok, err = pcall(unifyFn, constraints)")
     val ok: bool = luaExpr("ok")
     assertFalse(ok)
     val code: string = luaExpr("err.code")
@@ -399,7 +404,8 @@ test("unify: variable solution propagates to remaining constraints") {
     embedLua("table.insert(constraints, c1)")
     embedLua("table.insert(constraints, c2)")
     // After solving T=int, second constraint becomes int=string -> mismatch
-    embedLua("local ok, err = pcall(unify, constraints)")
+    val unifyFn = unify
+    embedLua("local ok, err = pcall(unifyFn, constraints)")
     val ok: bool = luaExpr("ok")
     assertFalse(ok)
     val code: string = luaExpr("err.code")
@@ -428,7 +434,8 @@ test("unify: mismatched tags throws typeMismatch") {
     val c = newConstraint(rec, arr, testSection, [])
     val constraints: array[any] = luaExpr("{}")
     embedLua("table.insert(constraints, c)")
-    embedLua("local ok, err = pcall(unify, constraints)")
+    val unifyFn = unify
+    embedLua("local ok, err = pcall(unifyFn, constraints)")
     val ok: bool = luaExpr("ok")
     assertFalse(ok)
     val code: string = luaExpr("err.code")
@@ -453,7 +460,8 @@ test("unify: unit where a record is expected is a type error") {
     val c = newConstraint(rec, tUnit, testSection, [])
     val constraints: array[any] = []
     constraints.push(c)
-    embedLua("local ok, err = pcall(unify, constraints)")
+    val unifyFn = unify
+    embedLua("local ok, err = pcall(unifyFn, constraints)")
     assertFalse(luaExpr("ok") as bool)
     assertEqual(luaExpr("err.code") as string, "TYPE_MISMATCH")
 }
@@ -463,7 +471,8 @@ test("unify: a record where unit is expected is a type error") {
     val c = newConstraint(tUnit, rec, testSection, [])
     val constraints: array[any] = []
     constraints.push(c)
-    embedLua("local ok, err = pcall(unify, constraints)")
+    val unifyFn = unify
+    embedLua("local ok, err = pcall(unifyFn, constraints)")
     assertFalse(luaExpr("ok") as bool)
     assertEqual(luaExpr("err.code") as string, "TYPE_MISMATCH")
 }
@@ -473,7 +482,8 @@ test("unify: unit where a sum without a unit variant is expected is a type error
     val c = newConstraint(sumT, tUnit, testSection, [])
     val constraints: array[any] = []
     constraints.push(c)
-    embedLua("local ok, err = pcall(unify, constraints)")
+    val unifyFn = unify
+    embedLua("local ok, err = pcall(unifyFn, constraints)")
     assertFalse(luaExpr("ok") as bool)
     assertEqual(luaExpr("err.code") as string, "TYPE_MISMATCH")
 }
@@ -487,7 +497,8 @@ test("unify: unit where a recursive record is expected is a type error") {
     val c = newConstraint(recT, tUnit, testSection, [])
     val constraints: array[any] = []
     constraints.push(c)
-    embedLua("local ok, err = pcall(unify, constraints)")
+    val unifyFn = unify
+    embedLua("local ok, err = pcall(unifyFn, constraints)")
     assertFalse(luaExpr("ok") as bool)
     assertEqual(luaExpr("err.code") as string, "TYPE_MISMATCH")
 }
@@ -528,7 +539,8 @@ test("unify: infinite type with variable on actual side throws error") {
     val c = newConstraint(fnType, v, testSection, [])
     val constraints: array[any] = []
     constraints.push(c)
-    embedLua("local ok, err = pcall(unify, constraints)")
+    val unifyFn = unify
+    embedLua("local ok, err = pcall(unifyFn, constraints)")
     assertFalse(luaExpr("ok") as bool)
     assertEqual(luaExpr("err.code") as string, "INFINITE_TYPE")
 }

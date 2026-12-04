@@ -146,7 +146,7 @@ test("replaceTypes: replaces variable type in atom expr") {
     val v1 = variableType("a1", 0)
     val expr = atomExpr("42", unit, unit)
     embedLua("expr.exprType = v1")
-    val solutions: any = luaExpr("{{ variable = v1, replacement = tInt }}")
+    val solutions: any = [{ variable: v1, replacement: tInt }]
     replaceTypes(expr, solutions)
     val resultType: any = luaExpr("expr.exprType")
     val resultTag: string = luaExpr("resultType.tag")
@@ -158,7 +158,7 @@ test("replaceTypes: recurses into children") {
     val child = atomExpr("42", unit, unit)
     embedLua("child.exprType = v1")
     val decl = declarationExpr(false, localTarget("x"), false, unit, child, unit)
-    val solutions: any = luaExpr("{{ variable = v1, replacement = tString }}")
+    val solutions: any = [{ variable: v1, replacement: tString }]
     replaceTypes(decl, solutions)
     val childType: any = luaExpr("child.exprType")
     val childTag: string = luaExpr("childType.tag")

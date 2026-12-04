@@ -1,5 +1,5 @@
 #!/bin/bash
-# Run chicc unit tests using compileModules for proper per-package compilation.
+# Run chicc unit tests.
 # Usage: ./run_tests.sh [test_file.chi ...]
 # If no arguments given, runs all tests/test_*.chi files.
 #
@@ -9,13 +9,14 @@
 #     make test JOBS=4
 #
 # How it works:
-#   1. Ensures chicc.lua is built
-#   2. For each test file, prepends a package declaration, then uses
-#      compileModules to compile the test together with all chicc modules
-#   3. Runs the compiled test via the bootstrap compiler
+#   1. Builds chicc.lua from the working tree into a temporary directory,
+#      so the modules under test match the sources, not the committed chicc.lua
+#   2. Runs each test file in its own LuaJIT process via run_test.lua, which
+#      loads that chicc.lua and compiles only test_util.chi and the test file
 #
 # Environment variables:
-#   CHI_BOOTSTRAP  Bootstrap compiler to use (default: chi)
+#   CHI_BOOTSTRAP  Compiler that builds chicc.lua (default: chi)
+#   CHI_HOME       Chi installation dir containing lib/std.chim (default: ~/.chi)
 #   JOBS           Number of parallel test jobs (default: CPU count)
 
 set -euo pipefail
@@ -23,10 +24,12 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 cd "$SCRIPT_DIR"
 
-CHI_HOME="${CHI_HOME:-$HOME/.chi}"
-# The test runner requires compileModules which is only in the bootstrap compiler.
-# Override with CHI_BOOTSTRAP env var if the bootstrap compiler is elsewhere.
+export CHI_HOME="${CHI_HOME:-$HOME/.chi}"
 CHI_BOOTSTRAP="${CHI_BOOTSTRAP:-chi}"
+# The build runs in another directory, so a relative path must be resolved now.
+if [[ "$CHI_BOOTSTRAP" == */* ]]; then
+    CHI_BOOTSTRAP="$(cd "$(dirname "$CHI_BOOTSTRAP")" && pwd)/$(basename "$CHI_BOOTSTRAP")"
+fi
 # Number of parallel jobs (default to CPU count, fallback to 1)
 if [ -z "${JOBS+x}" ]; then
     if command -v nproc &> /dev/null; then
@@ -37,44 +40,19 @@ if [ -z "${JOBS+x}" ]; then
 fi
 JOBS="${JOBS:-1}"
 
-# All chicc source modules (order matches compile.chi)
-CHICC_SOURCES=(
-    "chicc/messages.chi"
-    "chicc/source.chi"
-    "chicc/token.chi"
-    "chicc/types.chi"
-    "chicc/util.chi"
-    "chicc/ast.chi"
-    "chicc/parse_ast.chi"
-    "chicc/type_writer.chi"
-    "chicc/emitter.chi"
-    "chicc/lexer.chi"
-    "chicc/parser.chi"
-    "chicc/symbols.chi"
-    "chicc/ast_converter.chi"
-    "chicc/unification.chi"
-    "chicc/inference_context.chi"
-    "chicc/typer.chi"
-    "chicc/checks.chi"
-    "chicc/compiler.chi"
-    "chicc/cli.chi"
-    "tests/test_util.chi"
-)
-
-# Ensure chicc is built
-if [ ! -f "chicc.lua" ]; then
-    echo "chicc.lua not found, building first..."
-    "$CHI_BOOTSTRAP" compile.chi
+# compile.chi writes chicc.lua to its working directory; building in a
+# temporary one leaves the committed chicc.lua untouched.
+BUILD_DIR=$(mktemp -d /tmp/chicc_test_build.XXXXXX)
+trap 'rm -rf "$BUILD_DIR"' EXIT
+ln -s "$SCRIPT_DIR/compile.chi" "$BUILD_DIR/compile.chi"
+ln -s "$SCRIPT_DIR/chicc" "$BUILD_DIR/chicc"
+echo "Building chicc.lua from the working tree..."
+if ! (cd "$BUILD_DIR" && "$CHI_BOOTSTRAP" compile.chi) > "$BUILD_DIR/build.log" 2>&1; then
+    cat "$BUILD_DIR/build.log"
+    echo "Build failed"
+    exit 1
 fi
-
-# Build the compileModules source list for the compile script
-SOURCES_LIST=""
-for src in "${CHICC_SOURCES[@]}"; do
-    if [ -n "$SOURCES_LIST" ]; then
-        SOURCES_LIST="$SOURCES_LIST,"
-    fi
-    SOURCES_LIST="$SOURCES_LIST\"$src\""
-done
+CHICC_LUA="$BUILD_DIR/chicc.lua"
 
 # Determine which test files to run
 if [ $# -gt 0 ]; then
@@ -91,18 +69,6 @@ run_single_test() {
     local base
     base=$(basename "$test_file" .chi)
 
-    local tmpdir
-    tmpdir=$(mktemp -d /tmp/chicc_test.XXXXXX)
-    local tmpchi="$tmpdir/test_tmp.chi"
-    local runner="$tmpdir/runner.chi"
-
-    cat > "$runner" << CHIEOF
-import std/lang { compileModules }
-compileModules(["$tmpchi",${SOURCES_LIST}])
-CHIEOF
-
-    { echo "package chicc/test_runner"; cat "$test_file"; } > "$tmpchi"
-
     local TIMEOUT_CMD=""
     if command -v timeout &> /dev/null; then
         TIMEOUT_CMD="timeout 600"
@@ -111,13 +77,11 @@ CHIEOF
     local result_file="$results_dir/$base.result"
     local output_file="$results_dir/$base.output"
 
-    if $TIMEOUT_CMD "$CHI_BOOTSTRAP" "$runner" > "$output_file" 2>&1; then
+    if $TIMEOUT_CMD luajit "$SCRIPT_DIR/run_test.lua" "$CHICC_LUA" "$test_file" > "$output_file" 2>&1; then
         echo "PASS" > "$result_file"
     else
         echo "FAIL" > "$result_file"
     fi
-
-    rm -rf "$tmpdir"
 }
 
 PASSED=0

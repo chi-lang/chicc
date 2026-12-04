@@ -105,8 +105,8 @@ test("checkNames: lambda arg not visible outside") {
     val args: any = luaExpr("{}")
     val arg = newFormalArgument("lambdaArg", unit, unit, testSection)
     embedLua("table.insert(args, arg)")
-    val lambdaBody: any = luaExpr("{}")
-    embedLua("table.insert(lambdaBody, parseUnitValue(testSection))")
+    val lambdaBody: array[any] = []
+    lambdaBody.push(parseUnitValue(testSection))
     val lambda = parseLambda(args, lambdaBody, testSection)
 
     val readArg = parseVariableRead("lambdaArg", testSection)

@@ -1,7 +1,7 @@
 import chicc/test_util { test, assertEqual, assertTrue, assertFalse, summary }
 import chicc/types { Type, TypeId, tAny, tUnit, tBool, tInt, tFloat, tString, primitiveType, functionType, recordType, variableType, polyType, intTypeId, stringTypeId, typeEquals }
 import chicc/unification { Constraint, newConstraint, unify }
-import chicc/inference_context { icDefineLocalSymbol, icFreshVariable, icGetLocalSymbol, icGetTargetType, icInit, icListCurrentPackageFunctionsForType, icListLocalFunctionsForType, icListTypesPackageFunctionsForType, icUpdateSymbolType, icWithNewLocalScope }
+import chicc/inference_context { icDefineLocalSymbol, icLocalSymbolsGet, icPackageSymbols, icFreshVariable, icGetLocalSymbol, icGetTargetType, icInit, icListCurrentPackageFunctionsForType, icListLocalFunctionsForType, icListTypesPackageFunctionsForType, icUpdateSymbolType, icWithNewLocalScope }
 import chicc/ast { Target, DotTarget, localTarget, packageTarget, localFnDotTarget, packageFnDotTarget }
 import chicc/symbols { newSymbol, newCompileTables, ctDefineSymbol, ctGetLocalSymbol }
 import chicc/source { newSection }
@@ -144,7 +144,13 @@ test("icWithNewLocalScope: restores scope even on error") {
     val pkg: any = { moduleName: "test", packageName: "pkg" }
     icInit(pkg, unit, unit)
     icDefineLocalSymbol("safe", tInt)
-    embedLua("local ok, err = pcall(function() icWithNewLocalScope(function() icDefineLocalSymbol('danger', tBool); error('boom') end) end)")
+    fn failing() {
+        icWithNewLocalScope {
+            icDefineLocalSymbol("danger", tBool)
+            embedLua("error('boom')")
+        }
+    }
+    embedLua("local ok, err = pcall(failing)")
     val ok: bool = luaExpr("ok")
     assertFalse(ok)
     // Scope should be restored
@@ -174,7 +180,7 @@ test("icUpdateSymbolType: package target in same package updates package scope")
     // Package symbols should have updated value
     // Note: this updates packageSymbols, not localSymbols necessarily
     // Since packageSymbols is the root of the chain, we check via getTargetType
-    val result: any = luaExpr("icLocalSymbolsGet(icPackageSymbols, 'y')")
+    val result: any = icLocalSymbolsGet(icPackageSymbols, "y")
     val t: Type = luaExpr("result")
     assertTrue(t.typeEquals(tBool))
 }
@@ -222,7 +228,8 @@ test("icGetTargetType: local target not found throws error") {
     val pkg: any = { moduleName: "test", packageName: "pkg" }
     icInit(pkg, unit, unit)
     val tgt = localTarget("missing")
-    embedLua("local ok, err = pcall(function() icGetTargetType(tgt, 0, nil) end)")
+    fn getType() { icGetTargetType(tgt, 0, unit) }
+    embedLua("local ok, err = pcall(getType)")
     val ok: bool = luaExpr("ok")
     assertFalse(ok)
     val code: string = luaExpr("err.code")
@@ -244,7 +251,8 @@ test("icGetTargetType: package target same package") {
 test("icGetTargetType: package target different package via ns") {
     val pkg: any = { moduleName: "test", packageName: "pkg" }
     val ns: any = luaExpr("{}")
-    embedLua("ns.getSymbol = function(mod, pkg, name) if mod == 'std' and pkg == 'lang' and name == 'println' then return { moduleName = 'std', packageName = 'lang', name = 'println', symbolType = tUnit, isPublic = true, isMutable = false } end; return nil end")
+    val unitType = tUnit
+    embedLua("ns.getSymbol = function(mod, pkg, name) if mod == 'std' and pkg == 'lang' and name == 'println' then return { moduleName = 'std', packageName = 'lang', name = 'println', symbolType = unitType, isPublic = true, isMutable = false } end; return nil end")
     icInit(pkg, ns, unit)
     val tgt = packageTarget("std", "lang", "println")
     val result = icGetTargetType(tgt, 0, unit)
@@ -256,7 +264,8 @@ test("icGetTargetType: package target not found throws error") {
     val pkg: any = { moduleName: "test", packageName: "pkg" }
     icInit(pkg, unit, unit)
     val tgt = packageTarget("other", "lib", "missing")
-    embedLua("local ok, err = pcall(function() icGetTargetType(tgt, 0, nil) end)")
+    fn getType() { icGetTargetType(tgt, 0, unit) }
+    embedLua("local ok, err = pcall(getType)")
     val ok: bool = luaExpr("ok")
     assertFalse(ok)
     val code: string = luaExpr("err.code")
