@@ -5,7 +5,7 @@ type: product
 version: 1
 status: draft
 created_at: "2026-04-04T12:00:00+02:00"
-updated_at: "2026-10-11T12:00:00+02:00"
+updated_at: "2026-12-04T21:06:44+01:00"
 ---
 # Chi Compiler CLI
 
@@ -25,7 +25,7 @@ chi <command> [options] <file>
 
 ### `compile [-o OUTPUT] FILE`
 
-Compiles a `.chi` source file to Lua. The output defaults to the input filename with a `.lua` extension.
+Compiles a `.chi` source file, together with the packages it imports relatively, to a single Lua file. The output defaults to the input filename with a `.lua` extension.
 
 ```
 chi compile hello.chi              # produces hello.lua
@@ -37,7 +37,7 @@ The input file must have a `.chi` extension.
 
 ### `build [-o OUTPUT] FILE`
 
-Compiles a `.chi` source file to a standalone native executable. The output defaults to the input filename without the `.chi` extension.
+Compiles a `.chi` source file, together with the packages it imports relatively, to a standalone native executable. The output defaults to the input filename without the `.chi` extension.
 
 ```
 chi build hello.chi                # produces hello
@@ -65,13 +65,17 @@ See child spec [REPL subcommand](../repl-subcommand/description.md) for full beh
 
 ### `FILE` (default)
 
-When the argument is a `.chi` file and no command is given, the file is compiled and executed immediately.
+When the argument is a `.chi` file and no command is given, the file and the packages it imports relatively are compiled and executed immediately.
 
 ```
 chi hello.chi
 ```
 
 This is the primary way to run Chi programs.
+
+## Relative imports
+
+`import ./PACKAGE` loads `PACKAGE.chi` from the folder of the importing file. `compile` and `build` include those packages in their output. See [Relative imports](../modules/relative-imports/description.md).
 
 ## Options
 
