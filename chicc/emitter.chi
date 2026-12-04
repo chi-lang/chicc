@@ -117,9 +117,10 @@ val luaKeywords = nameSet(["and", "break", "do", "else", "elseif", "end", "false
 val luaBuiltins = nameSet(["type", "error", "load", "require", "select", "pairs", "ipairs", "next", "pcall", "xpcall", "tostring", "tonumber", "unpack", "rawget", "rawset"])
 
 // `_chi_` is the emitter's namespace (mangled reserved words, temporaries);
-// user names inside it are mangled too, so they can never collide.
+// user names inside it are mangled too, so they can never collide. `chi_`
+// names would shadow the global runtime helpers (`chi_tostring`, ...).
 pub fn luaName(name: string): string {
-    if luaKeywords.has(name) || luaBuiltins.has(name) || name.startsWith("_chi_") {
+    if luaKeywords.has(name) || luaBuiltins.has(name) || name.startsWith("_chi_") || name.startsWith("chi_") {
         "_chi_$name"
     } else {
         name
@@ -1085,14 +1086,14 @@ pub fn emitHandle(st: EmitterState, expr: Expr): string {
         val cPkg = hcase.packageName
         val cName = hcase.effectName
         val handlerKey = normaliseEffectName(localQualifiedName(cMod, cPkg, cName))
-        emit(st, "$handlerKey=function(args) ")
+        emit(st, "$handlerKey=function(__A_) ")
         emit(st, "local function resume(x) return x end;")
         val argNames = hcase.argumentNames
         val argCount = luaExpr("#argNames") as int
         var ai = 1
         while ai <= argCount {
             val argName = luaName(luaExpr("argNames[ai]") as string)
-            emit(st, "local $argName=args[$ai];")
+            emit(st, "local $argName=__A_[$ai];")
             ai = ai + 1
         }
         val caseBody = hcase.body
