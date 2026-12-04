@@ -6,8 +6,7 @@ import chicc/test_util { test, assertEqual, assertTrue, assertFalse, summary, ru
 //
 // Each program is compiled by the chicc modules under test and run with
 // io.write captured, so a parse failure surfaces as the compilation error
-// and a misparse as wrong output. eval() is not used: it compiles with the
-// prebuilt chicc.lua, which would pass even if the sources regressed.
+// and a misparse as wrong output.
 
 val runIntSrc = "fn run(f: () -> int): int { f() }\n"
 val runBoolSrc = "fn run(f: () -> bool): bool { f() }\n"

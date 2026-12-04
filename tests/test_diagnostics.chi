@@ -4,10 +4,6 @@ import chicc/compiler { compileToLua, newLuaCompilationEnv, formatMessage }
 // Diagnostics are written for the user: syntax errors name tokens instead of
 // internal kind numbers, type errors point at the offending element, and
 // MEMBER_NOT_FOUND names the receiver type (#33).
-//
-// Programs are compiled by the chicc modules under test, not eval(): eval()
-// compiles with the prebuilt chicc.lua, which would pass even if the sources
-// regressed.
 
 // The first compilation message, formatted.
 fn firstError(src: string): string {

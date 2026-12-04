@@ -2,9 +2,6 @@ import chicc/test_util { test, assertEqual, assertTrue, summary, compileAndRun, 
 
 // Type declarations (`type` aliases and `data` types) see each other whatever
 // their source order, and an unknown type name is a compile error (#42).
-//
-// Programs are compiled by the chicc modules under test, not eval(): eval()
-// compiles with the prebuilt chicc.lua.
 
 fn unknownType(name: string, line: int, col: int): string {
     "[UNKNOWN_TYPE] Unknown type '$name' (line $line, col $col)"

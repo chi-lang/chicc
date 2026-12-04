@@ -5,8 +5,7 @@ import chicc/test_util { test, assertEqual, summary, runCaptured }
 // between the links. Any other leading token still starts a new statement.
 //
 // Each program is compiled by the chicc modules under test and run with
-// io.write captured. eval() is not used: it compiles with the prebuilt
-// chicc.lua, which would pass even if the sources regressed.
+// io.write captured.
 
 // ---- Leading-dot continuation ----
 

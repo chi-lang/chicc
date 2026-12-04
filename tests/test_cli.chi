@@ -376,7 +376,7 @@ fn useStdlibHome(name: string, stdChim: string) {
     setChiHome(home)
 }
 
-// The test process runs under run_chicc.lua, which loaded the stdlib already.
+// The test process has loaded the stdlib already.
 fn restoreStdlibEnv() {
     embedLua("_CHI_STDLIB_LOADED = true")
     if realChiHome == unit {
@@ -446,6 +446,9 @@ test("cliMain neither runs nor compiles a program when the stdlib fails to load"
     restoreStdlibEnv()
 }
 
-embedLua("os.execute('rm -rf ' .. fakeChiHomes)")
+fn removeDir(dir: string) {
+    embedLua("os.execute('rm -rf ' .. dir)")
+}
+removeDir(fakeChiHomes)
 
 summary()
