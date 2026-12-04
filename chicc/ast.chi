@@ -278,6 +278,14 @@ pub fn castExpr_(expr: Expr, tgt: Type, section: Section | unit): Expr {
     e
 }
 
+// `(e: T)`: `e` checked against `tgt`. It emits as `e`.
+pub fn annotationExpr(expr: Expr, tgt: Type, section: Section | unit): Expr {
+    val e = emptyExpr("annotation", section)
+    e.castExpr = expr
+    e.targetType = tgt
+    e
+}
+
 pub fn whileLoopExpr(cond: Expr, loopBody: Expr, section: Section | unit): Expr {
     val e = emptyExpr("while_loop", section)
     e.loopCondition = cond
@@ -476,7 +484,7 @@ pub fn exprChildren(expr: any): array[any] {
         pushChild(r, e.right)
     } else if k == "prefix_op" {
         pushChild(r, e.prefixExpr)
-    } else if k == "cast" || k == "is" {
+    } else if k == "cast" || k == "is" || k == "annotation" {
         pushChild(r, e.castExpr)
     } else if k == "while_loop" {
         pushChild(r, e.loopCondition)
@@ -500,6 +508,10 @@ pub fn exprChildren(expr: any): array[any] {
         pushChild(r, e.returnValue)
     }
     r
+}
+
+pub fn unannotated(e: Expr): Expr {
+    if e.kind == "annotation" { unannotated(e.castExpr as Expr) } else { e }
 }
 
 pub fn isTerminator(expr: any): bool {

@@ -1,0 +1,137 @@
+import chicc/test_util { test, assertEqual, assertTrue, assertFalse, summary, codesOf, runR, luaOf }
+import chicc/ast { declarationExpr, annotationExpr, variableAccessExpr, createArrayExpr, localTarget }
+import chicc/typer { typeTerm }
+import chicc/inference_context { icInit, icDefineLocalSymbol, icGetTargetType }
+import chicc/types { variableType, functionType, arrayType, polyType }
+import chicc/compiler { compileToLua, newLuaCompilationEnv }
+import chicc/lexer { tokenize }
+import chicc/parser { newParser, parseExpression }
+import chicc/parse_ast { ParseAst, TypeRef }
+
+// Expression type annotation `(e: T)` (#127): a checked statement of the type
+// of `e`, unlike the unchecked cast `e as T`.
+
+fn parsed(src: string): ParseAst {
+    parseExpression(newParser(tokenize(src), src)) as ParseAst
+}
+
+// ---- Syntax ----
+
+test("a parenthesized expression followed by a type is an annotated group") {
+    val grp = parsed("(a + b: int)")
+    assertEqual(grp.tag, "ParseGroup")
+    assertEqual((grp.value as ParseAst).tag, "ParseBinaryOp")
+    assertEqual((grp.typeRef as TypeRef).name, "int")
+}
+
+test("a plain grouped expression carries no type") {
+    assertTrue(parsed("(a + b)").typeRef == unit)
+}
+
+test("the annotated type may be a function type") {
+    assertEqual((parsed("(f: (int) -> int)").typeRef as TypeRef).tag, "FunctionTypeRef")
+}
+
+// ---- Annotations inside other bracketed forms ----
+
+test("a brace with a field and an annotated value is a record") {
+    assertEqual(parsed("{ a: (read(): array[int]) }").tag, "ParseCreateRecord")
+}
+
+test("a typed lambda may return an annotated parameter") {
+    assertEqual(parsed("{ x: int -> (x: int) }").tag, "ParseLambda")
+}
+
+test("an immediately invoked lambda may contain an annotation") {
+    assertEqual(parsed("{ -> (5: int) }()").tag, "ParseFnCall")
+}
+
+test("a record literal with annotated field values") {
+    assertEqual(runR("package t/rec\nval rec = { a: (1: int), f: ({ x -> x + 1 }: (int) -> int) }\nval r = rec.f(rec.a)") as int, 2)
+}
+
+test("a typed lambda with an annotated body") {
+    assertEqual(runR("package t/typedlambda\nval f = { x: int -> (x * 2: int) }\nval r = f(4)") as int, 8)
+}
+
+test("an immediately invoked lambda with an annotated body") {
+    assertEqual(runR("package t/iife\nval r = { -> (5: int) }()") as int, 5)
+}
+
+test("a grouped expression around an annotation") {
+    assertEqual(runR("package t/nested\nval r = ((2: int) * (3: int))") as int, 6)
+}
+
+fn codes(src: string): string {
+    codesOf(compileToLua(src, newLuaCompilationEnv()))
+}
+
+// ---- Checking ----
+
+test("an annotation rejects a value of another type") {
+    assertEqual(codes("package t/mismatch\nval r = ([1, 2]: array[string])"), "TYPE_MISMATCH")
+}
+
+test("a cast to a mismatched type stays unchecked") {
+    assertEqual(codes("package t/cast\nval r = [1, 2] as array[string]"), "")
+}
+
+test("an annotation accepts a value of a subsuming type") {
+    assertEqual(runR("package t/sub\nval r = (5: int | unit)") as int, 5)
+}
+
+// ---- Result type ----
+
+val readEffect = "effect read[T](): T\n"
+
+test("methods resolve on the annotated type") {
+    assertEqual(runR("package t/read\n${readEffect}val r = handle { (read(): array[int]).size() } with { read() -> resume([1, 2]) }") as int, 2)
+}
+
+// ---- Lambdas ----
+
+test("an annotated lambda gets the annotated type as its expected type") {
+    assertEqual(runR("package t/lambda\nval size = ({ x -> x.size() }: (array[int]) -> int)\nval r = size([1, 2, 3])") as int, 3)
+}
+
+// ---- Codegen ----
+
+test("an annotation emits the code of the annotated expression") {
+    val decls = "val xs = [1, 2]\nval id = { x: int -> x }\n"
+    assertEqual(luaOf("package t/emit\n${decls}val n = (xs.size() + 1: int)\nval f = ({ y: int -> y }: (int) -> int)\n(id(n): int)"),
+        luaOf("package t/emit\n${decls}val n = xs.size() + 1\nval f = { y: int -> y }\nid(n)"))
+}
+
+// ---- Let-generalization ----
+
+test("an annotated lambda bound by val can be called at its type") {
+    assertEqual(runR("package t/idval\nval id = ({ x -> x }: (int) -> int)\nval r = id(7)") as int, 7)
+}
+
+// Typed without a union-find, as typer tests do. A generalized binding is
+// instantiated afresh at each read; a monomorphic one reads as one type.
+
+fn readTwice(name: string): bool {
+    val first = icGetTargetType(localTarget(name), 0, unit)
+    val second = icGetTargetType(localTarget(name), 0, unit)
+    first.typeEquals(second)
+}
+
+test("an annotated syntactic value is generalized") {
+    icInit({ moduleName: "t", packageName: "genval" }, unit, unit)
+    val a = variableType("a", 1)
+    icDefineLocalSymbol("id", polyType(0, functionType([a, a], [], 0)))
+    val b = variableType("b", 1)
+    val value = annotationExpr(variableAccessExpr(localTarget("id"), unit), functionType([b, b], [], 0), unit)
+    typeTerm(declarationExpr(false, localTarget("f"), false, unit, value, unit), 0, [])
+    assertFalse(readTwice("f"))
+}
+
+test("an annotated non-value is not generalized") {
+    icInit({ moduleName: "t", packageName: "gennonval" }, unit, unit)
+    val value = annotationExpr(createArrayExpr([], unit), arrayType(variableType("b", 1), []), unit)
+    typeTerm(declarationExpr(false, localTarget("xs"), false, unit, value, unit), 0, [])
+    assertTrue(readTwice("xs"))
+}
+
+summary()

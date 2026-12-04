@@ -2,7 +2,7 @@
 package chicc/emitter
 import std/lang { luaExpr, embedLua }
 import chicc/util { newStringBuilder, StringBuilder, append, toString }
-import chicc/ast { Program, Expr, Target, DotTarget, HandleCase, FnParam, ExprField, exprChildren, localFnRunEnd }
+import chicc/ast { Program, Expr, Target, DotTarget, HandleCase, FnParam, ExprField, exprChildren, localFnRunEnd, unannotated }
 import chicc/types { Type, tUnit, typeEquals }
 import std/lang.map { emptyMap, Map }
 import chicc/source { Section }
@@ -244,7 +244,7 @@ fn emitOperands(st: EmitterState, operands: array[Expr]): array[string] {
     val values: array[string] = []
     var i = 1
     while i <= count {
-        val operand = operands[i]
+        val operand = unannotated(operands[i])
         var value = emitExpr(st, operand)
         if i < lastMutating {
             val settled = operand.kind == "atom" || value == "nil" || isTemporary(value)
@@ -390,7 +390,7 @@ pub fn emitFn(st: EmitterState, expr: Expr, name: string, isTopLevel: bool): str
 
 pub fn emitNameDeclaration(st: EmitterState, expr: Expr): string {
     val isLocal = declaresLocal(expr)
-    val exprValue = expr.value
+    val exprValue = if expr.value != unit { unannotated(expr.value as Expr) } else { unit }
     val valueKind = if exprValue != unit { (exprValue as Expr).kind } else { "" }
     // A local named fn emits as `local function`, which puts its name in scope
     // in its body; `local f=` would not
@@ -480,7 +480,7 @@ fn emitScopedStatement(st: EmitterState, stmt: Expr, slot: string): string {
 }
 
 fn isExprTerminator(expr: Expr): bool {
-    val kind = expr.kind
+    val kind = unannotated(expr).kind
     if kind == "return" { true }
     else if kind == "break" { true }
     else if kind == "continue" { true }
@@ -504,7 +504,7 @@ pub fn emitBlock(st: EmitterState, expr: Expr): string {
     var groupLast = 0
     var i = 1
     while i <= bodyCount {
-        val child = blockItems[i] as Expr
+        val child = unannotated(blockItems[i] as Expr)
         if i > groupLast {
             val last = localFnRunEnd(blockItems, i)
             if last > i {
@@ -540,7 +540,7 @@ pub fn emitBlock(st: EmitterState, expr: Expr): string {
 }
 
 pub fn emitFnCall(st: EmitterState, expr: Expr): string {
-    val callee = expr.callee as Expr
+    val callee = unannotated(expr.callee as Expr)
     val calleeTarget = callee.target
     val isSpecial = luaExpr("callee.kind == 'variable_access' and calleeTarget ~= nil and calleeTarget.tag == 'package'") as bool
     if isSpecial {
@@ -681,7 +681,8 @@ pub fn emitIfElse(st: EmitterState, expr: Expr): string {
     tmpName
 }
 
-fn extractConditionThunks(st: EmitterState, expr: Expr): string {
+fn extractConditionThunks(st: EmitterState, condition: Expr): string {
+    val expr = unannotated(condition)
     val kind = expr.kind
     if kind == "infix_op" {
         val leftExpr = expr.left as Expr
@@ -1213,7 +1214,8 @@ pub fn collectRequires(st: EmitterState): string {
 // --- Wire emitExpr dispatcher ---
 // Assigned after all emit functions are defined so they're in scope.
 
-emitExpr = { st: EmitterState, expr: Expr ->
+emitExpr = { st: EmitterState, node: Expr ->
+    val expr = unannotated(node)
     val kind = expr.kind
     val result: string = if kind == "atom" { emitAtom(st, expr) }
     else if kind == "interpolated_string" { emitInterpolatedString(st, expr) }
@@ -1256,7 +1258,7 @@ emitExpr = { st: EmitterState, expr: Expr ->
 // they are safe — unless emitting them reaches a raw embedLua/luaExpr call
 // (anywhere outside a fn body), which must stay unwrapped.
 fn topLevelWrappable(expr: Expr): bool {
-    val kind = expr.kind
+    val kind = unannotated(expr).kind
     val wrappableKind = kind == "name_declaration" || kind == "assignment" || kind == "fn_call"
     wrappableKind && containsRawLuaCall(expr, true) == false
 }

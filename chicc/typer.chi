@@ -3,7 +3,7 @@ package chicc/typer
 import std/lang { luaExpr, embedLua }
 import chicc/types { Type, TypeId, RecordField, tUnit, tBool, tInt, tFloat, tString, tAny, typeEquals, sumCreate, sumType, recordType, arrayType, functionType, polyType, mapType, intTypeId, floatTypeId, unfoldRecursive, typeToString, instantiate, sumListTypes }
 import chicc/source { Section, toCodePoint, sectionCodePoint }
-import chicc/ast { Expr, Target, DotTarget, localFnRunEnd, variableAccessExpr, localTarget, packageTarget, setExprType, setExprDotTarget, fieldDotTarget }
+import chicc/ast { Expr, Target, DotTarget, localFnRunEnd, unannotated, variableAccessExpr, localTarget, packageTarget, setExprType, setExprDotTarget, fieldDotTarget }
 import chicc/messages { notAFunction, groupMemberShadowsName, ufcsTargetShadowed }
 import std/lang.map { Map, emptyMap }
 import chicc/unification { unify, unifyWithUf, ufNew, ufResolve, ufAllBindings, ufLowerAbove, newConstraint }
@@ -483,7 +483,19 @@ fn resolveUfcs(name: string, receiverType: any, skipped: any): any {
 
 // The value restriction: only a binding of one of these is generalized.
 fn isSyntacticValue(value: any): bool {
-    value.kind == "fn" || value.kind == "variable_access" || value.kind == "atom"
+    val kind = unannotated(value as Expr).kind
+    kind == "fn" || kind == "variable_access" || kind == "atom"
+}
+
+// Types `value` as the value of `val x: expected = value`. A lambda gets an
+// expected function type before its body is typed.
+fn typeAgainst(expected: any, value: any, level: int, constraints: any): Type {
+    if value.kind == "fn" && expected.tag == "fn" {
+        value.expectedType = expected
+    }
+    val valueType = typeTerm(value, level, constraints)
+    addConstraint(constraints, expected, valueType, value.section)
+    valueType
 }
 
 fn typeTermImpl(term: any, level: int, constraints: any): Type {
@@ -860,12 +872,8 @@ fn typeTermImpl(term: any, level: int, constraints: any): Type {
             icDefineLocalSymbol(term.declName, polyType(level, expectedType as Type))
         }
         val value = term.value as any
-        if value.kind == "fn" && expectedType.tag == "fn" {
-            value.expectedType = expectedType
-        }
-        val valueType = typeTerm(value, level + 1, constraints)
+        typeAgainst(expectedType, value, level + 1, constraints)
         val valueSection = value.section
-        addConstraint(constraints, expectedType, valueType, valueSection)
         // Any other binding's unknowns are fixed by later uses; they move down
         // to the declaration's level, so that a later declaration does not
         // generalize them either.
@@ -963,6 +971,10 @@ fn typeTermImpl(term: any, level: int, constraints: any): Type {
         val castExpr_ = luaExpr("term.castExpr") as any
         typeTerm(castExpr_, level, constraints)
         val targetType = luaExpr("term.targetType") as any
+        targetType
+    } else if kind == "annotation" {
+        val targetType = term.targetType as Type
+        typeAgainst(targetType, term.castExpr, level, constraints)
         targetType
     } else if kind == "break" {
         // 14. break: return unit
