@@ -7,7 +7,7 @@ import chicc/ast { Expr, Target, DotTarget, localFnRunEnd, variableAccessExpr, l
 import chicc/messages { notAFunction, groupMemberShadowsName }
 import std/lang.map { emptyMap }
 import chicc/unification { unify, unifyWithUf, ufNew, ufResolve, ufAllBindings, ufLowerAbove, newConstraint }
-import chicc/inference_context { icFreshVariable, icGetTargetType, icWithNewLocalScope, icDefineLocalSymbol, icUpdateSymbolType, icListLocalFunctionsForType, icListCurrentPackageFunctionsForType, icListTypesPackageFunctionsForType, icListAllLoadedFunctionsForType }
+import chicc/inference_context { icFreshVariable, icGetTargetType, icWithNewLocalScope, icDefineLocalSymbol, icUpdateSymbolType, icListLocalFunctionsForType, icFittingLocalShadowed, icListCurrentPackageFunctionsForType, icListTypesPackageFunctionsForType, icListAllLoadedFunctionsForType }
 
 // --- Helper: throw a typer error ---
 
@@ -464,8 +464,9 @@ val pendingGroupMembers = emptyMap[any, bool]()
 
 // The function a UFCS call of `name` on `receiverType` resolves to, or unit;
 // a local binding whose type scheme is `skipped` is left out. A local binding
-// comes first and shadows the package symbol.
+// comes first and shadows the package symbol, also when it is unreachable.
 fn resolveUfcs(name: string, receiverType: any, skipped: any): any {
+    if icFittingLocalShadowed(name, receiverType, skipped) { return unit }
     val localFns = icListLocalFunctionsForType(name, receiverType, skipped)
     if localFns.size() >= 1 { return localFns[1] }
     val pkgFns = icListCurrentPackageFunctionsForType(name, receiverType)

@@ -256,6 +256,24 @@ pub fn icListLocalFunctionsForType(name: string, receiverType: any, skipped: any
     results
 }
 
+// Whether the nearest local binding of `name` that fits the receiver is
+// shadowed by an inner binding that does not fit. The emitted Lua call by name
+// reaches only the inner binding, so neither the outer binding nor the package
+// symbol it shadows may be called.
+pub fn icFittingLocalShadowed(name: string, receiverType: any, skipped: any): bool {
+    var scope = icLocalSymbols
+    var innerSeen = false
+    while scope != icPackageSymbols {
+        val localSym: any = scope.symbols.get(name)
+        if localSym != unit && localSym != skipped {
+            if icTrialUnify(localSym, receiverType) { return innerSeen }
+            innerSeen = true
+        }
+        scope = scope.parent
+    }
+    false
+}
+
 // List current package functions matching a UFCS call
 pub fn icListCurrentPackageFunctionsForType(name: string, receiverType: any): array[any] {
     val results: array[any] = []
