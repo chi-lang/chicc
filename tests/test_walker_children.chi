@@ -1,6 +1,4 @@
-import chicc/test_util { test, assertEqual, assertTrue, summary }
-import chicc/compiler { compileToLua, newLuaCompilationEnv, formatMessage }
-import std/lang { loadLuaCode }
+import chicc/test_util { test, assertEqual, assertTrue, summary, runModule, compileErrors }
 
 // Walkers see a fn's default values and a generator loop's state and init;
 // checkNames reports unknown names there, in loop iterables and in assignment
@@ -8,30 +6,6 @@ import std/lang { loadLuaCode }
 //
 // Programs are compiled by the chicc modules under test, not eval(): eval()
 // compiles with the prebuilt chicc.lua.
-
-// Returns the module's package table, or unit when compilation or Lua
-// loading fails. Each source declares its own package so that members left
-// by one test are not seen by the next.
-fn runModule(src: string): any {
-    val result: any = compileToLua(src, newLuaCompilationEnv())
-    val code = result.luaCode
-    if code == unit { return unit }
-    val loader: any = loadLuaCode(code as string)
-    if loader == unit { return unit }
-    val run = loader as () -> any
-    run()
-}
-
-// All compilation messages, formatted and joined; "compiled" if it compiled.
-fn compileErrors(src: string): string {
-    val result = compileToLua(src, newLuaCompilationEnv())
-    if result.luaCode != unit { return "compiled" }
-    var out = ""
-    for m in result.messages as array[any] {
-        out = if out == "" { formatMessage(m) } else { "$out | ${formatMessage(m)}" }
-    }
-    out
-}
 
 fn unrecognized(name: string, line: int, col: int): string {
     "[UNRECOGNIZED_NAME] Name '$name' was not recognized (line $line, col $col)"

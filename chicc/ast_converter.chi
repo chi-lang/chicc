@@ -258,7 +258,7 @@ fn convertEffectDefinition(node: any, pkg: any, tables: any): Expr {
     val modName = luaExpr("pkg.moduleName") as string
     val pkgName = luaExpr("pkg.packageName") as string
 
-    val result: any = effectDefinitionExpr(modName, pkgName, effName, params as array[FnParam], sec as Section | unit)
+    val result: any = effectDefinitionExpr(isPub, modName, pkgName, effName, params as array[FnParam], sec as Section | unit)
     setExprType(result as Expr, effType as Type | unit)
 
     // Register effect as a local symbol

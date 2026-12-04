@@ -1,0 +1,48 @@
+import chicc/test_util { test, assertEqual, summary, runR }
+import chicc/compiler { compileToLua, newLuaCompilationEnv }
+
+// An unannotated lambda argument gets its parameter types from the arguments
+// to its left (the UFCS receiver included), so a method call in its body
+// resolves on a concrete receiver (issue #92).
+
+fn messageCodes(src: string): string {
+    val result: any = compileToLua(src, newLuaCompilationEnv())
+    (result.messages as array[any]).map { m -> m.code as string }.joinToStringWithSeparator(",")
+}
+
+test("map over split lines with an unannotated it") {
+    val src = "package t92/a\nval ids = \"1\\n2\\n3\".split(\"\\n\").map { it -> it.toInt() }\nval r = \"\${ids}\"\n"
+    assertEqual(runR(src), "[1, 2, 3]")
+}
+
+test("forEach with an unannotated parameter") {
+    val src = "package t92/b\nval out: array[int] = []\n[\"1\", \"2\"].forEach { s -> out.push(s.toInt() + 1) }\nval r = \"\${out}\"\n"
+    assertEqual(runR(src), "[2, 3]")
+}
+
+test("fold types the element parameter from the receiver") {
+    val src = "package t92/c\nval r = [\"1\", \"2\"].fold(0) { acc, s -> acc + s.toInt() }\n"
+    assertEqual(runR(src), 3)
+}
+
+test("a free call types the lambda from the first argument") {
+    val src = "package t92/d\nimport std/lang.array { map }\nval ids = map(\"1\\n2\\n3\".split(\"\\n\")) { it -> it.toInt() }\nval r = \"\${ids}\"\n"
+    assertEqual(runR(src), "[1, 2, 3]")
+}
+
+test("a name exported by several packages resolves on a nested array") {
+    val src = "package t92/e\nval sizes = [[1, 2], [3]].map { a -> a.size() }\nval r = \"\${sizes}\"\n"
+    assertEqual(runR(src), "[2, 1]")
+}
+
+test("a record field read in the lambda is typed") {
+    val src = "package t92/f\nval rs = [{ name: \"a\" }, { name: \"b\" }]\nval ns = rs.map { r -> r.name }\nval bad: int = ns[1]\n"
+    assertEqual(messageCodes(src), "TYPE_MISMATCH")
+}
+
+test("a method missing on the element type is still an error") {
+    val src = "package t92/g\nval r = [1, 2].map { x -> x.toInt() }\n"
+    assertEqual(messageCodes(src), "MEMBER_NOT_FOUND")
+}
+
+summary()

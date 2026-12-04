@@ -1,27 +1,13 @@
-import chicc/test_util { test, assertEqual, assertTrue, summary }
+import chicc/test_util { test, assertEqual, assertTrue, summary, runModule }
 import chicc/compiler { compileToLua, newLuaCompilationEnv }
 import chicc/ast { atomExpr, blockExpr, declarationExpr, variableAccessExpr, packageTarget }
 import chicc/types { tInt }
 import chicc/typer { typeTerm }
 import chicc/inference_context { icInit }
-import std/lang { loadLuaCode }
 
 // An if, else, while or when body is a scope: a name declared in it is
 // visible to the end of that body only, inside functions and at top level
 // (issue #34).
-
-// Returns the module's package table, or unit when compilation or Lua
-// loading fails. Each source declares its own package so that members left
-// by one test are not seen by the next.
-fn runModule(src: string): any {
-    val result: any = compileToLua(src, newLuaCompilationEnv())
-    val code = result.luaCode
-    if code == unit { return unit }
-    val loader: any = loadLuaCode(code as string)
-    if loader == unit { return unit }
-    val run = loader as () -> any
-    run()
-}
 
 // Asserts that compiling `src` fails and that the first message is an
 // UNRECOGNIZED_NAME at `line`:`column`.

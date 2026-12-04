@@ -113,4 +113,24 @@ test("UFCS on a chicc/types Type finds typeEquals without importing it") {
     }
 }
 
+// `pub effect` in package metadata (issue #82): another module imports and
+// handles it; a non-`pub` effect stays internal.
+
+val effsSrc = "package t82/effs\npub effect ask(prompt: string): string\neffect hidden(): unit\npub fn asker(): string { ask(\"who?\") }"
+
+test("effect descriptors carry their visibility") {
+    val code = compileToLua(effsSrc, newLuaCompilationEnv()).luaCode as string
+    assertEqual(code.contains("__S_.ask={public=true,"), true)
+    assertEqual(code.contains("__S_.hidden={public=false,"), true)
+}
+
+test("a pub effect is imported and handled from another module") {
+    withinLimits(30) {
+        loadPackage(effsSrc)
+        loadPackage("package t82o/use\nimport t82/effs { ask, asker }\npub val out = handle { asker() } with { ask(prompt) -> resume(\"World\") }")
+        assertEqual(luaExpr("package.loaded['t82o/use'].out") as string, "World")
+        assertEqual(messageCodes("package t82o/hid\nimport t82/effs { hidden }"), "CANNOT_ACCESS_INTERNAL")
+    }
+}
+
 summary()

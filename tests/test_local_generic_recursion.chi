@@ -1,0 +1,54 @@
+import chicc/test_util { test, assertEqual, summary, runR }
+
+// A local named fn sees its own name in its body as the generalized scheme of
+// its declared signature, like a package-level fn.
+
+// The test runtime resolves unknown Lua globals through package tables, so
+// every local fn has a name no other package defines.
+
+test("fn: a local generic fn calls itself at another type") {
+    val src = "package t73/a1\nfn outer(): string {\n    fn show73a1[T](x: T, again: bool): string {\n        if again { show73a1(\"s\", false) } else { \"ok\" }\n    }\n    show73a1(1, true)\n}\nval r = outer()\n"
+    assertEqual(runR(src), "ok")
+}
+
+test("fn: a local generic fn calls itself at a nested type") {
+    val src = "package t73/a2\nfn outer(): string {\n    fn wrap73a2[T](x: T, depth: int): string {\n        if depth == 0 { \"done\" } else { wrap73a2([x], depth - 1) }\n    }\n    wrap73a2(1, 2)\n}\nval r = outer()\n"
+    assertEqual(runR(src), "done")
+}
+
+test("fn: a local generic fn calls itself at another type from a nested lambda") {
+    val src = "package t73/a3\nfn outer(): string {\n    fn show73a3[T](x: T, again: bool): string {\n        if again {\n            val f = { -> show73a3(\"s\", false) }\n            f()\n        } else { \"ok\" }\n    }\n    show73a3(1, true)\n}\nval r = outer()\n"
+    assertEqual(runR(src), "ok")
+}
+
+test("fn: a local generic fn calls itself at another type from a lambda passed to map") {
+    val src = "package t73/a4\nfn outer(): string {\n    fn show73a4[T](x: T, again: bool): string {\n        if again { [1, 2].map { i -> show73a4(\"s\", false) }.joinToStringWithSeparator(\",\") } else { \"ok\" }\n    }\n    show73a4(1, true)\n}\nval r = outer()\n"
+    assertEqual(runR(src), "ok,ok")
+}
+
+test("fn: a local generic fn calls itself at another type through UFCS") {
+    val src = "package t73/a5\nfn outer(): string {\n    fn show73a5[T](x: T, again: bool): string {\n        if again { \"s\".show73a5(false) } else { \"ok\" }\n    }\n    show73a5(1, true)\n}\nval r = outer()\n"
+    assertEqual(runR(src), "ok")
+}
+
+test("fn: a member of a local group calls itself at another type") {
+    val src = "package t73/b1\nfn outer(): string {\n    fn a73b1[T](x: T, again: bool): string {\n        if again { a73b1(\"s\", false) } else { b73b1(x, false) }\n    }\n    fn b73b1[U](y: U, again: bool): string {\n        if again { a73b1(true, false) } else { \"ok\" }\n    }\n    a73b1(1, true)\n}\nval r = outer()\n"
+    assertEqual(runR(src), "ok")
+}
+
+test("fn: members of a local group call each other at other types") {
+    val src = "package t73/b2\nfn outer(): string {\n    fn a73b2[T](x: T, again: bool): string {\n        if again { b73b2(\"s\", false) } else { \"a\" }\n    }\n    fn b73b2[U](y: U, again: bool): string {\n        if again { a73b2(true, false) } else { \"b\" }\n    }\n    \"\${a73b2(1, true)}\${b73b2(1, true)}\"\n}\nval r = outer()\n"
+    assertEqual(runR(src), "ba")
+}
+
+test("fn: a local monomorphic fn calls itself") {
+    val src = "package t73/c1\nfn outer(): int {\n    fn fact73c1(n: int): int { if n <= 1 { 1 } else { n * fact73c1(n - 1) } }\n    fact73c1(5)\n}\nval r = outer()\n"
+    assertEqual(runR(src), 120)
+}
+
+test("fn: a local generic fn recursing at its own type is used at two types") {
+    val src = "package t73/c2\nfn outer(): string {\n    fn len73c2[T](xs: array[T], i: int): int { if i > xs.size() { i - 1 } else { len73c2(xs, i + 1) } }\n    \"\${len73c2([1, 2, 3], 1)} \${len73c2([\"a\"], 1)}\"\n}\nval r = outer()\n"
+    assertEqual(runR(src), "3 1")
+}
+
+summary()

@@ -1,6 +1,7 @@
-import chicc/test_util { test, assertEqual, summary }
-import chicc/compiler { compileToLua, newLuaCompilationEnv, formatMessage }
-import std/lang { luaExpr, embedLua }
+import chicc/test_util { test, assertEqual, assertTrue, summary, runCaptured }
+import chicc/lexer { tokenize }
+import chicc/parser { newParser, parseExpression }
+import chicc/parse_ast { ParseAst }
 
 // An `if` without `else` ends at the line break after its then-block (#29):
 // a next line starting with `-`, `(`, `[` or `{` is a new statement, not an
@@ -11,26 +12,6 @@ import std/lang { luaExpr, embedLua }
 // io.write captured, so a parse failure surfaces as the compilation error
 // and a misparse as wrong output. eval() is not used: it compiles with the
 // prebuilt chicc.lua, which would pass even if the sources regressed.
-
-fn runCaptured(src: string): string {
-    val result = compileToLua(src, newLuaCompilationEnv())
-    if result.luaCode == unit {
-        val messages = result.messages as array[any]
-        var msg = "compilation failed:"
-        for m in messages { msg = "$msg ${formatMessage(m)}" }
-        embedLua("error(msg)")
-    }
-    val code = result.luaCode as string
-    embedLua("__ifnl_buf = {}")
-    embedLua("__ifnl_write = io.write")
-    embedLua("io.write = function(...) for _,a in ipairs({...}) do __ifnl_buf[#__ifnl_buf+1] = tostring(a) end end")
-    embedLua("__ifnl_ok, __ifnl_err = pcall(assert(load(code)))")
-    embedLua("io.write = __ifnl_write")
-    if !(luaExpr("__ifnl_ok") as bool) {
-        embedLua("error('run raised: ' .. tostring(__ifnl_err))")
-    }
-    luaExpr("table.concat(__ifnl_buf)") as string
-}
 
 // ---- Next line after an else-less if is a new statement ----
 
@@ -70,6 +51,72 @@ test("else if and else on the lines after the then-block") {
 
 test("else after blank lines following the then-block") {
     assertEqual(runCaptured("fn m(): int {\n    if false { 1 }\n\n    else { 2 }\n}\nprintln(m())"), "2\n")
+}
+
+// ---- else-less if as a when branch body leaves `else ->` to the when (#70) ----
+
+fn parseWhenSource(src: string): ParseAst {
+    val p = newParser(tokenize(src), src)
+    val result = parseExpression(p) as ParseAst
+    assertEqual(p.errors.size(), 0)
+    result
+}
+
+test("else -> after an else-less if branch body is the when's default case") {
+    val w = parseWhenSource("when {\n    x > 0 -> if x > 5 { println(\"big\") }\n    else -> println(\"other\")\n}")
+    assertEqual(w.tag, "ParseWhen")
+    assertEqual(w.whenCases.size(), 1)
+    val branch = w.whenCases[1].body as ParseAst
+    assertEqual(branch.tag, "ParseIfElse")
+    assertTrue(branch.elseBody == unit)
+    assertTrue(w.elseCase != unit)
+    assertEqual((w.elseCase.body as ParseAst).tag, "ParseFnCall")
+}
+
+test("issue #70 repro compiles and runs") {
+    val src = "val x = 3\nwhen {\n    x > 0 -> if x > 5 { println(\"big\") }\n    else -> println(\"other\")\n}\nprintln(\"done\")"
+    assertEqual(runCaptured(src), "done\n")
+}
+
+test("else-less if branch body runs its then-block") {
+    val src = "val x = 7\nwhen {\n    x > 0 -> if x > 5 { println(\"big\") }\n    else -> println(\"other\")\n}"
+    assertEqual(runCaptured(src), "big\n")
+}
+
+test("when default case runs after an else-less if branch body") {
+    val src = "val x = 0 - 1\nwhen {\n    x > 0 -> if x > 5 { println(\"big\") }\n    else -> println(\"other\")\n}"
+    assertEqual(runCaptured(src), "other\n")
+}
+
+test("one-line if/else as a when branch body") {
+    val w = parseWhenSource("when {\n    x > 0 -> if x > 5 { 1 } else { 2 }\n    else -> 3\n}")
+    val branch = w.whenCases[1].body as ParseAst
+    assertEqual((branch.elseBody as ParseAst).tag, "ParseBlock")
+    assertEqual((w.elseCase.body as ParseAst).longValue, 3)
+    assertEqual(runCaptured("val x = 3\nprintln(when {\n    x > 0 -> if x > 5 { 1 } else { 2 }\n    else -> 3\n})"), "2\n")
+}
+
+test("else block on the next line, then the when's else ->") {
+    val w = parseWhenSource("when {\n    x > 0 -> if x > 5 { 1 }\n    else { 2 }\n    else -> 3\n}")
+    val branch = w.whenCases[1].body as ParseAst
+    assertEqual((branch.elseBody as ParseAst).tag, "ParseBlock")
+    assertEqual((w.elseCase.body as ParseAst).longValue, 3)
+    assertEqual(runCaptured("val x = 3\nprintln(when {\n    x > 0 -> if x > 5 { 1 }\n    else { 2 }\n    else -> 3\n})"), "2\n")
+}
+
+test("else if on the next line binds to the branch body's if") {
+    val w = parseWhenSource("when {\n    x > 0 -> if x > 5 { 1 }\n    else if x > 2 { 2 }\n    else -> 3\n}")
+    val branch = w.whenCases[1].body as ParseAst
+    assertEqual((branch.elseBody as ParseAst).tag, "ParseIfElse")
+    assertEqual((w.elseCase.body as ParseAst).longValue, 3)
+    assertEqual(runCaptured("val x = 3\nwhen {\n    x > 0 -> if x > 5 { println(1) }\n    else if x > 2 { println(2) }\n    else -> println(3)\n}"), "2\n")
+}
+
+test("branch body wrapped in a block") {
+    val w = parseWhenSource("when {\n    x > 0 -> { if x > 5 { println(1) } }\n    else -> println(3)\n}")
+    assertEqual(w.whenCases.size(), 1)
+    assertTrue(w.elseCase != unit)
+    assertEqual(runCaptured("val x = 3\nwhen {\n    x > 0 -> { if x > 5 { println(\"big\") } }\n    else -> println(\"other\")\n}\nprintln(\"done\")"), "done\n")
 }
 
 summary()

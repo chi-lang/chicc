@@ -173,7 +173,7 @@ test("emitExpr dispatches effect_definition") {
     val pkg = newPackage("m", "p")
     val prog = newProgram(pkg, [], [], [], unit)
     val st = newState(prog)
-    val expr = effectDefinitionExpr("m", "p", "ask", [], unit)
+    val expr = effectDefinitionExpr(false, "m", "p", "ask", [], unit)
     val result = emitExpr(st, expr)
     assertEqual(result, "nil")
     val output = st.sb.toString()

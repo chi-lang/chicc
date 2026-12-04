@@ -1,28 +1,8 @@
-import chicc/test_util { test, assertEqual, assertTrue, summary }
-import chicc/compiler { compileToLua, newLuaCompilationEnv }
-import std/lang { loadLuaCode }
+import chicc/test_util { test, assertEqual, assertTrue, summary, runModule, luaOf }
 import std/lang.string { contains }
 
 // Short-circuit of `&&`/`||` and left-to-right evaluation of sibling
 // operands in emitted Lua (issue #57).
-
-fn luaOf(src: string): string {
-    val result: any = compileToLua(src, newLuaCompilationEnv())
-    val code = result.luaCode
-    if code == unit { return "" }
-    code as string
-}
-
-// Returns the module's package table, or unit when compilation or Lua
-// loading fails.
-fn runModule(src: string): any {
-    val code = luaOf(src)
-    if code == "" { return unit }
-    val loader: any = loadLuaCode(code)
-    if loader == unit { return unit }
-    val run = loader as () -> any
-    run()
-}
 
 val side = "var calls = 0\nfn side(): bool {\n    calls = calls + 1\n    true\n}\n"
 val bump = "var counter = 0\nfn bump(): int {\n    counter += 1\n    counter\n}\n"
@@ -105,6 +85,76 @@ test("interpolation reads a field before a later part mutates it") {
     val pkg = runModule(src)
     assertTrue(pkg != unit)
     assertEqual(pkg.s, "1 0")
+}
+
+// Callee and assignment targets are read before the arguments and the
+// right-hand side (issue #71).
+
+test("package var callee is read before an argument reassigns it") {
+    val src = "var f: (int) -> string = { x -> \"old \$x\" }\nfn change(): int {\n    f = { x -> \"new \$x\" }\n    1\n}\nval r = f(change())\n"
+    val pkg = runModule(src)
+    assertTrue(pkg != unit)
+    assertEqual(pkg.r, "old 1")
+}
+
+test("local var callee is read before an argument reassigns it") {
+    val src = "fn run(): string {\n    var g: (int) -> string = { x -> \"old \$x\" }\n    val change = { ->\n        g = { x -> \"new \$x\" }\n        1\n    }\n    g(change())\n}\nval r = run()\n"
+    val pkg = runModule(src)
+    assertTrue(pkg != unit)
+    assertEqual(pkg.r, "old 1")
+}
+
+val fieldCallee = "val o: { f: (int) -> string } = { f: { x: int -> \"old \$x\" } }\nfn changeField(): int {\n    o.f = { x: int -> \"new \$x\" }\n    2\n}\nfn plain(x: int): string { \"plain \$x\" }\n"
+
+test("field callee is read before an argument reassigns it") {
+    val pkg = runModule(fieldCallee + "val r = o.f(changeField())\n")
+    assertTrue(pkg != unit)
+    assertEqual(pkg.r, "old 2")
+}
+
+test("package fn callee with a mutating argument") {
+    val pkg = runModule(fieldCallee + "val r = plain(changeField())\n")
+    assertTrue(pkg != unit)
+    assertEqual(pkg.r, "plain 2")
+}
+
+val bumpIndex = "val arr = [0, 0, 0]\nvar i = 1\nfn bumpI(): int {\n    i = 2\n    7\n}\n"
+
+test("index assignment reads the index before the value changes it") {
+    val pkg = runModule(bumpIndex + "arr[i] = bumpI()\nval e1 = arr[1]\nval e2 = arr[2]\n")
+    assertTrue(pkg != unit)
+    assertEqual(pkg.e1, 7)
+    assertEqual(pkg.e2, 0)
+}
+
+test("index op-assignment reads the index before the value changes it") {
+    val pkg = runModule(bumpIndex + "arr[i] += bumpI()\nval e1 = arr[1]\nval e2 = arr[2]\n")
+    assertTrue(pkg != unit)
+    assertEqual(pkg.e1, 7)
+    assertEqual(pkg.e2, 0)
+}
+
+test("index assignment reads the array before the value replaces it") {
+    val src = "var a = [0, 0]\nval first = a\nfn swapA(): int {\n    a = [0, 0]\n    5\n}\na[1] = swapA()\nval f1 = first[1]\nval a1 = a[1]\n"
+    val pkg = runModule(src)
+    assertTrue(pkg != unit)
+    assertEqual(pkg.f1, 5)
+    assertEqual(pkg.a1, 0)
+}
+
+test("field assignment reads the record before the value replaces it") {
+    val src = "var r = { x: 0 }\nval first = r\nfn swapR(): int {\n    r = { x: 0 }\n    9\n}\nr.x = swapR()\nval fx = first.x\nval rx = r.x\n"
+    val pkg = runModule(src)
+    assertTrue(pkg != unit)
+    assertEqual(pkg.fx, 9)
+    assertEqual(pkg.rx, 0)
+}
+
+test("indexed operand is read before a call changes the index") {
+    val src = "val arr = [1, 2, 3]\nvar k = 1\nfn bumpK(): int {\n    k = 2\n    10\n}\nval r = arr[k] + bumpK()\n"
+    val pkg = runModule(src)
+    assertTrue(pkg != unit)
+    assertEqual(pkg.r, 11)
 }
 
 test("operands without statements stay inline") {

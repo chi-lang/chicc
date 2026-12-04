@@ -1,31 +1,8 @@
-import chicc/test_util { test, assertEqual, assertTrue, summary }
-import chicc/compiler { compileToLua, newLuaCompilationEnv }
-import std/lang { loadLuaCode }
+import chicc/test_util { test, assertEqual, assertTrue, summary, luaOf, compileAndRun }
 
 // Package symbols whose Lua name is mangled (Lua builtins `next`, `select`;
 // keywords `until`, `end`) are found by their Chi name across compilation
 // units (issue #79).
-
-fn compileMessages(result: any): string {
-    val messages = result.messages as array[any]
-    messages.map { m -> "${m.code}: ${m.text}" }.joinToStringWithSeparator("\n")
-}
-
-fn luaOf(src: string): string {
-    val result: any = compileToLua(src, newLuaCompilationEnv())
-    assertEqual(compileMessages(result), "")
-    val code = result.luaCode
-    if code == unit { return "" }
-    code as string
-}
-
-// Compiles and runs `src`; returns its package table.
-fn runPackage(src: string): any {
-    val code = luaOf(src)
-    if code == "" { return unit }
-    val run = loadLuaCode(code) as () -> any
-    run()
-}
 
 val libSrc = "package t79/lib\npub fn next(x: int): int { x + 1 }\npub fn select(x: int): int { x * 2 }\npub val until = 3\npub fn end(x: int): int { x - 1 }"
 
@@ -38,8 +15,8 @@ test("descriptor entries are keyed by the Chi name") {
 }
 
 test("mangled names imported by name") {
-    runPackage(libSrc)
-    val pkg = runPackage("package t79/app\nimport t79/lib { next, select, until, end }\nval a = next(1)\nval b = select(3)\nval c = until\nval d = end(5)")
+    compileAndRun(libSrc)
+    val pkg = compileAndRun("package t79/app\nimport t79/lib { next, select, until, end }\nval a = next(1)\nval b = select(3)\nval c = until\nval d = end(5)")
     assertTrue(pkg != unit)
     assertEqual(pkg.a, 2)
     assertEqual(pkg.b, 6)
@@ -48,8 +25,8 @@ test("mangled names imported by name") {
 }
 
 test("mangled names through an alias import") {
-    runPackage(libSrc)
-    val pkg = runPackage("package t79/app2\nimport t79/lib as c\nval a = c.next(1)\nval b = c.select(3)\nval u = c.until\nval d = c.end(5)")
+    compileAndRun(libSrc)
+    val pkg = compileAndRun("package t79/app2\nimport t79/lib as c\nval a = c.next(1)\nval b = c.select(3)\nval u = c.until\nval d = c.end(5)")
     assertTrue(pkg != unit)
     assertEqual(pkg.a, 2)
     assertEqual(pkg.b, 6)

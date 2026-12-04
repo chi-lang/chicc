@@ -1,6 +1,5 @@
-import chicc/test_util { test, assertEqual, assertTrue, summary }
+import chicc/test_util { test, assertEqual, assertTrue, summary, runR }
 import chicc/compiler { compileToLua, newLuaCompilationEnv }
-import std/lang { loadLuaCode }
 
 // A call may omit only trailing parameters that have defaults; how many the
 // callee has comes from its resolved fn type, for package and nested fns
@@ -11,18 +10,6 @@ fn messageCodes(src: string): string {
     val result: any = compileToLua(src, newLuaCompilationEnv())
     val messages = result.messages as array[any]
     messages.map { m -> m.code as string }.joinToStringWithSeparator(",")
-}
-
-// Compiles `src`, expecting no messages, runs it and returns its `r`.
-// Each source declares its own package so that members left by one test are
-// not seen by the next.
-fn runR(src: string): any {
-    val result: any = compileToLua(src, newLuaCompilationEnv())
-    val messages = result.messages as array[any]
-    assertEqual(messages.map { m -> m.code as string }.joinToStringWithSeparator(","), "")
-    if result.luaCode == unit { return unit }
-    val run = loadLuaCode(result.luaCode as string) as () -> any
-    run().r
 }
 
 test("a missing argument without a default is an arity error") {

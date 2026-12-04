@@ -1,29 +1,11 @@
-import chicc/test_util { test, assertEqual, summary }
+import chicc/test_util { test, assertEqual, summary, codesOf, runR }
 import chicc/compiler { compileToLua, newLuaCompilationEnv }
-import std/lang { loadLuaCode }
 
 // A recursive group is a maximal run of adjacent named fns in one scope; its
 // members see each other's names in their bodies.
 
-fn codesOf(result: any): string {
-    val messages = result.messages as array[any]
-    messages.map { m -> m.code as string }.joinToStringWithSeparator(",")
-}
-
 fn messageCodes(src: string): string {
     codesOf(compileToLua(src, newLuaCompilationEnv()))
-}
-
-// Compiles `src`, expecting no messages, runs it and returns its `r`.
-// Each source declares its own package so that members left by one test are
-// not seen by the next.
-fn runR(src: string): any {
-    val result: any = compileToLua(src, newLuaCompilationEnv())
-    assertEqual(codesOf(result), "")
-    if result.luaCode == unit { return unit }
-    val run = loadLuaCode(result.luaCode as string) as () -> any
-    val pkg: any = run()
-    if pkg == unit { unit } else { pkg.r }
 }
 
 // The test runtime resolves unknown Lua globals through package tables, so

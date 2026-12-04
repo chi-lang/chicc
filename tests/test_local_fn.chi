@@ -1,22 +1,7 @@
-import chicc/test_util { test, assertEqual, assertTrue, summary }
-import chicc/compiler { compileToLua, newLuaCompilationEnv }
-import std/lang { loadLuaCode }
+import chicc/test_util { test, assertEqual, assertTrue, summary, runModule }
 
 // A named fn declared inside a function or a block can call itself; a lambda
 // bound with val cannot see its own name (issue #66).
-
-// Returns the module's package table, or unit when compilation or Lua
-// loading fails. Each source declares its own package so that members left
-// by one test are not seen by the next.
-fn runModule(src: string): any {
-    val result: any = compileToLua(src, newLuaCompilationEnv())
-    val code = result.luaCode
-    if code == unit { return unit }
-    val loader: any = loadLuaCode(code as string)
-    if loader == unit { return unit }
-    val run = loader as () -> any
-    run()
-}
 
 val note = "var trace = \"\"\nfn note(x: any) {\n    trace = \"\$trace\$x,\"\n}\n"
 

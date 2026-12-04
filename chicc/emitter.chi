@@ -117,9 +117,10 @@ val luaKeywords = nameSet(["and", "break", "do", "else", "elseif", "end", "false
 val luaBuiltins = nameSet(["type", "error", "load", "require", "select", "pairs", "ipairs", "next", "pcall", "xpcall", "tostring", "tonumber", "unpack", "rawget", "rawset"])
 
 // `_chi_` is the emitter's namespace (mangled reserved words, temporaries);
-// user names inside it are mangled too, so they can never collide.
+// user names inside it are mangled too, so they can never collide. `chi_`
+// names would shadow the global runtime helpers (`chi_tostring`, ...).
 pub fn luaName(name: string): string {
-    if luaKeywords.has(name) || luaBuiltins.has(name) || name.startsWith("_chi_") {
+    if luaKeywords.has(name) || luaBuiltins.has(name) || name.startsWith("_chi_") || name.startsWith("chi_") {
         "_chi_$name"
     } else {
         name
@@ -565,13 +566,15 @@ pub fn emitFnCall(st: EmitterState, expr: Expr): string {
             }
         }
     }
-    val fnName = emitExpr(st, callee)
-    val argValues = emitOperands(st, expr.callParams as array[Expr])
+    val operands: array[Expr] = [callee]
+    for arg in expr.callParams as array[Expr] { operands.push(arg) }
+    val values = emitOperands(st, operands)
+    val fnName = values[1]
     var paramList = ""
-    var ai = 1
-    while ai <= argValues.size() {
-        if ai > 1 { paramList = "$paramList," }
-        paramList = "$paramList${argValues[ai]}"
+    var ai = 2
+    while ai <= values.size() {
+        if ai > 2 { paramList = "$paramList," }
+        paramList = "$paramList${values[ai]}"
         ai = ai + 1
     }
     val tmpName = nextTmpName(st)
@@ -933,9 +936,10 @@ pub fn emitIndexAssignment(st: EmitterState, expr: Expr): string {
     val variable = expr.indexVariable as Expr
     val index = expr.indexExpr as Expr
     val value = expr.indexValue as Expr
-    val variableResult = emitExpr(st, variable)
-    val indexResult = emitExpr(st, index)
-    val valueResult = emitExpr(st, value)
+    val values = emitOperands(st, [variable, index, value])
+    val variableResult = values[1]
+    val indexResult = values[2]
+    val valueResult = values[3]
     emit(st, variableResult)
     emit(st, "[")
     emit(st, indexResult)
@@ -974,8 +978,9 @@ pub fn emitFieldAccess(st: EmitterState, expr: Expr): string {
 pub fn emitFieldAssignment(st: EmitterState, expr: Expr): string {
     val receiver = expr.receiver as Expr
     val value = expr.value as Expr
-    val receiverVar = emitExpr(st, receiver)
-    val valueVar = emitExpr(st, value)
+    val values = emitOperands(st, [receiver, value])
+    val receiverVar = values[1]
+    val valueVar = values[2]
     emit(st, receiverVar)
     emit(st, fieldSuffix(expr.fieldName))
     emit(st, "=")
@@ -1081,14 +1086,14 @@ pub fn emitHandle(st: EmitterState, expr: Expr): string {
         val cPkg = hcase.packageName
         val cName = hcase.effectName
         val handlerKey = normaliseEffectName(localQualifiedName(cMod, cPkg, cName))
-        emit(st, "$handlerKey=function(args) ")
+        emit(st, "$handlerKey=function(__A_) ")
         emit(st, "local function resume(x) return x end;")
         val argNames = hcase.argumentNames
         val argCount = luaExpr("#argNames") as int
         var ai = 1
         while ai <= argCount {
             val argName = luaName(luaExpr("argNames[ai]") as string)
-            emit(st, "local $argName=args[$ai];")
+            emit(st, "local $argName=__A_[$ai];")
             ai = ai + 1
         }
         val caseBody = hcase.body

@@ -1,6 +1,6 @@
-import chicc/test_util { test, assertEqual, assertTrue, summary }
+import chicc/test_util { test, assertEqual, assertTrue, summary, runModule }
 import chicc/compiler { compileToLua, newLuaCompilationEnv }
-import std/lang { luaExpr, embedLua, loadLuaCode }
+import std/lang { luaExpr, embedLua }
 import std/io.file { writeString }
 
 // A user program reaches the compiler's own packages (module `chicc`) only
@@ -25,17 +25,6 @@ fn firstMessage(src: string): any {
     val messages = result.messages as array[any]
     if messages.size() == 0 { return unit }
     messages[1]
-}
-
-// Returns the module's package table, or unit when compilation or Lua
-// loading fails.
-fn runModule(src: string): any {
-    val result: any = compileToLua(src, newLuaCompilationEnv())
-    if result.luaCode == unit { return unit }
-    val loader: any = loadLuaCode(result.luaCode as string)
-    if loader == unit { return unit }
-    val run = loader as () -> any
-    run()
 }
 
 test("unknown bare globals in Lua snippets are nil, not compiler exports") {
@@ -76,6 +65,17 @@ test("a compiler function is reachable through an explicit import") {
     val pkg = runModule("package test/n2e\nimport chicc/emitter { luaName }\nval s = luaName(\"foo\")\n")
     assertTrue(pkg != unit)
     assertEqual(pkg.s, "foo")
+}
+
+test("the chicc.lua entry footer defines no globals a program can see") {
+    val names = ["cliMain", "compileFile", "runFile", "runRepl", "loadStdlib", "compileToLua", "newLuaCompilationEnv", "newReplCompilationEnv", "compileReplLine"]
+    var src = "package test/n2f\nimport std/lang { luaExpr }\n"
+    var expected = ""
+    for name in names {
+        src = src + "println(luaExpr(\"'$name=' .. type($name)\"))\n"
+        expected = expected + "$name=nil\n"
+    }
+    assertEqual(runInLauncher(src), expected)
 }
 
 summary()

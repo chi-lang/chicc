@@ -1,6 +1,4 @@
-import chicc/test_util { test, assertEqual, assertTrue, assertFalse, summary }
-import chicc/compiler { compileToLua, newLuaCompilationEnv, formatMessage }
-import std/lang { luaExpr, embedLua }
+import chicc/test_util { test, assertEqual, assertTrue, assertFalse, summary, runCaptured }
 
 // Trailing lambdas vs. condition bodies (#27): `{` ends an if/while/for/when
 // condition only at the condition's top level. Nested constructs and
@@ -10,26 +8,6 @@ import std/lang { luaExpr, embedLua }
 // io.write captured, so a parse failure surfaces as the compilation error
 // and a misparse as wrong output. eval() is not used: it compiles with the
 // prebuilt chicc.lua, which would pass even if the sources regressed.
-
-fn runCaptured(src: string): string {
-    val result = compileToLua(src, newLuaCompilationEnv())
-    if result.luaCode == unit {
-        val messages = result.messages as array[any]
-        var msg = "compilation failed:"
-        for m in messages { msg = "$msg ${formatMessage(m)}" }
-        embedLua("error(msg)")
-    }
-    val code = result.luaCode as string
-    embedLua("__tl_buf = {}")
-    embedLua("__tl_write = io.write")
-    embedLua("io.write = function(...) for _,a in ipairs({...}) do __tl_buf[#__tl_buf+1] = tostring(a) end end")
-    embedLua("__tl_ok, __tl_err = pcall(assert(load(code)))")
-    embedLua("io.write = __tl_write")
-    if !(luaExpr("__tl_ok") as bool) {
-        embedLua("error('run raised: ' .. tostring(__tl_err))")
-    }
-    luaExpr("table.concat(__tl_buf)") as string
-}
 
 val runIntSrc = "fn run(f: () -> int): int { f() }\n"
 val runBoolSrc = "fn run(f: () -> bool): bool { f() }\n"

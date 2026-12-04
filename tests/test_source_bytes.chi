@@ -1,39 +1,8 @@
-import chicc/test_util { test, assertEqual, assertTrue, summary }
-import chicc/compiler { compileToLua, newLuaCompilationEnv, formatMessage }
+import chicc/test_util { test, assertEqual, assertTrue, summary, runModule, luaOf, compileErrors }
 import chicc/lexer { tokenizeLexer }
-import std/lang { loadLuaCode }
 
 // NUL bytes and non-ASCII text in source survive lexing and emission, and
 // lexer positions count characters, not bytes (#26).
-
-fn luaOf(src: string): string {
-    val result: any = compileToLua(src, newLuaCompilationEnv())
-    val code = result.luaCode
-    if code == unit { return "" }
-    code as string
-}
-
-// Returns the module's package table, or unit when compilation or Lua
-// loading fails.
-fn runModule(src: string): any {
-    val code = luaOf(src)
-    if code == "" { return unit }
-    val loader: any = loadLuaCode(code)
-    if loader == unit { return unit }
-    val run = loader as () -> any
-    run()
-}
-
-// All compilation messages, formatted and joined; "compiled" if it compiled.
-fn compileErrors(src: string): string {
-    val result = compileToLua(src, newLuaCompilationEnv())
-    if result.luaCode != unit { return "compiled" }
-    var out = ""
-    for m in result.messages as array[any] {
-        out = if out == "" { formatMessage(m) } else { "$out | ${formatMessage(m)}" }
-    }
-    out
-}
 
 val syntax = "[SYNTAX_ERROR] Syntax error:"
 

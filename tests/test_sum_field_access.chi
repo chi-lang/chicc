@@ -1,27 +1,14 @@
-import chicc/test_util { test, assertEqual, summary, withinLimits }
+import chicc/test_util { test, assertEqual, summary, withinLimits, compileAndRun, codesOf }
 import chicc/compiler { compileToLua, newLuaCompilationEnv }
 import chicc/types { typeToString }
 import chicc/type_writer { decodeType }
-import std/lang { loadLuaCode, luaExpr }
+import std/lang { luaExpr }
 
 // Field access on a sum of records (issue #53): the field is typed from
 // every record variant that declares it, variants without it stay ignored.
 
-fn codesOf(result: any): string {
-    val messages = result.messages as array[any]
-    messages.map { m -> m.code as string }.joinToStringWithSeparator(",")
-}
-
 fn messageCodes(src: string): string {
     codesOf(compileToLua(src, newLuaCompilationEnv()))
-}
-
-// Compiles `src`, expecting no messages, and runs it. Returns the package.
-fn compileAndRun(src: string): any {
-    val result: any = compileToLua(src, newLuaCompilationEnv())
-    assertEqual(codesOf(result), "")
-    val run = loadLuaCode(result.luaCode as string) as () -> any
-    run()
 }
 
 fn exportedType(pkg: any, name: string): string {

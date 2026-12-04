@@ -1,6 +1,5 @@
-import chicc/test_util { test, assertEqual, summary, withinLimits }
+import chicc/test_util { test, assertEqual, summary, withinLimits, compileAndRun }
 import chicc/compiler { compileToLua, newLuaCompilationEnv }
-import std/lang { loadLuaCode }
 
 // A `return` belongs to the nearest enclosing lambda or fn (issue #38): the
 // initializer of a function-typed `val` opens a new return context only when
@@ -13,17 +12,6 @@ fn assertOnlyMessage(src: string, code: string, text: string) {
     assertEqual(messages.size(), 1)
     assertEqual(messages[1].code as string, code)
     assertEqual(messages[1].text as string, text)
-}
-
-// Compiles and runs `src`; returns its package table. Each source declares
-// its own package so that members left by one test are not seen by the next.
-fn compileAndRun(src: string): any {
-    val result: any = compileToLua(src, newLuaCompilationEnv())
-    val messages = result.messages as array[any]
-    assertEqual(messages.map { m -> m.code as string }.joinToStringWithSeparator(","), "")
-    if result.luaCode == unit { return unit }
-    val run = loadLuaCode(result.luaCode as string) as () -> any
-    run()
 }
 
 val pickDecl = "fn pick(b: bool): (int) -> int { { x: int -> x } }\n"

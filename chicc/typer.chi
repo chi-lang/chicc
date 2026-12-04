@@ -462,6 +462,10 @@ pub fn typeTerms(terms: any, constraints: any, level: int): array[any] {
 // typed, defined ahead so that the members can call each other.
 val pendingGroupMembers = emptyMap[any, bool]()
 
+// The field accesses being typed as the callee of a call. Only these are
+// resolved as UFCS calls; any other member access reads a field.
+val ufcsCallees = emptyMap[any, bool]()
+
 // The function a UFCS call of `name` on `receiverType` resolves to, or unit;
 // a local binding whose type scheme is `skipped` is left out. A local binding
 // comes first and shadows the package symbol, also when it is unreachable.
@@ -623,6 +627,11 @@ fn typeTermImpl(term: any, level: int, constraints: any): Type {
             val t = icGetTargetType(callee.target, level, callee.section)
             setExprType(callee as Expr, t)
             t
+        } else if callee.kind == "field_access" {
+            ufcsCallees.put(callee, true)
+            val t = typeTerm(callee, level, constraints)
+            ufcsCallees.remove(callee)
+            t
         } else {
             typeTerm(callee, level, constraints)
         }
@@ -687,11 +696,20 @@ fn typeTermImpl(term: any, level: int, constraints: any): Type {
         val expectedParamTypes: array[Type] = if calleeTag == "fn" { calleeType.types } else { [] }
         val expectedParamCount = expectedParamTypes.size() - 1
         val callParamTypes: array[any] = []
+        val termSection = luaExpr("term.section") as any
+        var constrainedCount = 0
         var cpi = 1
         while cpi <= callParamCount {
             val callParam = callParams[cpi]
             if calleeTag == "fn" && cpi <= expectedParamCount && callParam.kind == "fn" {
                 callParam.expectedType = expectedParamTypes[cpi]
+                // The lambda's unannotated parameters share type variables
+                // with the earlier parameters, so the earlier arguments must
+                // bind them before the lambda body resolves methods on them.
+                while constrainedCount < cpi - 1 {
+                    constrainedCount = constrainedCount + 1
+                    addConstraint(constraints, expectedParamTypes[constrainedCount], callParamTypes[constrainedCount], termSection)
+                }
             }
             val callParamType = typeTerm(callParam, level, constraints)
             callParamTypes.push(callParamType)
@@ -700,7 +718,6 @@ fn typeTermImpl(term: any, level: int, constraints: any): Type {
         for t in defaultArgTypes(definedFunctionType, callParamTypes.size()) { callParamTypes.push(t) }
         callParamTypes.push(fnCallResult as Type)
         val callType = functionType(callParamTypes as array[Type], [] as array[string], 0)
-        val termSection = luaExpr("term.section") as any
         // The callee is called with callType's arguments, so it is the actual side.
         addConstraint(constraints, callType, definedFunctionType, termSection)
         fnCallResult
@@ -718,6 +735,7 @@ fn typeTermImpl(term: any, level: int, constraints: any): Type {
         }
         val fieldName = luaExpr("term.fieldName") as string
         val memberSection = luaExpr("term.memberSection") as any
+        val isCallee = ufcsCallees.has(term)
 
         // Unwrap recursive types (e.g. Expr, Type) for field lookup and UFCS:
         // the type ids that find the defining package are on the unfolded type
@@ -765,11 +783,11 @@ fn typeTermImpl(term: any, level: int, constraints: any): Type {
             faResult
         } else {
             // UFCS: look for functions
-            if icFittingLocalShadowed(fieldName, effectiveReceiverType, unit) {
+            if isCallee && icFittingLocalShadowed(fieldName, effectiveReceiverType, unit) {
                 val msg = ufcsTargetShadowed(fieldName, sectionCodePoint(memberSection as Section | unit))
                 embedLua("error(msg)")
             }
-            val fn_: any = resolveUfcs(fieldName, effectiveReceiverType, unit)
+            val fn_: any = if isCallee { resolveUfcs(fieldName, effectiveReceiverType, unit) } else { unit }
             // The call would silently switch from its outer target to a later
             // group member
             if fn_ != unit && pendingGroupMembers.has(fn_.typeScheme) && resolveUfcs(fieldName, effectiveReceiverType, fn_.typeScheme) != unit {
@@ -797,7 +815,7 @@ fn typeTermImpl(term: any, level: int, constraints: any): Type {
                     // rather than silently picking one (consistent with bare-name
                     // resolution in checkNames). If none match, fall back to a
                     // dynamic field access.
-                    val loadedCandidates = icListAllLoadedFunctionsForType(fieldName, effectiveReceiverType)
+                    val loadedCandidates: array[any] = if isCallee { icListAllLoadedFunctionsForType(fieldName, effectiveReceiverType) } else { [] }
                     val quals = ufcsCandidateQualifiers(loadedCandidates)
                     val qcount = quals.size()
                     if qcount > 1 {
@@ -835,10 +853,11 @@ fn typeTermImpl(term: any, level: int, constraints: any): Type {
         } else {
             icFreshVariable(level + 1)
         }
-        // A fn sees its own name in its body. Package-level fns are already
-        // defined, before any body is typed.
+        // A fn sees its own name in its body, generalized so that it can call
+        // itself at other types. Package-level fns are already defined, before
+        // any body is typed.
         if term.isNamedFn && term.target.tag == "local" {
-            icDefineLocalSymbol(term.declName, expectedType)
+            icDefineLocalSymbol(term.declName, polyType(level, expectedType as Type))
         }
         val value = term.value as any
         if value.kind == "fn" && expectedType.tag == "fn" {

@@ -14,7 +14,8 @@ import chicc/checks { checkNames, importConflictCheck, visibilityCheck, fnCallCh
 import chicc/inference_context { icInit, icDefineLocalSymbol }
 import chicc/emitter { emitProgram }
 import chicc/parse_ast { ParseImport, ParseImportEntry, ParseVariantTypeDefinition, VariantConstructor, newParseImport, newParseImportEntry }
-import std/lang.map { emptyMap, remove, values }
+import std/lang.map { emptyMap, remove, values, forEach, put }
+import chicc/unification { ufNew, ufBind }
 
 // ============================================================================
 // CompilationResult
@@ -422,6 +423,22 @@ pub fn replaceTypes(expr: any, solutions: any) {
     }
 }
 
+// Level-0 variables are the unknowns of package-level bindings that were not
+// generalized; every other variable belongs to one fn or one declaration.
+pub fn sharePackageBindings(solutions: array[any], packageBindings: any) {
+    for b in solutions {
+        if b.variable.level == 0 {
+            ufBind(packageBindings, b.variable as Type, b.replacement as Type)
+        }
+    }
+}
+
+pub fn seededUf(packageBindings: any): any {
+    val uf = ufNew()
+    packageBindings.forEach { key, t -> uf.put(key, t) }
+    uf
+}
+
 // A phase throws a Message for a mistake in the source.
 fn thrownMessage(err: any): Message {
     val isMsg = luaExpr("type(err) == 'table' and err.code ~= nil") as bool
@@ -714,9 +731,13 @@ pub fn compile(source: string, ns: any): CompilationResult {
         fi = fi + 1
     }
 
+    // Bindings of the package's level-0 type variables, carried from top-level
+    // code into every fn body and back.
+    val packageBindings = ufNew()
+
     // Type-check non-function code as a group (with shared union-find for incremental solving)
     val codeConstraints = luaExpr("{}") as any
-    embedLua("__chicc_tc_ok, __chicc_tc_err = pcall(function() local _typer = require('chicc/typer'); local _unif = require('chicc/unification'); local uf = _unif.ufNew(); _typer.typerSetUf(uf); local codeCount = #code; for i = 1, codeCount do _typer.typeTerm(code[i], 0, codeConstraints) end; _unif.unifyWithUf(codeConstraints, uf); local solutions = _unif.ufAllBindings(uf); for i = 1, codeCount do __P_.replaceTypes(code[i], solutions) end; _typer.typerSetUf(nil) end)")
+    embedLua("__chicc_tc_ok, __chicc_tc_err = pcall(function() local _typer = require('chicc/typer'); local _unif = require('chicc/unification'); local uf = _unif.ufNew(); _typer.typerSetUf(uf); local codeCount = #code; for i = 1, codeCount do _typer.typeTerm(code[i], 0, codeConstraints) end; _unif.unifyWithUf(codeConstraints, uf); local solutions = _unif.ufAllBindings(uf); for i = 1, codeCount do __P_.replaceTypes(code[i], solutions) end; __P_.sharePackageBindings(solutions, packageBindings); _typer.typerSetUf(nil) end)")
     val tcOk = luaExpr("__chicc_tc_ok") as bool
     if tcOk == false {
         embedLua("require('chicc/typer').typerSetUf(nil)")
@@ -727,7 +748,7 @@ pub fn compile(source: string, ns: any): CompilationResult {
     fi = 1
     while fi <= fnCount {
         val fn_ = luaExpr("functions[fi]") as any
-        embedLua("__chicc_fn_ok, __chicc_fn_err = pcall(function() local _typer = require('chicc/typer'); local _unif = require('chicc/unification'); local uf = _unif.ufNew(); _typer.typerSetUf(uf); local constraints = {}; _typer.typeTerm(fn_, 0, constraints); _unif.unifyWithUf(constraints, uf); local solutions = _unif.ufAllBindings(uf); __P_.replaceTypes(fn_, solutions); _typer.typerSetUf(nil) end)")
+        embedLua("__chicc_fn_ok, __chicc_fn_err = pcall(function() local _typer = require('chicc/typer'); local _unif = require('chicc/unification'); local uf = __P_.seededUf(packageBindings); _typer.typerSetUf(uf); local constraints = {}; _typer.typeTerm(fn_, 0, constraints); _unif.unifyWithUf(constraints, uf); local solutions = _unif.ufAllBindings(uf); __P_.replaceTypes(fn_, solutions); __P_.sharePackageBindings(solutions, packageBindings); _typer.typerSetUf(nil) end)")
         val fnOk = luaExpr("__chicc_fn_ok") as bool
         if fnOk == false {
             embedLua("require('chicc/typer').typerSetUf(nil)")
@@ -771,6 +792,18 @@ pub fn compile(source: string, ns: any): CompilationResult {
 // compileToLua — full pipeline from source to Lua code
 // ============================================================================
 
+// compile() catches crashes only in the phases it runs; emission comes after.
+fn emitReportingCrash(prog: Program, emitModule: bool, messages: array[any]): string | unit {
+    val emit = emitProgram
+    embedLua("__chicc_emit_ok, __chicc_emit_result = pcall(emit, prog, emitModule)")
+    if luaExpr("__chicc_emit_ok") as bool {
+        luaExpr("__chicc_emit_result") as string
+    } else {
+        messages.push(thrownMessage(luaExpr("__chicc_emit_result") as any))
+        unit
+    }
+}
+
 pub fn compileToLua(source: string, ns: any): any {
     val result = compile(source, ns)
     val hasErr = hasErrors(result)
@@ -778,7 +811,7 @@ pub fn compileToLua(source: string, ns: any): any {
         luaExpr("{ messages = result.messages, luaCode = nil }") as any
     } else {
         embedLua("local __emit_t0 = os.getenv('CHI_PROFILE') and os.clock()")
-        val luaCode = emitProgram(result.program as Program, true)
+        val luaCode = emitReportingCrash(result.program as Program, true, result.messages)
         embedLua("if __emit_t0 then io.stderr:write('[profile] ' .. (result.program.packageDef.packageName or '?') .. ': emit=' .. string.format('%.0f', (os.clock()-__emit_t0)*1000) .. 'ms\\n') end")
         luaExpr("{ messages = result.messages, luaCode = luaCode }") as any
     }
@@ -894,7 +927,11 @@ pub fn compileReplLine(source: string, session: ReplSession): ReplLine {
         return { messages: result.messages, luaCode: unit, shouldPrint: false, valueType: unit, namedFns: [], definedNames: [], imports: [] }
     }
     val prog = result.program as Program
-    val luaCode = emitProgram(prog, false)
+    val emitted = emitReportingCrash(prog, false, result.messages)
+    if emitted == unit {
+        return { messages: result.messages, luaCode: unit, shouldPrint: false, valueType: unit, namedFns: [], definedNames: [], imports: [] }
+    }
+    val luaCode = emitted as string
     val exprCount = prog.expressions.size()
     var shouldPrint = false
     var valueType: Type | unit = unit

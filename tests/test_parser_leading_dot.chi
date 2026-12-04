@@ -1,0 +1,53 @@
+import chicc/test_util { test, assertEqual, summary, runCaptured }
+
+// A line starting with `.` continues the expression on the previous line as
+// a member access or UFCS call (#91). Blank and comment-only lines may sit
+// between the links. Any other leading token still starts a new statement.
+//
+// Each program is compiled by the chicc modules under test and run with
+// io.write captured. eval() is not used: it compiles with the prebuilt
+// chicc.lua, which would pass even if the sources regressed.
+
+// ---- Leading-dot continuation ----
+
+test("issue repro: chain continued on the next line") {
+    assertEqual(runCaptured("val xs = \"1 2 3\"\n    .split(\" \")\n    .map { s: string -> s.toInt() }\nprintln(xs)"), "[1, 2, 3]\n")
+}
+
+test("several leading-dot lines with blank and comment lines between") {
+    val src = "val xs = \"1 2 3\"\n    .split(\" \")\n\n    // parse each word\n    .map { s: string -> s.toInt() }\n\n    .size()\nprintln(xs)"
+    assertEqual(runCaptured(src), "3\n")
+}
+
+test("leading-dot chain as a fn body result") {
+    val src = "fn nums(s: string): array[int] {\n    s\n        .split(\" \")\n        .map { w: string -> w.toInt() }\n}\nprintln(nums(\"4 5\"))"
+    assertEqual(runCaptured(src), "[4, 5]\n")
+}
+
+test("leading-dot member binds like on the same line") {
+    assertEqual(runCaptured("val n = 1 + \"ab\"\n    .len()\nprintln(n)"), "3\n")
+}
+
+test("leading-dot field access on a record") {
+    assertEqual(runCaptured("val r = { a: { b: 7 } }\nprintln(r\n    .a\n    .b)"), "7\n")
+}
+
+// ---- Other leading tokens keep starting a new statement ----
+
+test("chain on one line") {
+    assertEqual(runCaptured("println(\"1 2 3\".split(\" \").map { s: string -> s.toInt() })"), "[1, 2, 3]\n")
+}
+
+test("line starting with [ is a new array literal statement") {
+    assertEqual(runCaptured("val a = 1\n[2, 3].forEach { x: int -> println(x) }"), "2\n3\n")
+}
+
+test("line starting with - after an else-less if is a new statement") {
+    assertEqual(runCaptured("fn f(): int {\n    if true { 10 }\n    -1\n}\nprintln(f())"), "-1\n")
+}
+
+test("line starting with ( after an else-less if is a new statement") {
+    assertEqual(runCaptured("fn g(): int {\n    if false { println(\"x\") }\n    (5)\n}\nprintln(g())"), "5\n")
+}
+
+summary()
