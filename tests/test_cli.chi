@@ -171,7 +171,7 @@ test("CLI runtime errors report Chi lines for direct, top-level and nested code"
 
     val effectPath = "/tmp/test_chicc_runtime_effect.chi"
     val effectError = runCapturedCli(effectPath, "effect ask(): int\nfn work(): int {\n    val a = ask()\n    val r = unit as { a: int }\n    r.a\n}\nval result = handle { work() } with {\n    ask() -> resume(0)\n}\n")
-    assertTrue(effectError.contains("$effectPath:5:"))
+    assertTrue(effectError.startsWith("Runtime error: $effectPath:5:"))
     assertFalse(effectError.contains("[string"))
 
     val shortCircuitPath = "/tmp/test_chicc_runtime_short_circuit.chi"
@@ -358,11 +358,15 @@ test("cliMain build does not build source that fails to compile") {
 // std/os cannot set the environment loadStdlib reads CHI_HOME from.
 embedLua("require('ffi').cdef('int setenv(const char *name, const char *value, int overwrite); int unsetenv(const char *name);')")
 
-val realChiHome = getEnv("CHI_HOME") as string
+val realChiHome = getEnv("CHI_HOME")
 val fakeChiHomes = luaExpr("io.popen('mktemp -d /tmp/test_chicc_stdlib.XXXXXX'):read('*l')") as string
 
 fn setChiHome(path: string) {
     embedLua("require('ffi').C.setenv('CHI_HOME', path, 1)")
+}
+
+fn unsetChiHome() {
+    embedLua("require('ffi').C.unsetenv('CHI_HOME')")
 }
 
 fn useStdlibHome(name: string, stdChim: string) {
@@ -375,7 +379,11 @@ fn useStdlibHome(name: string, stdChim: string) {
 // The test process has loaded the stdlib already.
 fn restoreStdlibEnv() {
     embedLua("_CHI_STDLIB_LOADED = true")
-    setChiHome(realChiHome)
+    if realChiHome == unit {
+        unsetChiHome()
+    } else {
+        setChiHome(realChiHome)
+    }
 }
 
 val countingStdlib = "chi_test_stdlib_loads = chi_test_stdlib_loads + 1"
@@ -418,7 +426,8 @@ test("loadStdlib fails when CHI_HOME has no std.chim") {
 }
 
 test("loadStdlib fails when CHI_HOME is not set") {
-    embedLua("require('ffi').C.unsetenv('CHI_HOME'); _CHI_STDLIB_LOADED = nil")
+    unsetChiHome()
+    embedLua("_CHI_STDLIB_LOADED = nil")
     assertFalse(loadStdlib())
     restoreStdlibEnv()
 }
