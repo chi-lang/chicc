@@ -77,7 +77,18 @@ test("a local shadowed by an inner one of another type is not called") {
     val msgs: array[any] = result.messages
     assertTrue(msgs.size() > 0)
     if msgs.size() > 0 {
-        assertEqual(msgs[1].code, "MEMBER_NOT_FOUND")
+        assertEqual(msgs[1].code, "SHADOWED_NAME")
+    }
+}
+
+test("a package function shadowed by an outer local is not called when an inner local does not fit") {
+    val src = "package t75/s2\nfn dblS2(x: int): int { x * 2 }\nfn run(): int {\n    val dblS2 = { x: int -> x * 100 }\n    if true {\n        val dblS2 = { s: string -> 1 }\n        5.dblS2()\n    } else { 0 }\n}\nval r = run()\n"
+    val result: any = compileToLua(src, newLuaCompilationEnv())
+    assertTrue(result.luaCode == unit)
+    val msgs: array[any] = result.messages
+    assertTrue(msgs.size() > 0)
+    if msgs.size() > 0 {
+        assertEqual(msgs[1].code, "SHADOWED_NAME")
     }
 }
 

@@ -76,6 +76,10 @@ pub fn groupMemberShadowsName(name: string, cp: { line: int, column: int } | uni
     newMessage("SHADOWED_NAME", "Name '$name' resolves outside this group of adjacent fns, but a later fn of the group declares '$name'. Rename one of them or separate the fns with another statement.", cp)
 }
 
+pub fn ufcsTargetShadowed(name: string, cp: { line: int, column: int } | unit): Message {
+    newMessage("SHADOWED_NAME", "Method call '.$name()' fits an outer local '$name', but an inner local '$name' that does not fit the receiver shadows it. Rename one of them.", cp)
+}
+
 // `qualifier` is the imported `module/package`.
 pub fn packageNotFound(qualifier: string, cp: { line: int, column: int } | unit): Message {
     newMessage("PACKAGE_NOT_FOUND", "Package '$qualifier' was not found", cp)
