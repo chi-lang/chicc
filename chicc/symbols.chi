@@ -1,6 +1,6 @@
 package chicc/symbols
 import std/lang { luaExpr, embedLua }
-import std/lang.map { emptyMap, remove }
+import std/lang.map { Map, emptyMap, remove }
 import chicc/types { Type, RecordField, tAny, tUnit, tBool, tInt, tFloat, tString, variableType, functionType, recordType, sumType, arrayType, recursiveType, newTypeId }
 import chicc/parse_ast { TypeRef, trArgumentTypeRefs, trBaseType, trFields, trLhs, trName, trReturnType, trRhs, trSection, trTag, trTypeParameters }
 import chicc/messages { Message, unknownType }
@@ -34,7 +34,7 @@ pub fn newFnSymbol(name: string, symType: any, isMut: bool): FnSymbol {
 type SymbolTable = { symbols: any }
 
 pub fn newSymbolTable(): SymbolTable {
-    val symbols = emptyMap[string, Symbol]()
+    val symbols: Map[string, Symbol] = emptyMap()
     { symbols: symbols }
 }
 
@@ -71,7 +71,7 @@ pub fn stHas(st: SymbolTable, name: string): bool {
 type FnSymbolTable = { parent: any, locals: any }
 
 pub fn newFnSymbolTable(parent: any): FnSymbolTable {
-    val locals = emptyMap[string, FnSymbol]()
+    val locals: Map[string, FnSymbol] = emptyMap()
     { parent: parent, locals: locals }
 }
 
@@ -112,7 +112,7 @@ pub fn fstRemove(fst: FnSymbolTable, name: string): unit {
 type TypeTable = { aliases: any, parentPkg: any, messages: array[Message] }
 
 pub fn newTypeTable(parentPkg: any): TypeTable {
-    val aliases = emptyMap[string, any]()
+    val aliases: Map[string, any] = emptyMap()
     { aliases: aliases, parentPkg: parentPkg, messages: [] }
 }
 
@@ -158,8 +158,8 @@ type CompileTables = {
 pub fn newCompileTables(pkg: any, ns: any, imports: any): CompileTables {
     val localST = newSymbolTable()
     val localTT = newTypeTable(unit)
-    val packageAliasTable = emptyMap[string, any]()
-    val importedSymbols = emptyMap[string, any]()
+    val packageAliasTable: Map[string, any] = emptyMap()
+    val importedSymbols: Map[string, any] = emptyMap()
 
     // Process imports
     val importCount = luaExpr("imports and #imports or 0") as int
@@ -200,7 +200,7 @@ pub fn newCompileTables(pkg: any, ns: any, imports: any): CompileTables {
 
     { currentPackage: pkg, ns: ns, packageAliasTable: packageAliasTable,
       importedSymbols: importedSymbols, localSymbolTable: localST,
-      localTypeTable: localTT, failedNames: emptyMap[string, bool]() }
+      localTypeTable: localTT, failedNames: emptyMap() }
 }
 
 pub fn ctGetLocalSymbol(ct: CompileTables, name: string): Symbol | unit {

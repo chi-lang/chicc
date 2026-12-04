@@ -133,4 +133,11 @@ test("a pub effect is imported and handled from another module") {
     }
 }
 
+test("an imported nullary variant of a generic data is usable at two instantiations") {
+    withinLimits(30) {
+        loadPackage("package tgd/la\ndata pub List[T] = pub Cons(head: T, tail: List[T]) | pub Nil")
+        assertEqual(messageCodes("package tgd/lb\nimport tgd/la { List, Cons, Nil }\nval k: List[int] = Cons(1, Nil)\nval l: List[string] = Cons(\"a\", Nil())"), "")
+    }
+}
+
 summary()

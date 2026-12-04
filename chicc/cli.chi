@@ -191,7 +191,7 @@ fn hasExtension(path: string, ext: string): bool {
 // Usage help
 // ============================================================================
 
-val CHI_VERSION = "0.2.0"
+val CHI_VERSION = "0.3.0"
 
 fn printUsage(out: (string) -> unit) {
     out("Usage: chi <command> [options] [file]")
@@ -264,7 +264,7 @@ fn parseFileArgs(command: string, args: array[string]): FileArgs | unit {
 // ----------------------------------------------------------------------------
 
 // Function values declared with `fn` to their signature with parameter names.
-val replFnSignatures = emptyMap[any, string]()
+val replFnSignatures: Map[any, string] = emptyMap()
 
 // `t` without the poly wrapper and with a recursive type unfolded one level.
 fn replStrip(t: Type): Type {
@@ -278,7 +278,7 @@ fn replStrip(t: Type): Type {
 // Remembers the signatures of the functions a line declared with `fn`, once
 // the line has run and the functions exist.
 fn registerReplFns(fns: array[ReplNamedFn]) {
-    val pkg = fromRecord[string, any](luaExpr("package.loaded['user/default']"))
+    val pkg: Map[string, any] = fromRecord(luaExpr("package.loaded['user/default']"))
     for f in fns {
         val types = replStrip(f.fnType).types
         val params: array[string] = []
@@ -307,7 +307,8 @@ fn replIsArray(v: any): bool {
 // Field names of a record value, sorted: Lua tables keep no field order.
 fn replFieldNames(v: any): array[string] {
     val names: array[string] = []
-    for key in fromRecord[any, any](v).keys() {
+    val fields: Map[any, any] = fromRecord(v)
+    for key in fields.keys() {
         if key is string && (key as string).startsWith("_") == false {
             names.push(key as string)
         }
@@ -358,7 +359,7 @@ fn replValueFits(v: any, t: Type): bool {
             false
         } else {
             // The same fields, but one holding unit is absent from the table.
-            val record = fromRecord[string, any](v)
+            val record: Map[string, any] = fromRecord(v)
             ty.fields.all { f -> record.has(f.name) || replValueFits(unit, f.fieldType) } && replFieldNames(v).all { name -> ty.fields.any { f -> f.name == name } }
         }
     } else if tag == "sum" {
@@ -421,7 +422,7 @@ fn replShow(v: any, t: Type | unit, seen: Map[any, bool]): string {
             val items = (v as array[any]).map { item -> replShow(item, elementType, seen) }
             result = "[${items.joinToStringWithSeparator(", ")}]"
         } else {
-            val record = fromRecord[string, any](v)
+            val record: Map[string, any] = fromRecord(v)
             val declared: array[{ name: string, fieldType: Type }] = if tag == "record" { (ty as Type).fields } else { [] }
             val parts = declared.map { f -> "${f.name}: ${replShow(record.get(f.name), f.fieldType, seen)}" }
             // A structurally narrower static type leaves fields out.
@@ -487,7 +488,7 @@ pub fn runRepl(): int {
                         registerReplFns(result.namedFns)
                         val value: any = luaExpr("__repl_val")
                         if result.shouldPrint && value != unit {
-                            println(replShow(value, result.valueType, emptyMap[any, bool]()))
+                            println(replShow(value, result.valueType, emptyMap()))
                         }
                     }
                 }

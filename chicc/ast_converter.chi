@@ -1,11 +1,11 @@
 package chicc/ast_converter
 import std/lang { luaExpr, embedLua }
-import std/lang.map { emptyMap }
+import std/lang.map { Map, emptyMap }
 import std/math { finf }
 import chicc/source { Section, sectionCodePoint }
-import chicc/messages { unboundNameError }
-import chicc/types { Type, TypeId, RecordField, tAny, tUnit, tBool, tInt, tFloat, tString, variableType, functionType, recordType, sumType, arrayType, recursiveType, polyType, occursIn, newTypeId, variantNameOf, sumListTypes }
-import chicc/ast { Expr, Target, FnParam, HandleCase, ExprField, localTarget, localTargetWithMutability, packageTarget, packageTargetWithMutability, setExprType, atomExpr, interpolatedStringExpr, createRecordExpr, createVariantExpr, createArrayExpr, variableAccessExpr, fieldAccessExpr, fieldAssignmentExpr, variableAssignmentExpr, declarationExpr, fnExpr, blockExpr, fnCallExpr, ifElseExpr, infixOpExpr, prefixOpExpr, castExpr_, whileLoopExpr, forLoopExpr, breakExpr, continueExpr, indexOpExpr, indexedAssignmentExpr, isExpr, effectDefinitionExpr, handleExpr, returnExpr, newHandleCase, newExprField, newFnParam }
+import chicc/messages { unboundNameError, nonUniformDataReference }
+import chicc/types { Type, TypeId, RecordField, rebuildRecord, tAny, tUnit, tBool, tInt, tFloat, tString, variableType, functionType, recordType, sumType, arrayType, recursiveType, polyType, occursIn, newTypeId, variantNameOf, sumListTypes }
+import chicc/ast { Expr, Target, FnParam, HandleCase, ExprField, localTarget, localTargetWithMutability, packageTarget, packageTargetWithMutability, setExprType, atomExpr, interpolatedStringExpr, createRecordExpr, createVariantExpr, createArrayExpr, variableAccessExpr, fieldAccessExpr, fieldAssignmentExpr, variableAssignmentExpr, declarationExpr, fnExpr, blockExpr, fnCallExpr, ifElseExpr, infixOpExpr, prefixOpExpr, castExpr_, annotationExpr, whileLoopExpr, forLoopExpr, breakExpr, continueExpr, indexOpExpr, indexedAssignmentExpr, isExpr, effectDefinitionExpr, handleExpr, returnExpr, newHandleCase, newExprField, newFnParam }
 import chicc/parse_ast { ParseAst, ParseProgram, ParseTypeAlias, ParseVariantTypeDefinition, VariantConstructor, namedFnRunEnd, paArguments, paArrayValues, paBody, paBoolValue, paCallee, paCondition, paEffectCases, paElseBody, paElseCase, paFloatValue, paForBody, paForInit, paForState, paForVars, paFormalArguments, paFuncBody, paHandleBody, paIndexExpr, paIndexValue, paInterpValue, paIsMutable, paIsPublic, paIterable, paLeft, paLongValue, paLoopBody, paMemberName, paMemberSection, paName, paOp, paOpTemplate, paParts, paReceiver, paReceiverName, paRecordFields, paReturnTypeRef, paReturnValue, paRight, paSection, paStringValue, paSymbolName, paTag, paThenBody, paTypeParameters, paTypeRef, paValue, paVariable, paVariableName, paWhenCases }
 import chicc/symbols { FnSymbolTable, Symbol, newFnSymbolTable, fstAddLocal, fstAddArgument, fstGet, fstRemove, newSymbol, ctGetLocalSymbol, ctDefineSymbol, ctRemoveSymbol, ctGetAliasedPackage, lookupLoadedPublicSymbol, CompileTables, TypeTable, resolveType, arrayContains }
 
@@ -83,9 +83,7 @@ fn closeVariantType(t: Type, placeholders: array[Type], definitions: array[Type]
             fields.push({ name: field.name, fieldType: fieldType })
             i = i + 1
         }
-        val result = recordType(t.ids, fields as array[RecordField], t.typeParams)
-        result.name = t.name
-        result
+        rebuildRecord(t, fields as array[RecordField])
     } else if t.tag == "sum" {
         sumType(t.ids, closeVariantType(t.lhs as Type, placeholders, definitions, stack), closeVariantType(t.rhs as Type, placeholders, definitions, stack), t.typeParams)
     } else if t.tag == "array" {
@@ -336,7 +334,14 @@ pub fn convert(node: any, pkg: any, tables: any): Expr {
     } else if tag == "ParseBlock" {
         convertBlock(node, pkg, tables)
     } else if tag == "ParseGroup" {
-        convert(node.paValue(), pkg, tables)
+        val inner = convert(node.paValue(), pkg, tables)
+        val typeRef: any = node.paTypeRef()
+        if typeRef == unit {
+            inner
+        } else {
+            val targetType = resolveType(getTypeTable(tables), currentTypeSchemeVars, typeRef, effectiveTypeLevel())
+            annotationExpr(inner, targetType, sec)
+        }
     } else if tag == "ParseIfElse" {
         val cond = convert(node.paCondition(), pkg, tables)
         val thenB = convert(node.paThenBody(), pkg, tables)
@@ -441,7 +446,7 @@ fn convertLambdaImpl(node: any, pkg: any, tables: any): Expr {
     currentFnSymbolTable = fst
 
     var params: array[any] = []
-    val defaultArgs = emptyMap[string, any]()
+    val defaultArgs: Map[string, any] = emptyMap()
     var defaultArgCount = 0
     var fnTypes: array[any] = []
     var i = 1
@@ -567,7 +572,6 @@ fn convertNamedFnBody(node: any, sig: FnSignature, fnTarget: Target, pkg: any, t
     val args = node.paFormalArguments()
     val funcBodyNode: any = node.paFuncBody()
     val paramTypes = sig.paramTypes
-    val returnType = sig.returnType
     val funcType = sig.funcType
     val defaultArgCount = sig.defaultArgCount
     val argCount = args.size()
@@ -585,7 +589,7 @@ fn convertNamedFnBody(node: any, sig: FnSignature, fnTarget: Target, pkg: any, t
 
     // Add arguments to the fn symbol table and build params
     var params: array[any] = []
-    val defaultArgs = emptyMap[string, any]()
+    val defaultArgs: Map[string, any] = emptyMap()
     var i = 1
     while i <= argCount {
         val arg = args[i]
@@ -611,29 +615,12 @@ fn convertNamedFnBody(node: any, sig: FnSignature, fnTarget: Target, pkg: any, t
     val body: any = convert(funcBodyNode, pkg, tables)
     currentTypeLevel = currentTypeLevel - 1
 
-    // If the return type is a function type and the body ends with a block,
-    // convert that trailing block to a zero-arg lambda.
-    // In Chi, { ... } without -> in expression position is a zero-arg lambda
-    // when the context expects a function type (e.g. fn foo(): () -> int { { 42 } })
-    val retTag = luaExpr("returnType.tag") as string
-    if retTag == "fn" {
-        val bodyKind = luaExpr("body.kind") as string
-        if bodyKind == "block" {
-            val bodyCount = luaExpr("#body.blockBody") as int
-            if bodyCount > 0 {
-                val lastExpr = luaExpr("body.blockBody[bodyCount]") as any
-                val lastKind = luaExpr("lastExpr.kind") as string
-                if lastKind == "block" {
-                    val lambdaRetVar = variableType("_ret", effectiveTypeLevel())
-                    val lambdaType = functionType([lambdaRetVar] as array[Type], [] as array[string], 0)
-                    val lambdaParams: array[FnParam] = []
-                    val lambdaSec = luaExpr("lastExpr.section") as any
-                    val lambdaFn: any = fnExpr(lambdaParams, unit, lastExpr as Expr, lambdaSec as Section | unit)
-                    setExprType(lambdaFn as Expr, lambdaType as Type | unit)
-                    lambdaFn.expectedType = returnType
-                    embedLua("body.blockBody[bodyCount] = lambdaFn")
-                }
-            }
+    // A lambda ending the body is checked against the declared function
+    // result, so a `() -> unit` result discards the lambda's value (ADR 0001).
+    if sig.returnType.tag == "fn" && body.kind == "block" {
+        val stmts = body.blockBody as array[any]
+        if stmts.size() > 0 && stmts[stmts.size()].kind == "fn" {
+            stmts[stmts.size()].expectedType = sig.returnType
         }
     }
 
@@ -673,8 +660,11 @@ fn packageSymbol(name: string, tables: any): Symbol | unit {
 fn isNullaryVariant(name: string, tables: any): bool {
     val sym = packageSymbol(name, tables)
     if sym == unit { return false }
-    val symType: any = (sym as Symbol).symbolType
-    symType != unit && (symType as Type).sumListTypes().any { t -> variantNameOf(t as Type) == name && (t as Type).fields.size() == 0 }
+    var symType: any = (sym as Symbol).symbolType
+    if symType == unit { return false }
+    if symType.tag == "poly" { symType = symType.body }
+    if symType.tag == "recursive" { symType = symType.innerType }
+    (symType as Type).sumListTypes().any { t -> variantNameOf(t as Type) == name && (t as Type).fields.size() == 0 }
 }
 
 fn convertFnCallImpl(node: any, pkg: any, tables: any): Expr {
@@ -698,40 +688,7 @@ fn convertFnCallImpl(node: any, pkg: any, tables: any): Expr {
         i = i + 1
     }
 
-    val calleeTag = calleeNode.paTag()
-
-    // Wrap block arguments in zero-arg lambdas
-    // When a block { ... } is passed as a function argument, it should be treated
-    // as a zero-arg lambda { -> ... } (thunk), not as a bare block expression.
-    var wi = 1
-    val wCount = convertedArgs.size()
-    while wi <= wCount {
-        val arg: any = convertedArgs[wi]
-        val argKind = luaExpr("arg.kind") as string
-        if argKind == "block" {
-            val emptyParams: array[FnParam] = []
-            val blockSec: any = luaExpr("arg.section") as any
-            val wrappedFn = fnExpr(emptyParams, unit, arg as Expr, blockSec as Section | unit)
-            embedLua("convertedArgs[wi] = wrappedFn")
-        }
-        wi = wi + 1
-    }
-
-    // Wrap block callee in zero-arg lambda (IIFE pattern: { ... }())
-    // When a block is immediately invoked with no arguments, treat it as a thunk.
-    var wrappedCallee: any = callee
-    if calleeTag == "ParseBlock" {
-        if argCount == 0 {
-            val calleeKind = luaExpr("callee.kind") as string
-            if calleeKind == "block" {
-                val emptyParams: array[FnParam] = []
-                val calleeSec: any = luaExpr("callee.section") as any
-                wrappedCallee = fnExpr(emptyParams, unit, callee as Expr, calleeSec as Section | unit)
-            }
-        }
-    }
-
-    fnCallExpr(wrappedCallee as Expr, convertedArgs as array[Expr], sec as Section | unit)
+    fnCallExpr(callee as Expr, convertedArgs as array[Expr], sec as Section | unit)
 }
 
 convertFnCall = convertFnCallImpl
@@ -1049,13 +1006,67 @@ convertHandle = convertHandleImpl
 
 // --- Variant lowering ---
 
+// The level of a generic data type's parameters: a type constructor
+// reference substitutes its arguments for variables of this level, and a
+// declaration's level 0 scheme instantiates them.
+val dataTypeParamLevel = 1
+
+// Within a generic data, its own type and constructor names are resolved to
+// the type being declared with the declared parameters, so any other type
+// arguments there would be silently replaced.
+fn rejectNonUniformSelfReferences(typeName: string, tpNames: array[string], ctors: array[VariantConstructor]) {
+    val ownNames = [typeName]
+    for ctor in ctors { ownNames.push(ctor.name) }
+    for ctor in ctors {
+        for field in ctor.fields {
+            if !refersUniformly(field.typeRef, ownNames, tpNames) {
+                val msg = nonUniformDataReference(typeName, tpNames.joinToStringWithSeparator(", "), sectionCodePoint(field.section as Section | unit))
+                embedLua("error(msg)")
+            }
+        }
+    }
+}
+
+fn refersUniformly(ref: any, ownNames: array[string], tpNames: array[string]): bool {
+    if ref == unit { return true }
+    val tag = ref.tag as string
+    if tag == "TypeNameRef" {
+        return !arrayContains(ownNames, ref.name as string)
+    }
+    if tag == "TypeConstructorRef" && ref.baseType.tag == "TypeNameRef" && arrayContains(ownNames, ref.baseType.name as string) {
+        val args = ref.typeParameters as array[any]
+        if args.size() != tpNames.size() { return false }
+        var i = 1
+        while i <= args.size() {
+            val arg = args[i]
+            if arg.tag != "TypeNameRef" || arg.name != tpNames[i] { return false }
+            i = i + 1
+        }
+        return true
+    }
+    if !refersUniformly(ref.baseType, ownNames, tpNames) { return false }
+    if !refersUniformly(ref.lhs, ownNames, tpNames) { return false }
+    if !refersUniformly(ref.rhs, ownNames, tpNames) { return false }
+    if !refersUniformly(ref.returnType, ownNames, tpNames) { return false }
+    for a in ref.argumentTypeRefs as array[any] {
+        if !refersUniformly(a, ownNames, tpNames) { return false }
+    }
+    for a in ref.typeParameters as array[any] {
+        if !refersUniformly(a, ownNames, tpNames) { return false }
+    }
+    for f in ref.fields as array[any] {
+        if !refersUniformly(f.typeRef, ownNames, tpNames) { return false }
+    }
+    true
+}
+
 // Register a `data` declaration's constructor types and sum type into the
 // type table, and materialise one constructor function declaration per variant
 // (a named fn whose body is a createVariantExpr; a variant without fields is a
 // value declaration of the data type instead). Returns the constructor
 // declarations to prepend to the program.
-// Rejects generic and recursive variants by throwing a structured error
-// (caught in compiler.chi).
+// A generic declaration's constructors are generic over its type parameters.
+// Rejected declarations throw a structured error (caught in compiler.chi).
 //
 // MUST run before checkNames in compile() (compiler.chi) — otherwise the
 // constructor calls in user code (`Circle(2)`) fail name resolution and the
@@ -1073,13 +1084,11 @@ pub fn lowerVariantType(vdef: any, pkg: any, tables: any): array[Expr] {
     val typeParams = luaExpr("vdef.typeParameters") as array[any]
     val ctors = luaExpr("vdef.constructors") as array[any]
 
-    // Generic variants are out of scope (#14): reject cleanly rather than
-    // silently degrade type parameters to `any` and miscompile.
-    if typeParams.size() > 0 {
-        embedLua("error({ code = 'UNSUPPORTED_FEATURE', text = 'generic data types are not supported yet (data ' .. vdef.typeName .. ')' })")
-    }
-
+    val tpNames = typeParams.map { tp -> tp.name as string }
     val ctorCount = ctors.size()
+    if tpNames.size() > 0 {
+        rejectNonUniformSelfReferences(typeName, tpNames, ctors as array[VariantConstructor])
+    }
 
     // Pre-register distinct placeholders so every field can refer to this
     // data type or any constructor, including constructors declared later.
@@ -1121,7 +1130,7 @@ pub fn lowerVariantType(vdef: any, pkg: any, tables: any): array[Expr] {
         while fi <= fieldCount {
             val field = fields[fi]
             val fieldName = luaExpr("field.name") as string
-            val fieldType = resolveType(tt, [] as array[string], luaExpr("field.typeRef"), effectiveTypeLevel())
+            val fieldType = resolveType(tt, tpNames, field.typeRef, dataTypeParamLevel)
             recFields.push({ name: fieldName, fieldType: fieldType })
             paramTypes.push(fieldType)
             fi = fi + 1
@@ -1196,7 +1205,7 @@ pub fn lowerVariantType(vdef: any, pkg: any, tables: any): array[Expr] {
         }
         ctorParamTypes[ci] = closedParamTypes
         val ctorId = newTypeId(modName, pkgName, ctorName)
-        val rec = recordType([ctorId], closedFields as array[RecordField], [] as array[string])
+        val rec = recordType([ctorId], closedFields as array[RecordField], tpNames)
         rec.name = ctorName
         closedCtorRecords.push(rec)
         if ctorName != typeName {
@@ -1207,6 +1216,10 @@ pub fn lowerVariantType(vdef: any, pkg: any, tables: any): array[Expr] {
     }
 
     dataType = closeVariantType(dataPlaceholder, placeholders, definitions, [] as array[int])
+    // `Name[A]` in an annotation substitutes A for the parameters listed on
+    // the data type, which for a recursive one is its body.
+    val dataBody = if dataType.tag == "recursive" { dataType.innerType as Type } else { dataType }
+    dataBody.typeParams = tpNames
     val dataAlias = luaExpr("{ typeId = { moduleName = modName, packageName = pkgName, name = typeName }, aliasType = dataType }") as any
     aliasesMap.put(typeName, dataAlias)
 
@@ -1241,7 +1254,7 @@ pub fn lowerVariantType(vdef: any, pkg: any, tables: any): array[Expr] {
         } else {
             fnTypeArr.push(dataType)
         }
-        val funcType = functionType(fnTypeArr as array[Type], [] as array[string], 0)
+        val funcType = functionType(fnTypeArr as array[Type], tpNames, 0)
         val ctorTarget = addLocalSymbol(ctorName, false, ctorIsPub, funcType, pkg, tables)
 
         // Body: createVariantExpr binding each field to its parameter.
@@ -1421,7 +1434,7 @@ pub fn orderTypeDeclarations(parseProg: ParseProgram): TypeDeclarationOrder {
         decls.push({ kind: "data", name: vdef.typeName, decl: vdef })
     }
 
-    val declOf = emptyMap[string, int]()
+    val declOf: Map[string, int] = emptyMap()
     for i, d in decls {
         for name in typeDeclarationNames(d) {
             declOf.put(name, i)

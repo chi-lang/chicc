@@ -2,7 +2,7 @@ import chicc/test_util { test, assertEqual, assertTrue, assertFalse, summary }
 import chicc/source { newSection }
 import chicc/types { tInt, tString }
 import chicc/ast { localTarget, packageTarget, atomExpr, blockExpr, fnCallExpr, variableAccessExpr, breakExpr, continueExpr, returnExpr, infixOpExpr, ifElseExpr, fnExpr, newFnParam, forLoopExpr, isTerminator }
-import std/lang.map { emptyMap }
+import std/lang.map { Map, emptyMap }
 
 test("localTarget") {
     val t = localTarget("x")
@@ -67,7 +67,7 @@ test("exprChildren - fnCall") {
 test("exprChildren - fn: default values in parameter order, then the body") {
     val defA = atomExpr("1", tInt, unit)
     val defC = atomExpr("3", tInt, unit)
-    val defaults = emptyMap[string, any]()
+    val defaults: Map[string, any] = emptyMap()
     defaults.put("c", defC)
     defaults.put("a", defA)
     val params = [newFnParam("a", tInt, unit), newFnParam("b", tInt, unit), newFnParam("c", tInt, unit)]

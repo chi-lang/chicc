@@ -1,0 +1,43 @@
+import chicc/test_util { test, assertEqual, assertTrue, summary, withinLimits, runR, compileErrors }
+
+val fsDecl = "val fs = [{ x: int -> x + 1 }]\n"
+
+test("index with a literal, then call") {
+    withinLimits(30) {
+        assertEqual(runR("package t28/a\n${fsDecl}val r = fs[1](10)") as int, 11)
+    }
+}
+
+test("index with an expression, then call") {
+    withinLimits(30) {
+        assertEqual(runR("package t28/b\n${fsDecl}val r = fs[0 + 1](10)") as int, 11)
+    }
+}
+
+test("index with a bare identifier, then call") {
+    withinLimits(30) {
+        assertEqual(runR("package t28/c\n${fsDecl}val i = 1\nval r = fs[i](10)") as int, 11)
+    }
+}
+
+test("indexing a lambda before calling it does not compile") {
+    withinLimits(30) {
+        val errs = compileErrors("package t28/d\nval g = { x: int -> x * 2 }\nval i = 7\nval r = g[i](5)")
+        assertTrue(errs.startsWith("[TYPE_MISMATCH]"))
+    }
+}
+
+test("a call with explicit type arguments does not compile") {
+    withinLimits(30) {
+        val errs = compileErrors("package t28/e\nfn id[T](x: T): T { x }\nval r = id[int](5)")
+        assertEqual(errs, "[UNRECOGNIZED_NAME] Name 'int' was not recognized (line 3, col 12)")
+    }
+}
+
+test("a generic fn is called with inferred type arguments") {
+    withinLimits(30) {
+        assertEqual(runR("package t28/f\nfn id[T](x: T): T { x }\nval r = id(5)") as int, 5)
+    }
+}
+
+summary()

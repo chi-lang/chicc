@@ -170,16 +170,10 @@ test("codegen: variant construction sets a per-variant metatable") {
     assertTrue(code.contains("chi_variant_meta"))
 }
 
-// ---------------------------------------------------------------------
-// ERROR case — generic variants are out of scope and must be REJECTED
-// with a clear compilation error, not silently miscompiled. RED now: the
-// stub lets `data Box[T] = Wrap(value: T)` through (hasErrors == false),
-// miscompiling Wrap(value: any). Contract: rejected.
-// ---------------------------------------------------------------------
-test("error: generic variant data Box[T] is rejected") {
-    val src = "data Box[T] = Wrap(value: T)\nval x = 1"
+test("generic variant data Box[T] with a differently named constructor compiles") {
+    val src = "data Box[T] = Wrap(value: T)\nval x = Wrap(1).value + 1"
     val r = compile(src, newLuaCompilationEnv())
-    assertTrue(hasErrors(r))
+    assertFalse(hasErrors(r))
 }
 
 // ---------------------------------------------------------------------

@@ -3,9 +3,9 @@ package chicc/typer
 import std/lang { luaExpr, embedLua }
 import chicc/types { Type, TypeId, RecordField, tUnit, tBool, tInt, tFloat, tString, tAny, typeEquals, sumCreate, sumType, recordType, arrayType, functionType, polyType, mapType, intTypeId, floatTypeId, unfoldRecursive, typeToString, instantiate, sumListTypes }
 import chicc/source { Section, toCodePoint, sectionCodePoint }
-import chicc/ast { Expr, Target, DotTarget, localFnRunEnd, variableAccessExpr, localTarget, packageTarget, setExprType, setExprDotTarget, fieldDotTarget }
+import chicc/ast { Expr, Target, DotTarget, localFnRunEnd, unannotated, variableAccessExpr, localTarget, packageTarget, setExprType, setExprDotTarget, fieldDotTarget }
 import chicc/messages { notAFunction, groupMemberShadowsName, ufcsTargetShadowed }
-import std/lang.map { emptyMap }
+import std/lang.map { Map, emptyMap }
 import chicc/unification { unify, unifyWithUf, ufNew, ufResolve, ufAllBindings, ufLowerAbove, newConstraint }
 import chicc/inference_context { icFreshVariable, icGetTargetType, icWithNewLocalScope, icDefineLocalSymbol, icUpdateSymbolType, icListLocalFunctionsForType, icFittingLocalShadowed, icListCurrentPackageFunctionsForType, icListTypesPackageFunctionsForType, icListAllLoadedFunctionsForType }
 
@@ -261,9 +261,10 @@ fn isUnitLiteral(expr: any): bool {
         primitiveRuntimeKind(expr.exprType as Type) == "unit"
 }
 
-fn guardForCondition(condition: any): FlowGuard | unit {
+fn guardForCondition(annotatedCondition: any): FlowGuard | unit {
+    val condition: any = unannotated(annotatedCondition as Expr)
     if condition.kind == "is" {
-        val source = condition.castExpr as any
+        val source: any = unannotated(condition.castExpr as Expr)
         val target = simpleBindingTarget(source)
         if target == unit || source.exprType == unit || condition.checkedType == unit { return unit }
         return {
@@ -276,8 +277,8 @@ fn guardForCondition(condition: any): FlowGuard | unit {
     if condition.kind != "infix_op" { return unit }
     val op = condition.op as string
     if op != "==" && op != "!=" { return unit }
-    val left = condition.left as any
-    val right = condition.right as any
+    val left: any = unannotated(condition.left as Expr)
+    val right: any = unannotated(condition.right as Expr)
     val leftTarget = simpleBindingTarget(left)
     val rightTarget = simpleBindingTarget(right)
     var source: any = unit
@@ -416,8 +417,9 @@ pub fn typerGetUf(): any {
 
 // A branch that always exits contributes no value to its enclosing
 // expression. Keep early returns out of the value's inferred sum type.
-fn branchTerminates(term: any): bool {
-    if term == unit { return false }
+fn branchTerminates(annotatedTerm: any): bool {
+    if annotatedTerm == unit { return false }
+    val term: any = unannotated(annotatedTerm as Expr)
     val kind = term.kind as string
     if kind == "return" || kind == "break" || kind == "continue" {
         true
@@ -460,11 +462,11 @@ pub fn typeTerms(terms: any, constraints: any, level: int): array[any] {
 
 // The declared types of the local group members whose declarations are being
 // typed, defined ahead so that the members can call each other.
-val pendingGroupMembers = emptyMap[any, bool]()
+val pendingGroupMembers: Map[any, bool] = emptyMap()
 
 // The field accesses being typed as the callee of a call. Only these are
 // resolved as UFCS calls; any other member access reads a field.
-val ufcsCallees = emptyMap[any, bool]()
+val ufcsCallees: Map[any, bool] = emptyMap()
 
 // The function a UFCS call of `name` on `receiverType` resolves to, or unit;
 // a local binding whose type scheme is `skipped` is left out. A local binding
@@ -483,7 +485,25 @@ fn resolveUfcs(name: string, receiverType: any, skipped: any): any {
 
 // The value restriction: only a binding of one of these is generalized.
 fn isSyntacticValue(value: any): bool {
-    value.kind == "fn" || value.kind == "variable_access" || value.kind == "atom"
+    val unwrapped = unannotated(value as Expr)
+    val kind = unwrapped.kind
+    kind == "fn" || kind == "variable_access" || kind == "atom" ||
+        (kind == "create_record" && (unwrapped.recordFields as array[any]).size() == 0)
+}
+
+// Types `value` as the value of `val x: expected = value`. A lambda gets an
+// expected function type before its body is typed, and an array literal its
+// expected element type.
+fn typeAgainst(expected: any, value: any, level: int, constraints: any): Type {
+    if value.kind == "fn" && expected.tag == "fn" {
+        value.expectedType = expected
+    }
+    if value.kind == "create_array" && expected.tag == "array" {
+        value.expectedType = expected
+    }
+    val valueType = typeTerm(value, level, constraints)
+    addConstraint(constraints, expected, valueType, value.section)
+    valueType
 }
 
 fn typeTermImpl(term: any, level: int, constraints: any): Type {
@@ -515,8 +535,11 @@ fn typeTermImpl(term: any, level: int, constraints: any): Type {
         }
         recordType([] as array[TypeId], newFields, [] as array[string])
     } else if kind == "create_array" {
-        // 4. create_array: fresh elementType, constrain all values
-        val elementType = icFreshVariable(level)
+        // 4. create_array: each value must fit the element type. Without a
+        // declared one, the first value fixes it, so the values of a sum
+        // element type must be checked against the declared sum instead.
+        val declaredArray: any = term.expectedType
+        val elementType: any = if declaredArray != unit { declaredArray.elementType } else { icFreshVariable(level) }
         val values = luaExpr("term.arrayValues") as any
         val valueTypes = typeTerms(values, constraints, level)
         val vtCount = valueTypes.size()
@@ -860,12 +883,8 @@ fn typeTermImpl(term: any, level: int, constraints: any): Type {
             icDefineLocalSymbol(term.declName, polyType(level, expectedType as Type))
         }
         val value = term.value as any
-        if value.kind == "fn" && expectedType.tag == "fn" {
-            value.expectedType = expectedType
-        }
-        val valueType = typeTerm(value, level + 1, constraints)
+        typeAgainst(expectedType, value, level + 1, constraints)
         val valueSection = value.section
-        addConstraint(constraints, expectedType, valueType, valueSection)
         // Any other binding's unknowns are fixed by later uses; they move down
         // to the declaration's level, so that a later declaration does not
         // generalize them either.
@@ -963,6 +982,10 @@ fn typeTermImpl(term: any, level: int, constraints: any): Type {
         val castExpr_ = luaExpr("term.castExpr") as any
         typeTerm(castExpr_, level, constraints)
         val targetType = luaExpr("term.targetType") as any
+        targetType
+    } else if kind == "annotation" {
+        val targetType = term.targetType as Type
+        typeAgainst(targetType, term.castExpr, level, constraints)
         targetType
     } else if kind == "break" {
         // 14. break: return unit

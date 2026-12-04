@@ -7,6 +7,50 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-04
+
+### Changed
+
+- A brace expression without `->` in expression position is a zero-arg lambda: `val thunk = { "hello" }` binds a function and a bare `{ println("x") }` statement no longer runs. `{}` stays an empty record, and `{ name: value }` stays a record. Braces are a block only as the body of a named `fn`, `if`/`else`, `while`, `for`, `handle`, and a `when` or `handle` case that starts with `{`. A block case body ends at its closing brace, so `c -> { 1 } + 2` is a syntax error, and `c -> {}` is `unit` instead of an empty record ([#44]).
+- Calls no longer take explicit type arguments: `x[...](...)` always indexes `x` and calls the element, so `fs[i](10)` calls the `i`-th function and `id[int](5)` is an `UNRECOGNIZED_NAME` error ([#28]).
+- Unary minus applies to the whole postfix expression: `-xs[1]`, `-rec.a` and `-f(3)` negate the element, field or result, and `-3.toString()` means `-(3.toString())` ([#126]).
+- A named function without a return type annotation returns `unit`: its final expression or `return value` is evaluated and its value discarded. `fn one() { 1 }` used to return `1`, so `val x: int = one()` is now a `TYPE_MISMATCH`, and `return value` in such a function no longer fails with `TYPE_MISMATCH` ([#85]).
+- `unit` and sums no longer pass for other types: a `T | unit` or any sum is a `TYPE_MISMATCH` where only one of its alternatives is accepted, a function returning a value cannot be used where a `unit`-returning function is expected (a lambda with an expected `unit` result discards its value), `unit` or another non-function value where a function is expected reports `TYPE_MISMATCH` instead of `NOT_A_FUNCTION`, and assigning to a record field checks the value against the field type (`r.name = 1` is a `TYPE_MISMATCH`) ([#46]).
+- A member read without a call (`r.len`) reads the field; only a called member access (`r.len()`) resolves through UFCS. On an `any` or `var` receiver the read is a dynamic field access, and on a concrete type without that field it is a `MEMBER_NOT_FOUND` error, e.g. `val f = "abc".len` ([#76]).
+- A UFCS call that fits an outer local function shadowed by a non-fitting inner local of the same name is a `SHADOWED_NAME` error instead of calling a package function of that name ([#75]).
+- `data` variants are compared by name: a variant of one `data` type is no longer accepted where a same-shaped variant of another is expected (`f(B(7))` for `fn f(a: A)`) ([#32]).
+
+### Added
+
+- Flow narrowing: inside `if` and `when` branches, an immutable binding tested with `is`, `== unit` or `!= unit` has the narrowed type, and `when` cases accumulate the exclusions of earlier cases ([#22]).
+- Checked type annotation of an expression, `(e: T)`: `e` is checked against `T` like in `val x: T = e`, a lambda inside gets `T` as its expected type, and the expression has type `T`. `e as T` stays an unchecked cast ([#127]).
+- Adjacent named `fn` declarations in one scope can call each other, at package level and inside blocks ([#74]).
+- A `data` type can refer to itself in its constructor fields ([#23]).
+- Generic `data` declarations, `data Box[T](value: T)` and `data List[T] = Cons(head: T, tail: List[T]) | Nil`. Constructors are instantiated at each use, and `Box[int]` in annotations checks its type arguments ([#32]).
+- Parentheses group type expressions, so function and sum types can be nested inside other type expressions ([#15]).
+- An expression can continue on the next line when that line starts with `.` ([#91]).
+- Runtime errors in the compiled file report the Chi source line, when running a file and in standalone builds ([#1]).
+
+### Fixed
+
+- An argument containing a weave (`println(5 ~> inc(_))`) passes its value instead of a function ([#44]).
+- An array literal in an annotated declaration is checked against the declared element type, so `val a: array[X | Y] = [X(1), Y(2)]` compiles ([#32]).
+- A function parameter without a type annotation is reported once, at the parameter, instead of causing a cascade of parse errors ([#17]).
+- An `else`-less `if` in a `when` branch no longer takes the `when`'s `else ->` case as its own `else` ([#70]).
+- A user variable named `args` or starting with `chi_` no longer clashes with names used by the generated Lua ([#69]).
+- A call reads its callee, and `a[i] = v` and `r.x = v` read their target, before the arguments or the value are evaluated ([#71]).
+- Recursive type aliases of different periods unify in linear time instead of exponential ([#72]).
+- A generic named `fn` declared inside a function can call itself at a different type ([#73]).
+- Top-level names that are Lua builtins or keywords (`next`, `until`) are visible to importing packages and to later REPL lines ([#79]).
+- A package-level `val xs = []` used at conflicting types in top-level code and in functions is a `TYPE_MISMATCH` instead of a runtime failure ([#80]).
+- A UFCS call on a receiver of a recursive type finds the functions of the package that defines the type ([#81]).
+- A `pub effect` can be imported from another module ([#82]).
+- `run_chicc.sh` reports a missing or broken `std.chim` in one line instead of a Lua traceback ([#86]).
+- A crash in the code generator is reported as `INTERNAL_ERROR` when running, compiling, in `eval` and in the REPL, and no longer ends the REPL session ([#87]).
+- A lambda argument is typed after the arguments to its left, so its parameters get their concrete type, e.g. in `xs.map { it.toInt() }` ([#92]).
+- User programs no longer see the compiler's entry points (`cliMain`, `compileToLua` and others) as globals ([#114]).
+- A runtime error raised inside an effect handler reports the Chi location without a `chi_runtime.lua` prefix ([#117]).
+
 ## [0.2.0] - 2026-10-11
 
 ### Changed
@@ -74,14 +118,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Initial self-hosted release.
 
+[#1]: https://github.com/chi-lang/chicc/issues/1
+[#15]: https://github.com/chi-lang/chicc/issues/15
+[#17]: https://github.com/chi-lang/chicc/issues/17
 [#20]: https://github.com/chi-lang/chicc/issues/20
+[#22]: https://github.com/chi-lang/chicc/issues/22
+[#23]: https://github.com/chi-lang/chicc/issues/23
 [#24]: https://github.com/chi-lang/chicc/issues/24
 [#25]: https://github.com/chi-lang/chicc/issues/25
 [#26]: https://github.com/chi-lang/chicc/issues/26
 [#27]: https://github.com/chi-lang/chicc/issues/27
+[#28]: https://github.com/chi-lang/chicc/issues/28
 [#29]: https://github.com/chi-lang/chicc/issues/29
 [#30]: https://github.com/chi-lang/chicc/issues/30
 [#31]: https://github.com/chi-lang/chicc/issues/31
+[#32]: https://github.com/chi-lang/chicc/issues/32
 [#33]: https://github.com/chi-lang/chicc/issues/33
 [#34]: https://github.com/chi-lang/chicc/issues/34
 [#35]: https://github.com/chi-lang/chicc/issues/35
@@ -93,7 +144,9 @@ Initial self-hosted release.
 [#41]: https://github.com/chi-lang/chicc/issues/41
 [#42]: https://github.com/chi-lang/chicc/issues/42
 [#43]: https://github.com/chi-lang/chicc/issues/43
+[#44]: https://github.com/chi-lang/chicc/issues/44
 [#45]: https://github.com/chi-lang/chicc/issues/45
+[#46]: https://github.com/chi-lang/chicc/issues/46
 [#47]: https://github.com/chi-lang/chicc/issues/47
 [#48]: https://github.com/chi-lang/chicc/issues/48
 [#49]: https://github.com/chi-lang/chicc/issues/49
@@ -114,3 +167,24 @@ Initial self-hosted release.
 [#66]: https://github.com/chi-lang/chicc/issues/66
 [#67]: https://github.com/chi-lang/chicc/issues/67
 [#68]: https://github.com/chi-lang/chicc/issues/68
+[#69]: https://github.com/chi-lang/chicc/issues/69
+[#70]: https://github.com/chi-lang/chicc/issues/70
+[#71]: https://github.com/chi-lang/chicc/issues/71
+[#72]: https://github.com/chi-lang/chicc/issues/72
+[#73]: https://github.com/chi-lang/chicc/issues/73
+[#74]: https://github.com/chi-lang/chicc/issues/74
+[#75]: https://github.com/chi-lang/chicc/issues/75
+[#76]: https://github.com/chi-lang/chicc/issues/76
+[#79]: https://github.com/chi-lang/chicc/issues/79
+[#80]: https://github.com/chi-lang/chicc/issues/80
+[#81]: https://github.com/chi-lang/chicc/issues/81
+[#82]: https://github.com/chi-lang/chicc/issues/82
+[#85]: https://github.com/chi-lang/chicc/issues/85
+[#86]: https://github.com/chi-lang/chicc/issues/86
+[#87]: https://github.com/chi-lang/chicc/issues/87
+[#91]: https://github.com/chi-lang/chicc/issues/91
+[#92]: https://github.com/chi-lang/chicc/issues/92
+[#114]: https://github.com/chi-lang/chicc/pull/114
+[#117]: https://github.com/chi-lang/chicc/issues/117
+[#126]: https://github.com/chi-lang/chicc/issues/126
+[#127]: https://github.com/chi-lang/chicc/issues/127

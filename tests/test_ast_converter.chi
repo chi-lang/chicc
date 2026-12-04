@@ -3,7 +3,7 @@ import chicc/test_util { test, assertEqual, assertTrue, assertFalse, summary }
 import chicc/source { newSection }
 import chicc/types { tAny, tUnit, tBool, tInt, tFloat, tString, functionType, variableType }
 import chicc/ast { Expr, localTarget, packageTarget }
-import chicc/parse_ast { parseUnitValue, parseLongValue, parseFloatValue, parseBoolValue, parseStringValue, parseStringText, parseInterpolation, parseInterpolatedString, parseLambda, parseFuncWithName, parseFnCall, parseVariableRead, parseAssignment, parseBlock, parseGroup, parseIfElse, parseWhile, parseFor, parseWhen, parseReturn, parseBreak, parseContinue, parseNot, parseBinaryOp, parseCast, parseIs, parseFieldAccess, parseFieldAssignment, parseCreateArray, parseCreateRecord, parseWeave, parseWeavePlaceholder, parseEffectDefinition, parseHandle, parseNameDeclaration, parseIndexOperator, parseIndexedAssignment, newFormalArgument, newParseWhenCase, newParseElseCase, newParseRecordField, newParseHandleCase, typeNameRef }
+import chicc/parse_ast { parseUnitValue, parseLongValue, parseFloatValue, parseBoolValue, parseStringValue, parseStringText, parseInterpolation, parseInterpolatedString, parseLambda, parseFuncWithName, newParseFnCall, parseVariableRead, parseAssignment, parseBlock, parseGroup, parseIfElse, parseWhile, parseFor, parseWhen, parseReturn, parseBreak, parseContinue, parseNot, parseBinaryOp, parseCast, parseIs, parseFieldAccess, parseFieldAssignment, parseCreateArray, parseCreateRecord, parseWeave, parseWeavePlaceholder, parseEffectDefinition, parseHandle, parseNameDeclaration, parseIndexOperator, parseIndexedAssignment, newFormalArgument, newParseWhenCase, newParseElseCase, newParseRecordField, newParseHandleCase, typeNameRef }
 import chicc/symbols { newCompileTables, newSymbol, ctDefineSymbol, ctGetLocalSymbol }
 import chicc/ast_converter { convert, convertProgram, getSymbol, addLocalSymbol, removeLocalSymbol }
 
@@ -325,7 +325,7 @@ test("convert ParseFnCall") {
     ctDefineSymbol(ctx.tables, sym)
     val callee = parseVariableRead("foo", unit)
     val arg = parseLongValue(1, unit)
-    val node = parseFnCall(callee, [], [arg], unit)
+    val node = newParseFnCall(callee, [arg], unit)
     val result: any = convert(node, ctx.pkg, ctx.tables)
     assertEqual((result as Expr).kind, "fn_call")
     val callParams = (result as Expr).callParams

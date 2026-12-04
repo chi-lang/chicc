@@ -1,7 +1,7 @@
 // chicc/chicc/unification.chi
 package chicc/unification
 import std/lang { luaExpr, embedLua }
-import chicc/types { Type, TypeId, RecordField, tAny, tUnit, functionType, recordType, sumCreate, arrayType, recursiveType, polyType, variableType, typeIdEquals, typeToString }
+import chicc/types { Type, TypeId, RecordField, tAny, tUnit, functionType, recordType, rebuildRecord, sumCreate, arrayType, recursiveType, polyType, variableType, typeIdEquals, typeToString }
 import std/lang.map { Map, emptyMap, remove }
 import chicc/messages { Message, typeMismatch, functionArityError, infiniteType }
 import chicc/source { Section, toCodePoint }
@@ -96,7 +96,8 @@ fn throwMessage(msg: Message) {
 
 // Create a new union-find structure (a Lua table keyed by "name:level")
 pub fn ufNew(): any {
-    emptyMap[string, any]()
+    val uf: Map[string, any] = emptyMap()
+    uf
 }
 
 // Variable key for union-find lookup
@@ -206,7 +207,7 @@ fn ufResolveMemo(uf: any, t: Type, memo: Map[any, Type]): Type {
             i = i + 1
         }
         if changed {
-            result = recordType(t.ids, newFields, t.typeParams)
+            result = rebuildRecord(t, newFields)
         }
     } else if tag == "sum" {
         val lhs = luaExpr("t.lhs") as Type
@@ -448,6 +449,10 @@ fn unifyCore(constraints: array[any], uf: any, outerAssumed: Assumed | unit): Me
                 queue.insertAt(pos, nc)
                 fi = fi + 1
             }
+        } else if expected.tag == "record" && actual.tag == "record" && expected.name != "" && actual.name != "" && expected.name != actual.name {
+            // Variants are nominal: no variant stands in for another.
+            val cp = sectionToCodePoint(section)
+            return typeMismatch(expected.name, actual.name, cp)
         } else if expected.tag == "record" && actual.tag == "record" {
             val expFields = expected.fields
             val actFields = actual.fields
