@@ -1,0 +1,45 @@
+import chicc/test_util { test, assertEqual, assertTrue, summary }
+import chicc/compiler { compileToLua, newLuaCompilationEnv }
+import std/lang { loadLuaCode }
+
+// A member access that is not called reads a field; only a called one is
+// resolved as a UFCS call (issue #76).
+
+fn messageCodes(result: any): string {
+    val messages = result.messages as array[any]
+    messages.map { m -> m.code as string }.joinToStringWithSeparator(",")
+}
+
+// Compiles `src`, expecting no messages, runs it and returns its `r`.
+fn runR(src: string): any {
+    val result: any = compileToLua(src, newLuaCompilationEnv())
+    assertEqual(messageCodes(result), "")
+    if result.luaCode == unit { return unit }
+    val run = loadLuaCode(result.luaCode as string) as () -> any
+    val pkg = run()
+    if pkg == unit { unit } else { pkg.r }
+}
+
+test("a field read on an any receiver named like a unique package function reads the field") {
+    assertEqual(runR("package t76/a1\nval rec: any = { len: 5 }\nval r = rec.len\n"), 5)
+}
+
+test("a field read on an any receiver named like functions of several packages reads the field") {
+    assertEqual(runR("package t76/a2\nval rec: any = { size: 5 }\nval r = rec.size\n"), 5)
+}
+
+test("a call on an any receiver still resolves a unique package function") {
+    assertEqual(runR("package t76/a3\nval s: any = \"abcd\"\nval r = s.len()\n"), 4)
+}
+
+test("a call on a concrete receiver still resolves via UFCS") {
+    assertEqual(runR("package t76/a4\nval r = \"abc\".len()\n"), 3)
+}
+
+test("an uncalled member of a concrete receiver that is only a function is reported") {
+    val result: any = compileToLua("package t76/a6\nval f = \"abc\".len\n", newLuaCompilationEnv())
+    assertTrue(result.luaCode == unit)
+    assertEqual(messageCodes(result), "MEMBER_NOT_FOUND")
+}
+
+summary()
