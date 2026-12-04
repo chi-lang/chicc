@@ -160,4 +160,8 @@ test("the spec example session") {
     assertEqual(repl(input), expected)
 }
 
+test("builtin- and keyword-named definitions are available on later lines") {
+    assertEqual(repl("fn next(x: int): int { x + 1 }\nnext(1)\nfn select(x: int): int { x * 2 }\nselect(3)\nval until = 3\nuntil\nfn end(x: int): int { x - 1 }\nend(5)\n"), "2\n6\n3\n4")
+}
+
 summary()

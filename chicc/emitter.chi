@@ -1114,6 +1114,8 @@ pub fn emitHandle(st: EmitterState, expr: Expr): string {
 
 // --- Package Info ---
 
+// Descriptors are keyed by the Chi name, which importers look up; the
+// values themselves live in `__P_` under `luaName`.
 pub fn emitPackageInfo(st: EmitterState): string {
     val descPath = "__S_"
     val progExprs = st.program.expressions
@@ -1123,10 +1125,9 @@ pub fn emitPackageInfo(st: EmitterState): string {
         val e = progExprs[i] as Expr
         val kind = e.kind
         if kind == "name_declaration" {
-            val dName = luaName(e.declName)
             val isPub = e.isPublic
             val isMut = e.isMutable
-            emit(st, "$descPath.$dName={")
+            emit(st, "$descPath${fieldSuffix(e.declName)}={")
             emit(st, "public=$isPub,")
             emit(st, "mutable=$isMut,")
             val eType = e.exprType
@@ -1136,9 +1137,8 @@ pub fn emitPackageInfo(st: EmitterState): string {
             }
             emit(st, "};")
         } else if kind == "effect_definition" {
-            val eName = luaName(e.effectName)
             val isPub = e.isPublic
-            emit(st, "$descPath.$eName={")
+            emit(st, "$descPath${fieldSuffix(e.effectName)}={")
             emit(st, "public=$isPub,")
             emit(st, "mutable=false,")
             val eType = e.exprType
