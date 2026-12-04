@@ -1,8 +1,6 @@
 # Brace expressions are lambdas
 
-Status: accepted
-
-For issue #44, a brace expression without `->` in expression position is a zero-arg lambda: `val thunk = { "hello" }` binds a function, and so do `{ ... }` in a `val` or `var` initializer, after `return`, as an `if` or `when` result, as a call argument or trailing lambda, before `()` and as a bare statement. Braces delimit a block only as the body of a construct: a named fn, `if`/`else`, `while`, `for`, `handle`, and a `when` or `handle` case body that starts with `{`. A thunk in such a slot needs one more pair of braces (`if c { {1} }`, `c -> {{1}}`) or an explicit arrow (`c -> { -> 1 }`). Empty `{}` in expression position stays an empty record, and `{ name: value }` stays a record, also as a case body.
+For issue #44, a brace expression without `->` in expression position is a zero-arg lambda: `val thunk = { "hello" }` binds a function, and so do `{ ... }` in a `val` or `var` initializer, after `return`, as an `if` or `when` result, as a call argument or trailing lambda, before `()` and as a bare statement. Braces delimit a block only as the body of a construct: a named fn, `if`/`else`, `while`, `for`, `handle`, and a `when` or `handle` case body that starts with `{`. A thunk in such a slot needs one more pair of braces (`if c { {1} }`, `c -> {{1}}`) or an explicit arrow (`c -> { -> 1 }`). Empty `{}` in expression position stays an empty record and is an empty block as a case body; `{ name: value }` stays a record, also as a case body.
 
 This is the rule of the bootstrap compiler's grammar and of the language guide ("blocks are lambdas with no arguments"). Before, chicc parsed every brace expression as a block and turned it into a lambda only as a call argument or as the literal last expression of a fn whose declared return type is a function, so `if c { {1} }`, `return {7}` and `val f: () -> int = { 5 }` failed to type-check and `val thunk = { "hello" }` ran immediately.
 

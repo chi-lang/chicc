@@ -1,7 +1,7 @@
 import chicc/test_util { test, assertEqual, summary, withinLimits, runCaptured }
 
 // `{ ... }` without `->` is a zero-arg lambda in expression position and a
-// block only as the body of a construct (issue #44, ADR 0003).
+// block only as the body of a construct (ADR 0003).
 
 fn out(pkgName: string, body: string): string {
     runCaptured("package t44/$pkgName\n$body")
@@ -34,6 +34,20 @@ test("a when case body in braces with fields is a record") {
     withinLimits(30) {
         val src = "fn pick(c: bool): { a: int } { when { c -> { a: 1 } else -> { a: 2 } } }\nprintln(pick(true).a)\n"
         assertEqual(out("e", src), "1\n")
+    }
+}
+
+test("a case body starting with a record or a lambda keeps its operators") {
+    withinLimits(30) {
+        val src = "fn pick(c: bool): int { when { c -> { a: 1 }.a else -> { x: int -> x }(2) } }\nprintln(pick(true))\nprintln(pick(false))\n"
+        assertEqual(out("q", src), "1\n2\n")
+    }
+}
+
+test("a weave in a call argument is evaluated, not wrapped in a lambda") {
+    withinLimits(30) {
+        val src = "fn inc(x: int): int { x + 1 }\nprintln(5 ~> inc(_))\n"
+        assertEqual(out("r", src), "6\n")
     }
 }
 
