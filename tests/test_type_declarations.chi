@@ -104,8 +104,8 @@ test("mutually referencing data types are rejected with one message") {
 // --- No cascades from declarations that already failed ---
 
 test("a rejected data named by another type declaration is not reported again") {
-    assertEqual(compileErrors("data Opt[T] = S(v: T) | N\ntype W = { o: Opt[int] }\ndata D = D1(o: Opt[int])\n"),
-        "[UNSUPPORTED_FEATURE] generic data types are not supported yet (data Opt)")
+    assertEqual(compileErrors("data A = A1(b: B)\ndata B = B1(a: A)\ntype W = { o: A }\ndata D = D1(o: B)\n"),
+        "[UNSUPPORTED_FEATURE] mutually recursive type declarations are not supported yet (A, B) (line 1, col 1)")
 }
 
 test("a type imported from a missing package is not reported again") {

@@ -56,6 +56,10 @@ pub fn mutuallyRecursiveTypes(names: string, cp: { line: int, column: int } | un
     newMessage("UNSUPPORTED_FEATURE", "mutually recursive type declarations are not supported yet ($names)", cp)
 }
 
+pub fn nonUniformDataReference(typeName: string, typeParams: string, cp: { line: int, column: int } | unit): Message {
+    newMessage("UNSUPPORTED_FEATURE", "a generic data type may refer to its own types only with its type parameters [$typeParams] (data $typeName)", cp)
+}
+
 pub fn notAFunction(cp: { line: int, column: int } | unit): Message {
     newMessage("NOT_A_FUNCTION", "This is not a function", cp)
 }

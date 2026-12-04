@@ -3,8 +3,8 @@ import std/lang { luaExpr, embedLua }
 import std/lang.map { Map, emptyMap }
 import std/math { finf }
 import chicc/source { Section, sectionCodePoint }
-import chicc/messages { unboundNameError }
-import chicc/types { Type, TypeId, RecordField, tAny, tUnit, tBool, tInt, tFloat, tString, variableType, functionType, recordType, sumType, arrayType, recursiveType, polyType, occursIn, newTypeId, variantNameOf, sumListTypes }
+import chicc/messages { unboundNameError, nonUniformDataReference }
+import chicc/types { Type, TypeId, RecordField, rebuildRecord, tAny, tUnit, tBool, tInt, tFloat, tString, variableType, functionType, recordType, sumType, arrayType, recursiveType, polyType, occursIn, newTypeId, variantNameOf, sumListTypes }
 import chicc/ast { Expr, Target, FnParam, HandleCase, ExprField, localTarget, localTargetWithMutability, packageTarget, packageTargetWithMutability, setExprType, atomExpr, interpolatedStringExpr, createRecordExpr, createVariantExpr, createArrayExpr, variableAccessExpr, fieldAccessExpr, fieldAssignmentExpr, variableAssignmentExpr, declarationExpr, fnExpr, blockExpr, fnCallExpr, ifElseExpr, infixOpExpr, prefixOpExpr, castExpr_, whileLoopExpr, forLoopExpr, breakExpr, continueExpr, indexOpExpr, indexedAssignmentExpr, isExpr, effectDefinitionExpr, handleExpr, returnExpr, newHandleCase, newExprField, newFnParam }
 import chicc/parse_ast { ParseAst, ParseProgram, ParseTypeAlias, ParseVariantTypeDefinition, VariantConstructor, namedFnRunEnd, paArguments, paArrayValues, paBody, paBoolValue, paCallee, paCondition, paEffectCases, paElseBody, paElseCase, paFloatValue, paForBody, paForInit, paForState, paForVars, paFormalArguments, paFuncBody, paHandleBody, paIndexExpr, paIndexValue, paInterpValue, paIsMutable, paIsPublic, paIterable, paLeft, paLongValue, paLoopBody, paMemberName, paMemberSection, paName, paOp, paOpTemplate, paParts, paReceiver, paReceiverName, paRecordFields, paReturnTypeRef, paReturnValue, paRight, paSection, paStringValue, paSymbolName, paTag, paThenBody, paTypeParameters, paTypeRef, paValue, paVariable, paVariableName, paWhenCases }
 import chicc/symbols { FnSymbolTable, Symbol, newFnSymbolTable, fstAddLocal, fstAddArgument, fstGet, fstRemove, newSymbol, ctGetLocalSymbol, ctDefineSymbol, ctRemoveSymbol, ctGetAliasedPackage, lookupLoadedPublicSymbol, CompileTables, TypeTable, resolveType, arrayContains }
@@ -83,9 +83,7 @@ fn closeVariantType(t: Type, placeholders: array[Type], definitions: array[Type]
             fields.push({ name: field.name, fieldType: fieldType })
             i = i + 1
         }
-        val result = recordType(t.ids, fields as array[RecordField], t.typeParams)
-        result.name = t.name
-        result
+        rebuildRecord(t, fields as array[RecordField])
     } else if t.tag == "sum" {
         sumType(t.ids, closeVariantType(t.lhs as Type, placeholders, definitions, stack), closeVariantType(t.rhs as Type, placeholders, definitions, stack), t.typeParams)
     } else if t.tag == "array" {
@@ -998,13 +996,67 @@ convertHandle = convertHandleImpl
 
 // --- Variant lowering ---
 
+// The level of a generic data type's parameters: a type constructor
+// reference substitutes its arguments for variables of this level, and a
+// declaration's level 0 scheme instantiates them.
+val dataTypeParamLevel = 1
+
+// Within a generic data, its own type and constructor names are resolved to
+// the type being declared with the declared parameters, so any other type
+// arguments there would be silently replaced.
+fn rejectNonUniformSelfReferences(typeName: string, tpNames: array[string], ctors: array[VariantConstructor]) {
+    val ownNames = [typeName]
+    for ctor in ctors { ownNames.push(ctor.name) }
+    for ctor in ctors {
+        for field in ctor.fields {
+            if !refersUniformly(field.typeRef, ownNames, tpNames) {
+                val msg = nonUniformDataReference(typeName, tpNames.joinToStringWithSeparator(", "), sectionCodePoint(field.section as Section | unit))
+                embedLua("error(msg)")
+            }
+        }
+    }
+}
+
+fn refersUniformly(ref: any, ownNames: array[string], tpNames: array[string]): bool {
+    if ref == unit { return true }
+    val tag = ref.tag as string
+    if tag == "TypeNameRef" {
+        return !arrayContains(ownNames, ref.name as string)
+    }
+    if tag == "TypeConstructorRef" && ref.baseType.tag == "TypeNameRef" && arrayContains(ownNames, ref.baseType.name as string) {
+        val args = ref.typeParameters as array[any]
+        if args.size() != tpNames.size() { return false }
+        var i = 1
+        while i <= args.size() {
+            val arg = args[i]
+            if arg.tag != "TypeNameRef" || arg.name != tpNames[i] { return false }
+            i = i + 1
+        }
+        return true
+    }
+    if !refersUniformly(ref.baseType, ownNames, tpNames) { return false }
+    if !refersUniformly(ref.lhs, ownNames, tpNames) { return false }
+    if !refersUniformly(ref.rhs, ownNames, tpNames) { return false }
+    if !refersUniformly(ref.returnType, ownNames, tpNames) { return false }
+    for a in ref.argumentTypeRefs as array[any] {
+        if !refersUniformly(a, ownNames, tpNames) { return false }
+    }
+    for a in ref.typeParameters as array[any] {
+        if !refersUniformly(a, ownNames, tpNames) { return false }
+    }
+    for f in ref.fields as array[any] {
+        if !refersUniformly(f.typeRef, ownNames, tpNames) { return false }
+    }
+    true
+}
+
 // Register a `data` declaration's constructor types and sum type into the
 // type table, and materialise one constructor function declaration per variant
 // (a named fn whose body is a createVariantExpr; a variant without fields is a
 // value declaration of the data type instead). Returns the constructor
 // declarations to prepend to the program.
-// Rejects generic and recursive variants by throwing a structured error
-// (caught in compiler.chi).
+// A generic declaration's constructors are generic over its type parameters.
+// Rejected declarations throw a structured error (caught in compiler.chi).
 //
 // MUST run before checkNames in compile() (compiler.chi) — otherwise the
 // constructor calls in user code (`Circle(2)`) fail name resolution and the
@@ -1022,13 +1074,11 @@ pub fn lowerVariantType(vdef: any, pkg: any, tables: any): array[Expr] {
     val typeParams = luaExpr("vdef.typeParameters") as array[any]
     val ctors = luaExpr("vdef.constructors") as array[any]
 
-    // Generic variants are out of scope (#14): reject cleanly rather than
-    // silently degrade type parameters to `any` and miscompile.
-    if typeParams.size() > 0 {
-        embedLua("error({ code = 'UNSUPPORTED_FEATURE', text = 'generic data types are not supported yet (data ' .. vdef.typeName .. ')' })")
-    }
-
+    val tpNames = typeParams.map { tp -> tp.name as string }
     val ctorCount = ctors.size()
+    if tpNames.size() > 0 {
+        rejectNonUniformSelfReferences(typeName, tpNames, ctors as array[VariantConstructor])
+    }
 
     // Pre-register distinct placeholders so every field can refer to this
     // data type or any constructor, including constructors declared later.
@@ -1070,7 +1120,7 @@ pub fn lowerVariantType(vdef: any, pkg: any, tables: any): array[Expr] {
         while fi <= fieldCount {
             val field = fields[fi]
             val fieldName = luaExpr("field.name") as string
-            val fieldType = resolveType(tt, [] as array[string], luaExpr("field.typeRef"), effectiveTypeLevel())
+            val fieldType = resolveType(tt, tpNames, field.typeRef, dataTypeParamLevel)
             recFields.push({ name: fieldName, fieldType: fieldType })
             paramTypes.push(fieldType)
             fi = fi + 1
@@ -1145,7 +1195,7 @@ pub fn lowerVariantType(vdef: any, pkg: any, tables: any): array[Expr] {
         }
         ctorParamTypes[ci] = closedParamTypes
         val ctorId = newTypeId(modName, pkgName, ctorName)
-        val rec = recordType([ctorId], closedFields as array[RecordField], [] as array[string])
+        val rec = recordType([ctorId], closedFields as array[RecordField], tpNames)
         rec.name = ctorName
         closedCtorRecords.push(rec)
         if ctorName != typeName {
@@ -1156,6 +1206,10 @@ pub fn lowerVariantType(vdef: any, pkg: any, tables: any): array[Expr] {
     }
 
     dataType = closeVariantType(dataPlaceholder, placeholders, definitions, [] as array[int])
+    // `Name[A]` in an annotation substitutes A for the parameters listed on
+    // the data type, which for a recursive one is its body.
+    val dataBody = if dataType.tag == "recursive" { dataType.innerType as Type } else { dataType }
+    dataBody.typeParams = tpNames
     val dataAlias = luaExpr("{ typeId = { moduleName = modName, packageName = pkgName, name = typeName }, aliasType = dataType }") as any
     aliasesMap.put(typeName, dataAlias)
 
@@ -1190,7 +1244,7 @@ pub fn lowerVariantType(vdef: any, pkg: any, tables: any): array[Expr] {
         } else {
             fnTypeArr.push(dataType)
         }
-        val funcType = functionType(fnTypeArr as array[Type], [] as array[string], 0)
+        val funcType = functionType(fnTypeArr as array[Type], tpNames, 0)
         val ctorTarget = addLocalSymbol(ctorName, false, ctorIsPub, funcType, pkg, tables)
 
         // Body: createVariantExpr binding each field to its parameter.

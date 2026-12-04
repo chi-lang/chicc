@@ -1,0 +1,96 @@
+import chicc/test_util { test, assertEqual, assertTrue, summary, compileErrors, runCaptured }
+
+fn startsWithMismatch(errors: string): bool {
+    errors.startsWith("[TYPE_MISMATCH]")
+}
+
+test("short form of a generic data compiles and runs") {
+    assertEqual(runCaptured("data Box[T](value: T)\nval b = Box(5)\nprintln(b.value)\n"), "5\n")
+}
+
+test("long form of a single-constructor generic data compiles and runs") {
+    assertEqual(runCaptured("data Box[T] = Box(value: T)\nval b = Box(5)\nprintln(b.value)\n"), "5\n")
+}
+
+test("a generic constructor is instantiated independently at each use") {
+    assertEqual(runCaptured("data Box[T](value: T)\nprintln(Box(5).value + 1)\nprintln(Box(\"a\").value)\n"), "6\na\n")
+}
+
+test("a type argument in an annotation is checked") {
+    assertTrue(startsWithMismatch(compileErrors("data Box[T](value: T)\nval b: Box[int] = Box(\"x\")\n")))
+}
+
+test("a matching type argument in an annotation compiles") {
+    assertEqual(runCaptured("data Box[T](value: T)\nval b: Box[int] = Box(3)\nprintln(b.value + 1)\n"), "4\n")
+}
+
+test("a field read through an annotated generic data has the argument type") {
+    assertTrue(startsWithMismatch(compileErrors("data Box[T](value: T)\nval b: Box[int] = Box(3)\nval s: string = b.value\n")))
+}
+
+test("is works on a generic multi-constructor data") {
+    assertEqual(runCaptured("data Res[T] = Ok(v: T) | Err(msg: string)\nval r: Res[int] = Ok(1)\nprintln(r is Ok)\nprintln(r is Err)\n"), "true\nfalse\n")
+}
+
+test("a generic data is usable as a fn parameter type") {
+    val src = "data Res[T] = Ok(v: T) | Err(msg: string)\n" +
+        "fn show(r: Res[int]): string { if r is Ok { \"ok \${r.v + 1}\" } else { \"err\" } }\n" +
+        "println(show(Ok(1)))\nprintln(show(Err(\"x\")))\n"
+    assertEqual(runCaptured(src), "ok 2\nerr\n")
+}
+
+val listDecl = "data List[T] = Cons(head: T, tail: List[T]) | Nil\n"
+
+test("a recursive generic data compiles and narrows with is") {
+    assertEqual(runCaptured("${listDecl}val l: List[int] = Cons(1, Cons(2, Nil))\nif l is Cons { println(l.head) }\n"), "1\n")
+}
+
+test("a recursive generic data is usable at two instantiations") {
+    val src = "${listDecl}val l: List[int] = Cons(1, Cons(2, Nil))\nval s: List[string] = Cons(\"a\", Nil)\n" +
+        "if l is Cons { println(l.head) }\nif s is Cons { println(s.head) }\n"
+    assertEqual(runCaptured(src), "1\na\n")
+}
+
+test("a recursive generic data checks its element type") {
+    assertTrue(startsWithMismatch(compileErrors("${listDecl}val bad: List[int] = Cons(\"x\", Nil)\n")))
+}
+
+test("a recursive generic data checks the element type of its tail") {
+    assertTrue(startsWithMismatch(compileErrors("${listDecl}val bad: List[int] = Cons(1, Cons(\"x\", Nil))\n")))
+}
+
+test("a recursive generic data is traversable by a recursive fn") {
+    val src = "${listDecl}fn sum(l: List[int]): int { if l is Cons { l.head + sum(l.tail) } else { 0 } }\n" +
+        "println(sum(Cons(1, Cons(2, Cons(3, Nil)))))\n"
+    assertEqual(runCaptured(src), "6\n")
+}
+
+test("a nullary variant does not stand in for another variant") {
+    assertTrue(startsWithMismatch(compileErrors("data Opt[T] = S(v: T) | N\nval bad: Opt[int] = S(\"x\")\n")))
+}
+
+test("nullary variants of one generic data stay distinct") {
+    assertEqual(runCaptured("data Opt[T] = S(v: T) | N | M\nval o: Opt[int] = M\nprintln(o is M)\nprintln(o is N)\n"), "true\nfalse\n")
+}
+
+test("variants of the same shape stay distinct") {
+    assertEqual(runCaptured("data E[T] = A(x: T) | B(x: T)\nval e: E[int] = B(1)\nprintln(e is B)\nprintln(e is A)\nprintln(e.x)\n"), "true\nfalse\n1\n")
+}
+
+test("a nullary variant of a generic data is usable in a fn body") {
+    val src = "${listDecl}fn single(x: int): List[int] { Cons(x, Nil) }\nval s = single(4)\nif s is Cons { println(s.head) }\n"
+    assertEqual(runCaptured(src), "4\n")
+}
+
+test("a generic data referring to itself with other type arguments is rejected") {
+    assertEqual(compileErrors("data L[T] = C(h: T, t: L[int]) | N\n"),
+        "[UNSUPPORTED_FEATURE] a generic data type may refer to its own types only with its type parameters [T] (data L) (line 1, col 21)")
+}
+
+test("non-generic data behaves as before") {
+    val src = "data Box(value: int)\ndata Opt = S(v: int) | N\ndata IList = Cons(head: int, tail: IList) | Nil\n" +
+        "println(Box(1).value)\nval o: Opt = S(2)\nprintln(o is S)\nval l: IList = Cons(3, Nil)\nif l is Cons { println(l.head) }\n"
+    assertEqual(runCaptured(src), "1\ntrue\n3\n")
+}
+
+summary()
