@@ -25,6 +25,8 @@ Specification is the 'WHAT' and 'WHY'. It also describes how the feature works. 
 After you finish change implementation run `make verify` to verify the self-hosted compiler fixed point before finishing.
 (The .cache folder is automatically cleaned by the build target.)
 
+A change visible to Chi users (language, diagnostics, CLI, runtime) adds one entry to `## [Unreleased]` in `CHANGELOG.md`, under Changed (existing programs or diagnostics behave differently), Added, Fixed or Removed. Write it like the entries of earlier releases: the behaviour, an example where it helps, the issue link `([#N])` with its `[#N]: <url>` definition at the end of the file. The version stays as it is; it is chosen at release.
+
 ## Agent skills
 
 ### Issue tracker
@@ -34,6 +36,10 @@ Issues are tracked in GitHub Issues (`chi-lang/chicc`) via the `gh` CLI. See `do
 ### Triage labels
 
 Default canonical labels: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
+
+### Releases
+
+Cutting a release (choosing the version, the release PR, the tag): see `docs/agents/release.md`.
 
 ### Domain docs
 

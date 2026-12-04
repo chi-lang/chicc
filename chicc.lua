@@ -9916,7 +9916,7 @@ do _chi_tmp124=((0) - extLen) end;local neg=_chi_tmp124;
 do local _chi_tmp126=__std__lang_string.byteSub;local _chi_tmp127=path;local _chi_tmp128=neg;local _chi_tmp129=__std__lang_string.byteLen(path);local _chi_tmp130=_chi_tmp126(_chi_tmp127,_chi_tmp128,_chi_tmp129);_chi_tmp124=_chi_tmp130 end;local suffix=_chi_tmp124;
 return (suffix == ext) end;
  end;
-do local _chi_tmp131 = '0.2.0';__P_.CHI_VERSION=(_chi_tmp131); end;
+do local _chi_tmp131 = '0.3.0';__P_.CHI_VERSION=(_chi_tmp131); end;
 do function __P_.printUsage(out)
 do local _chi_tmp132 = 'Usage: chi <command> [options] [file]';local _chi_tmp133=out((_chi_tmp132)); end;
 do local _chi_tmp134 = '';local _chi_tmp135=out((_chi_tmp134)); end;
