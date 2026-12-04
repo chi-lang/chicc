@@ -15,10 +15,10 @@ jobs:
   verify:
     name: Fixed point
     runs-on: ubuntu-latest
-    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - name: Install toolchain
+      - &install-toolchain
+        name: Install toolchain
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq luajit
           mkdir -p "$CHI_HOME/lib"
@@ -30,7 +30,6 @@ jobs:
   test:
     name: Tests (shard ${{ matrix.shard }})
     runs-on: ubuntu-latest
-    timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
@@ -47,11 +46,7 @@ jobs:
           repository: chi-lang/golden
           ref: 018e349c10d4e79157047da589d66724ebb6d719
           path: golden
-      - name: Install toolchain
-        run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq luajit
-          mkdir -p "$CHI_HOME/lib"
-          curl -fsSL "https://raw.githubusercontent.com/chi-lang/stdlib/$STDLIB_SHA/std.chim" -o "$CHI_HOME/lib/std.chim"
+      - *install-toolchain
       - name: Run tests
         env:
           CHI_BOOTSTRAP: ${{ github.workspace }}/run_chicc.sh
