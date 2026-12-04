@@ -1,0 +1,58 @@
+import chicc/test_util { test, assertEqual, assertTrue, summary }
+import chicc/compiler { compileToLua, newLuaCompilationEnv }
+import std/lang { loadLuaCode }
+
+// User identifiers must not shadow names the generated Lua relies on: the
+// effect handler's argument table and the global `chi_*` runtime helpers.
+
+fn compileMessages(result: any): string {
+    val messages = result.messages as array[any]
+    messages.map { m -> "${m.code}: ${m.text}" }.joinToStringWithSeparator("\n")
+}
+
+// Compiles and runs `src`; returns its package table.
+fn runPackage(src: string): any {
+    val result: any = compileToLua(src, newLuaCompilationEnv())
+    assertEqual(compileMessages(result), "")
+    val code = result.luaCode
+    if code == unit { return unit }
+    val run = loadLuaCode(code as string) as () -> any
+    run()
+}
+
+test("handler body sees a captured user variable named args") {
+    val pkg = runPackage("package t69/a\neffect ask(): int\nfn run(args: array[int]): int {\n    handle {\n        ask()\n    } with {\n        ask() -> resume(args.size())\n    }\n}\nval r = run([1, 2, 3])")
+    assertTrue(pkg != unit)
+    assertEqual(pkg.r, 3)
+}
+
+test("a local named chi_tostring does not break string interpolation") {
+    val pkg = runPackage("package t69/b\nfn f(x: int): string {\n    val chi_tostring = 1\n    \"v=\$x\"\n}\nval r = f(5)")
+    assertTrue(pkg != unit)
+    assertEqual(pkg.r, "v=5")
+}
+
+test("a handler argument named args does not hide the following arguments") {
+    val pkg = runPackage("package t69/c\neffect pair(args: int, b: int): int\nval r = handle {\n    pair(1, 2)\n} with {\n    pair(args, b) -> resume(args + b)\n}")
+    assertTrue(pkg != unit)
+    assertEqual(pkg.r, 3)
+}
+
+test("a pub chi_ symbol is usable from another package") {
+    runPackage("package t69/lib\npub fn chi_tostring(x: int): int { x + 1 }\npub val chi_is_int = 7")
+    val pkg = runPackage("package t69/app\nimport t69/lib { chi_tostring, chi_is_int }\nval a = chi_tostring(1)\nval b = chi_is_int\nval s = \"s=\${a}\"")
+    assertTrue(pkg != unit)
+    assertEqual(pkg.a, 2)
+    assertEqual(pkg.b, 7)
+    assertEqual(pkg.s, "s=2")
+}
+
+test("a pub chi_ symbol is usable through an alias import") {
+    runPackage("package t69/lib2\npub fn chi_tostring(x: int): int { x + 1 }")
+    val pkg = runPackage("package t69/app2\nimport t69/lib2 as l\nval a = l.chi_tostring(1)\nval s = \"s=\$a\"")
+    assertTrue(pkg != unit)
+    assertEqual(pkg.a, 2)
+    assertEqual(pkg.s, "s=2")
+}
+
+summary()
