@@ -94,6 +94,24 @@ test("an annotated lambda gets the annotated type as its expected type") {
     assertEqual(runR("package t/lambda\nval size = ({ x -> x.size() }: (array[int]) -> int)\nval r = size([1, 2, 3])") as int, 3)
 }
 
+// ---- Flow typing ----
+
+test("an annotated type test narrows the tested variable") {
+    assertEqual(runR("package t/narrowis\nfn f(x: int | string): int { if (x is int: bool) { x } else { 0 } }\nval r = f(4)") as int, 4)
+}
+
+test("an annotated unit comparison narrows the compared variable") {
+    assertEqual(runR("package t/narrowunit\nfn f(x: int | unit): int { if (x != unit: bool) { x } else { 0 } }\nval r = f(4)") as int, 4)
+}
+
+test("a test of an annotated variable narrows the variable") {
+    assertEqual(runR("package t/narrowsrc\nfn f(x: int | string): int { if (x: int | string) is int { x } else { 0 } }\nval r = f(4)") as int, 4)
+}
+
+test("an annotated return leaves the branch out of the value type") {
+    assertEqual(runR("package t/ret\nfn f(c: bool): int { val v = if c { (return 0: int) } else { \"ab\" }\n v.len() }\nval r = f(false)") as int, 2)
+}
+
 // ---- Codegen ----
 
 test("an annotation emits the code of the annotated expression") {

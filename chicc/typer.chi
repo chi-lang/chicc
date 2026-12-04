@@ -261,9 +261,10 @@ fn isUnitLiteral(expr: any): bool {
         primitiveRuntimeKind(expr.exprType as Type) == "unit"
 }
 
-fn guardForCondition(condition: any): FlowGuard | unit {
+fn guardForCondition(annotatedCondition: any): FlowGuard | unit {
+    val condition: any = unannotated(annotatedCondition as Expr)
     if condition.kind == "is" {
-        val source = condition.castExpr as any
+        val source: any = unannotated(condition.castExpr as Expr)
         val target = simpleBindingTarget(source)
         if target == unit || source.exprType == unit || condition.checkedType == unit { return unit }
         return {
@@ -276,8 +277,8 @@ fn guardForCondition(condition: any): FlowGuard | unit {
     if condition.kind != "infix_op" { return unit }
     val op = condition.op as string
     if op != "==" && op != "!=" { return unit }
-    val left = condition.left as any
-    val right = condition.right as any
+    val left: any = unannotated(condition.left as Expr)
+    val right: any = unannotated(condition.right as Expr)
     val leftTarget = simpleBindingTarget(left)
     val rightTarget = simpleBindingTarget(right)
     var source: any = unit
@@ -416,8 +417,9 @@ pub fn typerGetUf(): any {
 
 // A branch that always exits contributes no value to its enclosing
 // expression. Keep early returns out of the value's inferred sum type.
-fn branchTerminates(term: any): bool {
-    if term == unit { return false }
+fn branchTerminates(annotatedTerm: any): bool {
+    if annotatedTerm == unit { return false }
+    val term: any = unannotated(annotatedTerm as Expr)
     val kind = term.kind as string
     if kind == "return" || kind == "break" || kind == "continue" {
         true
