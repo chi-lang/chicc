@@ -749,9 +749,16 @@ fn looksLikeLambda(p: Parser): bool {
 pub fn parseExpr(p: Parser, minPrec: int): ParseAst {
     var left = parsePrefixExpr(p)
     while true {
-        val pKind = peek(p)
-        // Stop at newlines, EOF, and non-infix tokens
-        if pKind == TK_NEWLINE || pKind == TK_EOF { return left }
+        var pKind = peek(p)
+        // A line starting with `.` continues the expression
+        if pKind == TK_NEWLINE {
+            var offset = 1
+            while peekAhead(p, offset) == TK_NEWLINE { offset = offset + 1 }
+            if peekAhead(p, offset) != TK_DOT { return left }
+            skipNewlines(p)
+            pKind = TK_DOT
+        }
+        if pKind == TK_EOF { return left }
         val prec = infixPrecedence(pKind)
         if prec < minPrec { return left }
         // In condition contexts (if/while), { starts the then-block/body
