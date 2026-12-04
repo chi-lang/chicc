@@ -3401,7 +3401,7 @@ local _chi_tmp302=__chicc__parse_ast.parseNot(expr,sec);return _chi_tmp302;
 do local _chi_tmp303;if (kind == __chicc__token.TK_MINUS) then
 local _chi_tmp304;do local _chi_tmp305=__P_.advance(p);_chi_tmp304=_chi_tmp305 end;local tok=_chi_tmp304;
 do local _chi_tmp306=__P_.tokenSection(tok);_chi_tmp304=_chi_tmp306 end;local sec=_chi_tmp304;
-do local _chi_tmp307=__P_.parsePrefixExpr(p);_chi_tmp304=_chi_tmp307 end;local expr=_chi_tmp304;
+do local _chi_tmp307=__P_.parseExprFwd(p,(13));_chi_tmp304=_chi_tmp307 end;local expr=_chi_tmp304;
 do local _chi_tmp308=__chicc__parse_ast.parseLongValue((0),sec);_chi_tmp304=_chi_tmp308 end;local zero=_chi_tmp304;
 local _chi_tmp309 = '-';local _chi_tmp310=__chicc__parse_ast.parseBinaryOp((_chi_tmp309),zero,expr,sec);return _chi_tmp310;
  end; end;
