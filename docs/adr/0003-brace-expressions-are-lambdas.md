@@ -11,3 +11,5 @@ This is the rule of the bootstrap compiler's grammar and of the language guide (
 ## Consequences
 
 A bare `{ ... }` statement is a lambda that is never called, so its body does not run; chicc reports no diagnostic for it.
+
+A block case body ends at its closing brace: `c -> { 1 }()` and `c -> { 1 } + 2` are syntax errors, because what follows `}` starts the next case. The value belongs inside the block (`c -> 1 + 2`, or `x * 10 + 2` as its last line); a record or lambda case body (`c -> { a: 1 }.a`, `c -> { x -> x }(2)`) is an ordinary expression and keeps its operators.
