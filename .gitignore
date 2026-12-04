@@ -1,5 +1,10 @@
 # Compiled Lua modules (generated from .chi sources)
 chicc/*.lua
+chicc.lua
+chicc/version.chi
+
+# Seed compiler downloaded by make
+.stage0/
 
 # Incremental compilation cache
 .cache/

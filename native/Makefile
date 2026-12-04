@@ -31,7 +31,6 @@ $(error $(CHI_HOME)/lib/std.chim not found. Build and install the stdlib first.)
 endif
 
 # Source locations
-CHI          ?= chi
 CHICC_LUA    = ../chicc.lua
 RUNTIME_DIR  = ../runtime
 UTF8_LUA     = $(RUNTIME_DIR)/utf8.lua
@@ -79,9 +78,8 @@ luajit: $(LUAJIT_A)
 
 # ---- Bytecode generation ----
 
-# Build chicc.lua from source if it doesn't exist
 $(CHICC_LUA):
-	cd .. && $(CHI) compile.chi
+	$(MAKE) -C .. chicc.lua
 
 $(GEN_DIR):
 	mkdir -p $(GEN_DIR)

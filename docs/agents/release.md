@@ -16,9 +16,7 @@ Before choosing, check every commit since the last tag (`git log --first-parent 
 
 ## 2. Release PR
 
-1. In `CHANGELOG.md`, rename `## [Unreleased]` to `## [X.Y.Z] - YYYY-MM-DD` and add an empty `## [Unreleased]` above it. Every `([#N])` needs a `[#N]: <url>` definition at the end of the file.
-2. Set `val CHI_VERSION = "X.Y.Z"` in `chicc/cli.chi`; the release workflow fails when the tag differs from it.
-3. `make verify`, commit, open the PR.
+In `CHANGELOG.md`, rename `## [Unreleased]` to `## [X.Y.Z] - YYYY-MM-DD` and add an empty `## [Unreleased]` above it. Every `([#N])` needs a `[#N]: <url>` definition at the end of the file. The compiler takes its version from the tag (`git describe`), so the PR changes nothing else.
 
 ## 3. Tag
 
@@ -29,3 +27,7 @@ git fetch origin && git tag vX.Y.Z origin/main && git push origin vX.Y.Z
 ```
 
 Done when the Release workflow is green and https://github.com/chi-lang/chicc/releases/tag/vX.Y.Z lists `chicc.lua`, `std.chim`, `chi-linux-x86_64.tar.gz`, `chi-macos-arm64.tar.gz` and `SHA256SUMS`.
+
+## Seed
+
+`make` builds `chicc.lua` with the seed: the `chicc.lua` and `std.chim` of the release named in `stage0`. The seed runs on `runtime/` and `run_chicc.lua` of the working tree, so the compiler sources and the runtime can use only what the seed works with. When they need something newer, release it first, then set `stage0` to that release in its own PR.

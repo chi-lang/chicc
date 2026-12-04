@@ -15,9 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/toolchain
-      - run: make verify CHI=./run_chicc.sh
-      - name: Committed chicc.lua is the fixed point of the sources
-        run: git diff --exit-code chicc.lua
+      - run: make verify
 
   test:
     name: Tests (shard ${{ matrix.shard }})
@@ -34,8 +32,6 @@ jobs:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/toolchain
       - name: Run tests
-        env:
-          CHI_BOOTSTRAP: ${{ github.workspace }}/run_chicc.sh
         run: |
           mapfile -t files < <(ls tests/test_*.chi | grep -v '/test_util.chi$' | awk -v n="$SHARDS" -v i="${{ matrix.shard }}" 'NR % n == i')
           ./run_tests.sh "${files[@]}"

@@ -3,7 +3,7 @@ Chi compiles to Lua internally and uses the native executable with LuaJIT as hos
 Load chi-language skill.
 
 To compile the compiler:
-- `make` or `make chicc.lua` — builds `chicc.lua` (automatically cleans .cache)
+- `make` or `make chicc.lua` — builds `chicc.lua` with the seed compiler: the release named in `stage0`, downloaded into `.stage0/`. `chicc.lua` is not in git. The compiler sources can use only what the seed compiles; see "Seed" in `docs/agents/release.md`.
 - `make test` — run test suite
 - `make native` — build native chi binary (requires CHI_HOME set)
 - `make verify` — verify fixed-point compilation
@@ -23,7 +23,6 @@ Use `spec` program with markdown backend for specifications. Run `spec prime` in
 Specification is the 'WHAT' and 'WHY'. It also describes how the feature works. It does NOT describe how to build the feature.
 
 After you finish change implementation run `make verify` to verify the self-hosted compiler fixed point before finishing.
-(The .cache folder is automatically cleaned by the build target.)
 
 A change visible to Chi users (language, diagnostics, CLI, runtime) adds one entry to `## [Unreleased]` in `CHANGELOG.md`, under Changed (existing programs or diagnostics behave differently), Added, Fixed or Removed. Write it like the entries of earlier releases: the behaviour, an example where it helps, the issue link `([#N])` with its `[#N]: <url>` definition at the end of the file. The version stays as it is; it is chosen at release.
 
