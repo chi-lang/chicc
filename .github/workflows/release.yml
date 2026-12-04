@@ -52,7 +52,7 @@ jobs:
         include:
           - os: ubuntu-latest
             asset: chi-linux-x86_64
-          - os: macos-14
+          - os: macos-latest
             asset: chi-macos-arm64
     env:
       # Without it the binary requires the runner's macOS version.
