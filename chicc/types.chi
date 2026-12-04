@@ -78,6 +78,13 @@ pub fn recordType(ids: array[TypeId], flds: array[RecordField], tps: array[strin
       name: "", level: 0, variable: unit, innerType: unit, body: unit }
 }
 
+// A record with `t`'s identity (ids, type parameters, variant name) and new fields.
+pub fn rebuildRecord(t: Type, flds: array[RecordField]): Type {
+    val result = recordType(t.ids, flds, t.typeParams)
+    result.name = t.name
+    result
+}
+
 pub fn sumType(ids: array[TypeId], l: Type, r: Type, tps: array[string]): Type {
     { tag: "sum", ids: ids, types: [], typeParams: tps, defaults: 0,
       fields: [], lhs: l, rhs: r, elementType: unit,
@@ -209,6 +216,7 @@ pub fn typeEquals(a: Type, b: Type): bool {
         }
         true
     } else if tagA == "record" {
+        if a.name != b.name { return false }
         val aFields = a.fields
         val bFields = b.fields
         val aLen = aFields.size()
@@ -499,7 +507,7 @@ pub fn replaceVariable(t: Type, toReplace: Type, substitution: Type): Type {
             newFields.push(newField)
             i = i + 1
         }
-        result = recordType(t.ids, newFields as array[RecordField], t.typeParams)
+        result = rebuildRecord(t, newFields as array[RecordField])
     } else if tag == "sum" {
         val lhs = t.lhs as Type
         val rhs = t.rhs as Type
@@ -587,7 +595,7 @@ fn bulkReplace(t: Type, lookup: Map[string, Type], memo: Map[any, Type]): Type {
             fi = fi + 1
         }
         if changed {
-            result = recordType(t.ids, newFields as array[RecordField], t.typeParams)
+            result = rebuildRecord(t, newFields as array[RecordField])
         }
     } else if tag == "sum" {
         val lhs = t.lhs as Type
@@ -755,7 +763,7 @@ fn instantiateInner(t: Type, startingLevel: int, targetLevel: int, freshVar: (in
             newFields.push(newField)
             i = i + 1
         }
-        result = recordType(t.ids, newFields as array[RecordField], t.typeParams)
+        result = rebuildRecord(t, newFields as array[RecordField])
     } else if tag == "sum" {
         val lhs = t.lhs as Type
         val rhs = t.rhs as Type

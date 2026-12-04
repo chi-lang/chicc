@@ -4,20 +4,21 @@ import chicc/test_util { test, assertEqual, summary, compileErrors }
 // its source; later uses of the names it would have introduced add no
 // UNRECOGNIZED_NAME messages, while genuinely unknown names still do (#65).
 
-val genericOpt = "[UNSUPPORTED_FEATURE] generic data types are not supported yet (data Opt)"
+val mutualData = "data A = A1(b: B) | A2\ndata B = B1(a: A)\n"
+val mutualRejected = "[UNSUPPORTED_FEATURE] mutually recursive type declarations are not supported yet (A, B) (line 1, col 1)"
 val missingPkg = "[PACKAGE_NOT_FOUND] Package 'no/such' was not found (line 1, col 1)"
 
-test("constructors of a rejected generic data are not reported again") {
-    assertEqual(compileErrors("data Opt[T] = S(v: T) | N\nS(1)\nN\n"), genericOpt)
+test("constructors of a rejected data are not reported again") {
+    assertEqual(compileErrors("${mutualData}A1(1)\nA2\nB1(1)\n"), mutualRejected)
 }
 
 test("a valid data after a rejected one stays usable") {
-    assertEqual(compileErrors("data Opt[T] = S(v: T) | N\ndata Shape = Circle(radius: float)\nCircle(1.0)\n"), genericOpt)
+    assertEqual(compileErrors("${mutualData}data Shape = Circle(radius: float)\nCircle(1.0)\n"), mutualRejected)
 }
 
 test("an unknown name after a rejected data is still reported") {
-    assertEqual(compileErrors("data Opt[T] = S(v: T) | N\nfoo\n"),
-        "$genericOpt | [UNRECOGNIZED_NAME] Name 'foo' was not recognized (line 2, col 1)")
+    assertEqual(compileErrors("${mutualData}foo\n"),
+        "$mutualRejected | [UNRECOGNIZED_NAME] Name 'foo' was not recognized (line 3, col 1)")
 }
 
 test("recursive data constructors are registered and usable") {

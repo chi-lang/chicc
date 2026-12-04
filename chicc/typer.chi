@@ -485,14 +485,20 @@ fn resolveUfcs(name: string, receiverType: any, skipped: any): any {
 
 // The value restriction: only a binding of one of these is generalized.
 fn isSyntacticValue(value: any): bool {
-    val kind = unannotated(value as Expr).kind
-    kind == "fn" || kind == "variable_access" || kind == "atom"
+    val unwrapped = unannotated(value as Expr)
+    val kind = unwrapped.kind
+    kind == "fn" || kind == "variable_access" || kind == "atom" ||
+        (kind == "create_record" && (unwrapped.recordFields as array[any]).size() == 0)
 }
 
 // Types `value` as the value of `val x: expected = value`. A lambda gets an
-// expected function type before its body is typed.
+// expected function type before its body is typed, and an array literal its
+// expected element type.
 fn typeAgainst(expected: any, value: any, level: int, constraints: any): Type {
     if value.kind == "fn" && expected.tag == "fn" {
+        value.expectedType = expected
+    }
+    if value.kind == "create_array" && expected.tag == "array" {
         value.expectedType = expected
     }
     val valueType = typeTerm(value, level, constraints)
@@ -529,8 +535,11 @@ fn typeTermImpl(term: any, level: int, constraints: any): Type {
         }
         recordType([] as array[TypeId], newFields, [] as array[string])
     } else if kind == "create_array" {
-        // 4. create_array: fresh elementType, constrain all values
-        val elementType = icFreshVariable(level)
+        // 4. create_array: each value must fit the element type. Without a
+        // declared one, the first value fixes it, so the values of a sum
+        // element type must be checked against the declared sum instead.
+        val declaredArray: any = term.expectedType
+        val elementType: any = if declaredArray != unit { declaredArray.elementType } else { icFreshVariable(level) }
         val values = luaExpr("term.arrayValues") as any
         val valueTypes = typeTerms(values, constraints, level)
         val vtCount = valueTypes.size()
