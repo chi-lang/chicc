@@ -687,11 +687,20 @@ fn typeTermImpl(term: any, level: int, constraints: any): Type {
         val expectedParamTypes: array[Type] = if calleeTag == "fn" { calleeType.types } else { [] }
         val expectedParamCount = expectedParamTypes.size() - 1
         val callParamTypes: array[any] = []
+        val termSection = luaExpr("term.section") as any
+        var constrainedCount = 0
         var cpi = 1
         while cpi <= callParamCount {
             val callParam = callParams[cpi]
             if calleeTag == "fn" && cpi <= expectedParamCount && callParam.kind == "fn" {
                 callParam.expectedType = expectedParamTypes[cpi]
+                // The lambda's unannotated parameters share type variables
+                // with the earlier parameters, so the earlier arguments must
+                // bind them before the lambda body resolves methods on them.
+                while constrainedCount < cpi - 1 {
+                    constrainedCount = constrainedCount + 1
+                    addConstraint(constraints, expectedParamTypes[constrainedCount], callParamTypes[constrainedCount], termSection)
+                }
             }
             val callParamType = typeTerm(callParam, level, constraints)
             callParamTypes.push(callParamType)
@@ -700,7 +709,6 @@ fn typeTermImpl(term: any, level: int, constraints: any): Type {
         for t in defaultArgTypes(definedFunctionType, callParamTypes.size()) { callParamTypes.push(t) }
         callParamTypes.push(fnCallResult as Type)
         val callType = functionType(callParamTypes as array[Type], [] as array[string], 0)
-        val termSection = luaExpr("term.section") as any
         // The callee is called with callType's arguments, so it is the actual side.
         addConstraint(constraints, callType, definedFunctionType, termSection)
         fnCallResult
