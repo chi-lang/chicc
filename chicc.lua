@@ -6677,49 +6677,52 @@ do function __P_.isNullaryVariant(name,tables)
 local _chi_tmp643;do local _chi_tmp644=__P_.packageSymbol(name,tables);_chi_tmp643=_chi_tmp644 end;local sym=_chi_tmp643;
 do local _chi_tmp645;if (sym == (nil)) then return (false); end; end;
 do _chi_tmp643=sym.symbolType end;local symType=_chi_tmp643;
-local _chi_tmp653=(symType ~= (nil));if _chi_tmp653 then local _chi_tmp646=__std__lang_array.any;local _chi_tmp647=__chicc__types.sumListTypes(symType);local function _chi_tmp648(t) local _chi_tmp649=__chicc__types.variantNameOf(t);local _chi_tmp651=(_chi_tmp649 == name);if _chi_tmp651 then local _chi_tmp650=__std__lang_array.size(t.fields);_chi_tmp651=(_chi_tmp650 == (0)) end;return _chi_tmp651 end;local _chi_tmp652=_chi_tmp646(_chi_tmp647,_chi_tmp648);_chi_tmp653=_chi_tmp652 end;return _chi_tmp653 end;
+do local _chi_tmp646;if (symType == (nil)) then return (false); end; end;
+do local _chi_tmp647;local _chi_tmp648 = 'poly';if (symType.tag == (_chi_tmp648)) then symType=symType.body;_chi_tmp647=symType end; end;
+do local _chi_tmp649;local _chi_tmp650 = 'recursive';if (symType.tag == (_chi_tmp650)) then symType=symType.innerType;_chi_tmp649=symType end; end;
+local _chi_tmp651=__std__lang_array.any;local _chi_tmp652=__chicc__types.sumListTypes(symType);local function _chi_tmp653(t) local _chi_tmp654=__chicc__types.variantNameOf(t);local _chi_tmp656=(_chi_tmp654 == name);if _chi_tmp656 then local _chi_tmp655=__std__lang_array.size(t.fields);_chi_tmp656=(_chi_tmp655 == (0)) end;return _chi_tmp656 end;local _chi_tmp657=_chi_tmp651(_chi_tmp652,_chi_tmp653);return _chi_tmp657 end;
  end;
 do function __P_.convertFnCallImpl(node,pkg,tables)
-local _chi_tmp654;do local _chi_tmp655=__chicc__parse_ast.paSection(node);_chi_tmp654=_chi_tmp655 end;local sec=_chi_tmp654;
-do local _chi_tmp656=__chicc__parse_ast.paCallee(node);_chi_tmp654=_chi_tmp656 end;local calleeNode=_chi_tmp654;
-do local _chi_tmp657=__chicc__parse_ast.paArguments(node);_chi_tmp654=_chi_tmp657 end;local argNodes=_chi_tmp654;
-do local _chi_tmp658;local _chi_tmp659=__std__lang_array.size(argNodes);local _chi_tmp662=(_chi_tmp659 == (0));if _chi_tmp662 then local _chi_tmp660=__chicc__parse_ast.paTag(calleeNode);local _chi_tmp661 = 'ParseVariableRead';_chi_tmp662=(_chi_tmp660 == (_chi_tmp661)) end;local _chi_tmp666=_chi_tmp662;if _chi_tmp666 then local _chi_tmp663=__P_.isNullaryVariant;local _chi_tmp664=__chicc__parse_ast.paVariableName(calleeNode);local _chi_tmp665=_chi_tmp663(_chi_tmp664,tables);_chi_tmp666=_chi_tmp665 end;if _chi_tmp666 then
-local _chi_tmp667=__P_.convert(calleeNode,pkg,tables);return _chi_tmp667;
+local _chi_tmp658;do local _chi_tmp659=__chicc__parse_ast.paSection(node);_chi_tmp658=_chi_tmp659 end;local sec=_chi_tmp658;
+do local _chi_tmp660=__chicc__parse_ast.paCallee(node);_chi_tmp658=_chi_tmp660 end;local calleeNode=_chi_tmp658;
+do local _chi_tmp661=__chicc__parse_ast.paArguments(node);_chi_tmp658=_chi_tmp661 end;local argNodes=_chi_tmp658;
+do local _chi_tmp662;local _chi_tmp663=__std__lang_array.size(argNodes);local _chi_tmp666=(_chi_tmp663 == (0));if _chi_tmp666 then local _chi_tmp664=__chicc__parse_ast.paTag(calleeNode);local _chi_tmp665 = 'ParseVariableRead';_chi_tmp666=(_chi_tmp664 == (_chi_tmp665)) end;local _chi_tmp670=_chi_tmp666;if _chi_tmp670 then local _chi_tmp667=__P_.isNullaryVariant;local _chi_tmp668=__chicc__parse_ast.paVariableName(calleeNode);local _chi_tmp669=_chi_tmp667(_chi_tmp668,tables);_chi_tmp670=_chi_tmp669 end;if _chi_tmp670 then
+local _chi_tmp671=__P_.convert(calleeNode,pkg,tables);return _chi_tmp671;
  end; end;
-do local _chi_tmp668=__P_.convert(calleeNode,pkg,tables);_chi_tmp654=_chi_tmp668 end;local callee=_chi_tmp654;
-do local _chi_tmp669={};setmetatable(_chi_tmp669, array_meta_table);_chi_tmp654=_chi_tmp669 end;local convertedArgs=_chi_tmp654;
-do _chi_tmp654=(1) end;local i=_chi_tmp654;
-do local _chi_tmp670=__std__lang_array.size(argNodes);_chi_tmp654=_chi_tmp670 end;local argCount=_chi_tmp654;
-do local function _chi_tmp671() return i end;local function _chi_tmp672() return argCount end;while (_chi_tmp671() <= _chi_tmp672()) do do
-local _chi_tmp673;do local _chi_tmp674=argNodes[i];local _chi_tmp675=__P_.convert(_chi_tmp674,pkg,tables);_chi_tmp673=_chi_tmp675 end;local ca=_chi_tmp673;
-do local _chi_tmp676=__std__lang_array.push(convertedArgs,ca); end;
+do local _chi_tmp672=__P_.convert(calleeNode,pkg,tables);_chi_tmp658=_chi_tmp672 end;local callee=_chi_tmp658;
+do local _chi_tmp673={};setmetatable(_chi_tmp673, array_meta_table);_chi_tmp658=_chi_tmp673 end;local convertedArgs=_chi_tmp658;
+do _chi_tmp658=(1) end;local i=_chi_tmp658;
+do local _chi_tmp674=__std__lang_array.size(argNodes);_chi_tmp658=_chi_tmp674 end;local argCount=_chi_tmp658;
+do local function _chi_tmp675() return i end;local function _chi_tmp676() return argCount end;while (_chi_tmp675() <= _chi_tmp676()) do do
+local _chi_tmp677;do local _chi_tmp678=argNodes[i];local _chi_tmp679=__P_.convert(_chi_tmp678,pkg,tables);_chi_tmp677=_chi_tmp679 end;local ca=_chi_tmp677;
+do local _chi_tmp680=__std__lang_array.push(convertedArgs,ca); end;
 i=(i + (1)); end ::__continue_14:: end;
  end;
-local _chi_tmp677=__chicc__ast.fnCallExpr(callee,convertedArgs,sec);return _chi_tmp677 end;
+local _chi_tmp681=__chicc__ast.fnCallExpr(callee,convertedArgs,sec);return _chi_tmp681 end;
  end;
 do __P_.convertFnCall=__P_.convertFnCallImpl; end;
 do function __P_.convertStatementsImpl(nodes,pkg,tables)
-local _chi_tmp678;do local _chi_tmp679={};setmetatable(_chi_tmp679, array_meta_table);_chi_tmp678=_chi_tmp679 end;local converted=_chi_tmp678;
-do _chi_tmp678=(1) end;local i=_chi_tmp678;
-do local function _chi_tmp680() return i end;local function _chi_tmp681() local _chi_tmp682=__std__lang_array.size(nodes);return _chi_tmp682 end;while (_chi_tmp680() <= _chi_tmp681()) do do
-local _chi_tmp683;do local _chi_tmp684=__chicc__parse_ast.namedFnRunEnd(nodes,i);_chi_tmp683=_chi_tmp684 end;local last=_chi_tmp683;
-do local _chi_tmp685;if (last == i) then
-local _chi_tmp686=__std__lang_array.push;local _chi_tmp687=converted;local _chi_tmp688=nodes[i];local _chi_tmp689=__P_.convert(_chi_tmp688,pkg,tables);local _chi_tmp690=_chi_tmp686(_chi_tmp687,_chi_tmp689);_chi_tmp685=_chi_tmp690
+local _chi_tmp682;do local _chi_tmp683={};setmetatable(_chi_tmp683, array_meta_table);_chi_tmp682=_chi_tmp683 end;local converted=_chi_tmp682;
+do _chi_tmp682=(1) end;local i=_chi_tmp682;
+do local function _chi_tmp684() return i end;local function _chi_tmp685() local _chi_tmp686=__std__lang_array.size(nodes);return _chi_tmp686 end;while (_chi_tmp684() <= _chi_tmp685()) do do
+local _chi_tmp687;do local _chi_tmp688=__chicc__parse_ast.namedFnRunEnd(nodes,i);_chi_tmp687=_chi_tmp688 end;local last=_chi_tmp687;
+do local _chi_tmp689;if (last == i) then
+local _chi_tmp690=__std__lang_array.push;local _chi_tmp691=converted;local _chi_tmp692=nodes[i];local _chi_tmp693=__P_.convert(_chi_tmp692,pkg,tables);local _chi_tmp694=_chi_tmp690(_chi_tmp691,_chi_tmp693);_chi_tmp689=_chi_tmp694
  else
-local _chi_tmp691;do local _chi_tmp692={};setmetatable(_chi_tmp692, array_meta_table);_chi_tmp691=_chi_tmp692 end;local sigs=_chi_tmp691;
-do local _chi_tmp693={};setmetatable(_chi_tmp693, array_meta_table);_chi_tmp691=_chi_tmp693 end;local targets=_chi_tmp691;
-do _chi_tmp691=i end;local k=_chi_tmp691;
-do local function _chi_tmp694() return k end;local function _chi_tmp695() return last end;while (_chi_tmp694() <= _chi_tmp695()) do do
-local _chi_tmp696;do local _chi_tmp697=nodes[k];local _chi_tmp698=__P_.fnSignature(_chi_tmp697,tables);_chi_tmp696=_chi_tmp698 end;local sig=_chi_tmp696;
-do local _chi_tmp699=__std__lang_array.push(sigs,sig); end;
-do local _chi_tmp700=__std__lang_array.push;local _chi_tmp701=targets;local _chi_tmp702=__P_.addLocalSymbol;local _chi_tmp703=nodes[k];local _chi_tmp704=__chicc__parse_ast.paName(_chi_tmp703);local _chi_tmp705=nodes[k];local _chi_tmp706=__chicc__parse_ast.paIsPublic(_chi_tmp705);local _chi_tmp707=_chi_tmp702(_chi_tmp704,(false),_chi_tmp706,sig.funcType,pkg,tables);local _chi_tmp708=_chi_tmp700(_chi_tmp701,_chi_tmp707); end;
+local _chi_tmp695;do local _chi_tmp696={};setmetatable(_chi_tmp696, array_meta_table);_chi_tmp695=_chi_tmp696 end;local sigs=_chi_tmp695;
+do local _chi_tmp697={};setmetatable(_chi_tmp697, array_meta_table);_chi_tmp695=_chi_tmp697 end;local targets=_chi_tmp695;
+do _chi_tmp695=i end;local k=_chi_tmp695;
+do local function _chi_tmp698() return k end;local function _chi_tmp699() return last end;while (_chi_tmp698() <= _chi_tmp699()) do do
+local _chi_tmp700;do local _chi_tmp701=nodes[k];local _chi_tmp702=__P_.fnSignature(_chi_tmp701,tables);_chi_tmp700=_chi_tmp702 end;local sig=_chi_tmp700;
+do local _chi_tmp703=__std__lang_array.push(sigs,sig); end;
+do local _chi_tmp704=__std__lang_array.push;local _chi_tmp705=targets;local _chi_tmp706=__P_.addLocalSymbol;local _chi_tmp707=nodes[k];local _chi_tmp708=__chicc__parse_ast.paName(_chi_tmp707);local _chi_tmp709=nodes[k];local _chi_tmp710=__chicc__parse_ast.paIsPublic(_chi_tmp709);local _chi_tmp711=_chi_tmp706(_chi_tmp708,(false),_chi_tmp710,sig.funcType,pkg,tables);local _chi_tmp712=_chi_tmp704(_chi_tmp705,_chi_tmp711); end;
 k=(k + (1)); end ::__continue_16:: end;
  end;
 do k=i; end;
-local function _chi_tmp709() return k end;local function _chi_tmp710() return last end;while (_chi_tmp709() <= _chi_tmp710()) do do
-do local _chi_tmp711=__std__lang_array.push;local _chi_tmp712=converted;local _chi_tmp713=nodes[k];local _chi_tmp714=sigs[((k - i) + (1))];local _chi_tmp715=targets[((k - i) + (1))];local _chi_tmp716=__P_.convertNamedFnBody(_chi_tmp713,_chi_tmp714,_chi_tmp715,pkg,tables);local _chi_tmp717=_chi_tmp711(_chi_tmp712,_chi_tmp716); end;
+local function _chi_tmp713() return k end;local function _chi_tmp714() return last end;while (_chi_tmp713() <= _chi_tmp714()) do do
+do local _chi_tmp715=__std__lang_array.push;local _chi_tmp716=converted;local _chi_tmp717=nodes[k];local _chi_tmp718=sigs[((k - i) + (1))];local _chi_tmp719=targets[((k - i) + (1))];local _chi_tmp720=__P_.convertNamedFnBody(_chi_tmp717,_chi_tmp718,_chi_tmp719,pkg,tables);local _chi_tmp721=_chi_tmp715(_chi_tmp716,_chi_tmp720); end;
 k=(k + (1)); end ::__continue_17:: end;
-_chi_tmp685=nil
+_chi_tmp689=nil
  end; end;
 i=(last + (1)); end ::__continue_15:: end;
  end;
@@ -6727,569 +6730,569 @@ return converted end;
  end;
 do __P_.convertStatements=__P_.convertStatementsImpl; end;
 do function __P_.convertBlockImpl(node,pkg,tables)
-local _chi_tmp718;do local _chi_tmp719=__chicc__parse_ast.paSection(node);_chi_tmp718=_chi_tmp719 end;local sec=_chi_tmp718;
-do local _chi_tmp720=__chicc__parse_ast.paBody(node);_chi_tmp718=_chi_tmp720 end;local bodyNodes=_chi_tmp718;
-do _chi_tmp718=__P_.currentFnSymbolTable end;local prevFst=_chi_tmp718;
-do local _chi_tmp721=__chicc__symbols.newFnSymbolTable(prevFst);__P_.currentFnSymbolTable=_chi_tmp721; end;
+local _chi_tmp722;do local _chi_tmp723=__chicc__parse_ast.paSection(node);_chi_tmp722=_chi_tmp723 end;local sec=_chi_tmp722;
+do local _chi_tmp724=__chicc__parse_ast.paBody(node);_chi_tmp722=_chi_tmp724 end;local bodyNodes=_chi_tmp722;
+do _chi_tmp722=__P_.currentFnSymbolTable end;local prevFst=_chi_tmp722;
+do local _chi_tmp725=__chicc__symbols.newFnSymbolTable(prevFst);__P_.currentFnSymbolTable=_chi_tmp725; end;
 do __P_.currentTypeLevel=(__P_.currentTypeLevel + (1)); end;
-do local _chi_tmp722=__P_.convertStatements(bodyNodes,pkg,tables);_chi_tmp718=_chi_tmp722 end;local bodyExprs=_chi_tmp718;
+do local _chi_tmp726=__P_.convertStatements(bodyNodes,pkg,tables);_chi_tmp722=_chi_tmp726 end;local bodyExprs=_chi_tmp722;
 do __P_.currentTypeLevel=(__P_.currentTypeLevel - (1)); end;
 do __P_.currentFnSymbolTable=prevFst; end;
-local _chi_tmp723=__chicc__ast.blockExpr(bodyExprs,sec);return _chi_tmp723 end;
+local _chi_tmp727=__chicc__ast.blockExpr(bodyExprs,sec);return _chi_tmp727 end;
  end;
 do __P_.convertBlock=__P_.convertBlockImpl; end;
 do function __P_.convertNameDeclarationImpl(node,pkg,tables)
-local _chi_tmp724;do local _chi_tmp725=__chicc__parse_ast.paSection(node);_chi_tmp724=_chi_tmp725 end;local sec=_chi_tmp724;
-do local _chi_tmp726=__chicc__parse_ast.paIsPublic(node);_chi_tmp724=_chi_tmp726 end;local isPub=_chi_tmp724;
-do local _chi_tmp727=__chicc__parse_ast.paSymbolName(node);_chi_tmp724=_chi_tmp727 end;local symName=_chi_tmp724;
-do local _chi_tmp728=__chicc__parse_ast.paIsMutable(node);_chi_tmp724=_chi_tmp728 end;local isMut=_chi_tmp724;
-do local _chi_tmp729=__chicc__parse_ast.paTypeRef(node);_chi_tmp724=_chi_tmp729 end;local typeRef=_chi_tmp724;
-do local _chi_tmp730=__chicc__parse_ast.paValue(node);_chi_tmp724=_chi_tmp730 end;local valNode=_chi_tmp724;
-do local _chi_tmp731=__P_.convert(valNode,pkg,tables);_chi_tmp724=_chi_tmp731 end;local val_=_chi_tmp724;
+local _chi_tmp728;do local _chi_tmp729=__chicc__parse_ast.paSection(node);_chi_tmp728=_chi_tmp729 end;local sec=_chi_tmp728;
+do local _chi_tmp730=__chicc__parse_ast.paIsPublic(node);_chi_tmp728=_chi_tmp730 end;local isPub=_chi_tmp728;
+do local _chi_tmp731=__chicc__parse_ast.paSymbolName(node);_chi_tmp728=_chi_tmp731 end;local symName=_chi_tmp728;
+do local _chi_tmp732=__chicc__parse_ast.paIsMutable(node);_chi_tmp728=_chi_tmp732 end;local isMut=_chi_tmp728;
+do local _chi_tmp733=__chicc__parse_ast.paTypeRef(node);_chi_tmp728=_chi_tmp733 end;local typeRef=_chi_tmp728;
+do local _chi_tmp734=__chicc__parse_ast.paValue(node);_chi_tmp728=_chi_tmp734 end;local valNode=_chi_tmp728;
+do local _chi_tmp735=__P_.convert(valNode,pkg,tables);_chi_tmp728=_chi_tmp735 end;local val_=_chi_tmp728;
 do __P_.currentTypeLevel=(__P_.currentTypeLevel + (1)); end;
-do _chi_tmp724=(nil) end;local expType=_chi_tmp724;
-do local _chi_tmp732;if (typeRef ~= (nil)) then
-local _chi_tmp733;do local _chi_tmp734=__P_.getTypeTable(tables);_chi_tmp733=_chi_tmp734 end;local tt=_chi_tmp733;
-local _chi_tmp735=__chicc__symbols.resolveType;local _chi_tmp736=tt;local _chi_tmp737=__P_.currentTypeSchemeVars;local _chi_tmp738=typeRef;local _chi_tmp739=__P_.effectiveTypeLevel();local _chi_tmp740=_chi_tmp735(_chi_tmp736,_chi_tmp737,_chi_tmp738,_chi_tmp739);expType=_chi_tmp740;_chi_tmp732=expType
+do _chi_tmp728=(nil) end;local expType=_chi_tmp728;
+do local _chi_tmp736;if (typeRef ~= (nil)) then
+local _chi_tmp737;do local _chi_tmp738=__P_.getTypeTable(tables);_chi_tmp737=_chi_tmp738 end;local tt=_chi_tmp737;
+local _chi_tmp739=__chicc__symbols.resolveType;local _chi_tmp740=tt;local _chi_tmp741=__P_.currentTypeSchemeVars;local _chi_tmp742=typeRef;local _chi_tmp743=__P_.effectiveTypeLevel();local _chi_tmp744=_chi_tmp739(_chi_tmp740,_chi_tmp741,_chi_tmp742,_chi_tmp743);expType=_chi_tmp744;_chi_tmp736=expType
  end; end;
-do _chi_tmp724=(nil) end;local symType=_chi_tmp724;
-do local _chi_tmp741=val_.kind;_chi_tmp724=_chi_tmp741 end;local valKind=_chi_tmp724;
-do local _chi_tmp742;local _chi_tmp743 = 'fn';if (valKind == (_chi_tmp743)) then
-local _chi_tmp744=val_.exprType;symType=_chi_tmp744;_chi_tmp742=symType
+do _chi_tmp728=(nil) end;local symType=_chi_tmp728;
+do local _chi_tmp745=val_.kind;_chi_tmp728=_chi_tmp745 end;local valKind=_chi_tmp728;
+do local _chi_tmp746;local _chi_tmp747 = 'fn';if (valKind == (_chi_tmp747)) then
+local _chi_tmp748=val_.exprType;symType=_chi_tmp748;_chi_tmp746=symType
  end; end;
-do local _chi_tmp745=__P_.addLocalSymbol(symName,isMut,isPub,symType,pkg,tables);_chi_tmp724=_chi_tmp745 end;local symTarget=_chi_tmp724;
+do local _chi_tmp749=__P_.addLocalSymbol(symName,isMut,isPub,symType,pkg,tables);_chi_tmp728=_chi_tmp749 end;local symTarget=_chi_tmp728;
 do __P_.currentTypeLevel=(__P_.currentTypeLevel - (1)); end;
-local _chi_tmp746=__chicc__ast.declarationExpr(isPub,symTarget,isMut,expType,val_,sec);return _chi_tmp746 end;
+local _chi_tmp750=__chicc__ast.declarationExpr(isPub,symTarget,isMut,expType,val_,sec);return _chi_tmp750 end;
  end;
 do __P_.convertNameDeclaration=__P_.convertNameDeclarationImpl; end;
 do function __P_.convertCaseBody(node,pkg,tables)
-local _chi_tmp747;do _chi_tmp747=__P_.currentFnSymbolTable end;local prevFst=_chi_tmp747;
-do local _chi_tmp748=__chicc__symbols.newFnSymbolTable(prevFst);__P_.currentFnSymbolTable=_chi_tmp748; end;
-do local _chi_tmp749=__P_.convert(node,pkg,tables);_chi_tmp747=_chi_tmp749 end;local body=_chi_tmp747;
+local _chi_tmp751;do _chi_tmp751=__P_.currentFnSymbolTable end;local prevFst=_chi_tmp751;
+do local _chi_tmp752=__chicc__symbols.newFnSymbolTable(prevFst);__P_.currentFnSymbolTable=_chi_tmp752; end;
+do local _chi_tmp753=__P_.convert(node,pkg,tables);_chi_tmp751=_chi_tmp753 end;local body=_chi_tmp751;
 do __P_.currentFnSymbolTable=prevFst; end;
 return body end;
  end;
 do function __P_.convertWhenImpl(node,pkg,tables)
-local _chi_tmp750;do local _chi_tmp751=__chicc__parse_ast.paSection(node);_chi_tmp750=_chi_tmp751 end;local sec=_chi_tmp750;
-do local _chi_tmp752=__chicc__parse_ast.paWhenCases(node);_chi_tmp750=_chi_tmp752 end;local cases=_chi_tmp750;
-do local _chi_tmp753=__chicc__parse_ast.paElseCase(node);_chi_tmp750=_chi_tmp753 end;local elseCase=_chi_tmp750;
-do local _chi_tmp754=__std__lang_array.size(cases);_chi_tmp750=_chi_tmp754 end;local caseCount=_chi_tmp750;
-do local _chi_tmp755;if ((caseCount == (0)) and (elseCase == (nil))) then
-local _chi_tmp756 = 'unit';local _chi_tmp757=__chicc__ast.atomExpr((_chi_tmp756),__chicc__types.tUnit,sec);return _chi_tmp757;
+local _chi_tmp754;do local _chi_tmp755=__chicc__parse_ast.paSection(node);_chi_tmp754=_chi_tmp755 end;local sec=_chi_tmp754;
+do local _chi_tmp756=__chicc__parse_ast.paWhenCases(node);_chi_tmp754=_chi_tmp756 end;local cases=_chi_tmp754;
+do local _chi_tmp757=__chicc__parse_ast.paElseCase(node);_chi_tmp754=_chi_tmp757 end;local elseCase=_chi_tmp754;
+do local _chi_tmp758=__std__lang_array.size(cases);_chi_tmp754=_chi_tmp758 end;local caseCount=_chi_tmp754;
+do local _chi_tmp759;if ((caseCount == (0)) and (elseCase == (nil))) then
+local _chi_tmp760 = 'unit';local _chi_tmp761=__chicc__ast.atomExpr((_chi_tmp760),__chicc__types.tUnit,sec);return _chi_tmp761;
  end; end;
-do local _chi_tmp758;if ((caseCount == (0)) and (elseCase ~= (nil))) then
-local _chi_tmp759;do local _chi_tmp760=elseCase.body;_chi_tmp759=_chi_tmp760 end;local ecBody=_chi_tmp759;
-local _chi_tmp761=__P_.convertCaseBody(ecBody,pkg,tables);return _chi_tmp761;
+do local _chi_tmp762;if ((caseCount == (0)) and (elseCase ~= (nil))) then
+local _chi_tmp763;do local _chi_tmp764=elseCase.body;_chi_tmp763=_chi_tmp764 end;local ecBody=_chi_tmp763;
+local _chi_tmp765=__P_.convertCaseBody(ecBody,pkg,tables);return _chi_tmp765;
  end; end;
-do local _chi_tmp762=cases[caseCount];_chi_tmp750=_chi_tmp762 end;local lastCase=_chi_tmp750;
-do local _chi_tmp763=lastCase.condition;_chi_tmp750=_chi_tmp763 end;local lastCond=_chi_tmp750;
-do local _chi_tmp764=lastCase.body;_chi_tmp750=_chi_tmp764 end;local lastBody=_chi_tmp750;
-do local _chi_tmp765=lastCase.section;_chi_tmp750=_chi_tmp765 end;local lastSec=_chi_tmp750;
-do local _chi_tmp766=__P_.convert(lastCond,pkg,tables);_chi_tmp750=_chi_tmp766 end;local lastCondExpr=_chi_tmp750;
-do local _chi_tmp767=__P_.convertCaseBody(lastBody,pkg,tables);_chi_tmp750=_chi_tmp767 end;local lastBodyExpr=_chi_tmp750;
-do _chi_tmp750=(nil) end;local result=_chi_tmp750;
-do local _chi_tmp768;if (elseCase ~= (nil)) then
-local _chi_tmp769;do local _chi_tmp770=elseCase.body;_chi_tmp769=_chi_tmp770 end;local ecBody=_chi_tmp769;
-do local _chi_tmp771=__P_.convertCaseBody(ecBody,pkg,tables);_chi_tmp769=_chi_tmp771 end;local elseExpr=_chi_tmp769;
-local _chi_tmp772=__chicc__ast.ifElseExpr(lastCondExpr,lastBodyExpr,elseExpr,lastSec);result=_chi_tmp772;_chi_tmp768=result
+do local _chi_tmp766=cases[caseCount];_chi_tmp754=_chi_tmp766 end;local lastCase=_chi_tmp754;
+do local _chi_tmp767=lastCase.condition;_chi_tmp754=_chi_tmp767 end;local lastCond=_chi_tmp754;
+do local _chi_tmp768=lastCase.body;_chi_tmp754=_chi_tmp768 end;local lastBody=_chi_tmp754;
+do local _chi_tmp769=lastCase.section;_chi_tmp754=_chi_tmp769 end;local lastSec=_chi_tmp754;
+do local _chi_tmp770=__P_.convert(lastCond,pkg,tables);_chi_tmp754=_chi_tmp770 end;local lastCondExpr=_chi_tmp754;
+do local _chi_tmp771=__P_.convertCaseBody(lastBody,pkg,tables);_chi_tmp754=_chi_tmp771 end;local lastBodyExpr=_chi_tmp754;
+do _chi_tmp754=(nil) end;local result=_chi_tmp754;
+do local _chi_tmp772;if (elseCase ~= (nil)) then
+local _chi_tmp773;do local _chi_tmp774=elseCase.body;_chi_tmp773=_chi_tmp774 end;local ecBody=_chi_tmp773;
+do local _chi_tmp775=__P_.convertCaseBody(ecBody,pkg,tables);_chi_tmp773=_chi_tmp775 end;local elseExpr=_chi_tmp773;
+local _chi_tmp776=__chicc__ast.ifElseExpr(lastCondExpr,lastBodyExpr,elseExpr,lastSec);result=_chi_tmp776;_chi_tmp772=result
  else
-local _chi_tmp773=__chicc__ast.ifElseExpr(lastCondExpr,lastBodyExpr,(nil),lastSec);result=_chi_tmp773;_chi_tmp768=result
+local _chi_tmp777=__chicc__ast.ifElseExpr(lastCondExpr,lastBodyExpr,(nil),lastSec);result=_chi_tmp777;_chi_tmp772=result
  end; end;
-do _chi_tmp750=(caseCount - (1)) end;local idx=_chi_tmp750;
-do local function _chi_tmp774() return idx end;local function _chi_tmp775() return (1) end;while (_chi_tmp774() >= _chi_tmp775()) do do
-local _chi_tmp776;do local _chi_tmp777=cases[idx];_chi_tmp776=_chi_tmp777 end;local wc=_chi_tmp776;
-do local _chi_tmp778=wc.condition;_chi_tmp776=_chi_tmp778 end;local wcCond=_chi_tmp776;
-do local _chi_tmp779=wc.body;_chi_tmp776=_chi_tmp779 end;local wcBody=_chi_tmp776;
-do local _chi_tmp780=wc.section;_chi_tmp776=_chi_tmp780 end;local wcSec=_chi_tmp776;
-do local _chi_tmp781=__P_.convert(wcCond,pkg,tables);_chi_tmp776=_chi_tmp781 end;local condExpr=_chi_tmp776;
-do local _chi_tmp782=__P_.convertCaseBody(wcBody,pkg,tables);_chi_tmp776=_chi_tmp782 end;local bodyExpr=_chi_tmp776;
-do local _chi_tmp783=__chicc__ast.ifElseExpr(condExpr,bodyExpr,result,wcSec);result=_chi_tmp783; end;
+do _chi_tmp754=(caseCount - (1)) end;local idx=_chi_tmp754;
+do local function _chi_tmp778() return idx end;local function _chi_tmp779() return (1) end;while (_chi_tmp778() >= _chi_tmp779()) do do
+local _chi_tmp780;do local _chi_tmp781=cases[idx];_chi_tmp780=_chi_tmp781 end;local wc=_chi_tmp780;
+do local _chi_tmp782=wc.condition;_chi_tmp780=_chi_tmp782 end;local wcCond=_chi_tmp780;
+do local _chi_tmp783=wc.body;_chi_tmp780=_chi_tmp783 end;local wcBody=_chi_tmp780;
+do local _chi_tmp784=wc.section;_chi_tmp780=_chi_tmp784 end;local wcSec=_chi_tmp780;
+do local _chi_tmp785=__P_.convert(wcCond,pkg,tables);_chi_tmp780=_chi_tmp785 end;local condExpr=_chi_tmp780;
+do local _chi_tmp786=__P_.convertCaseBody(wcBody,pkg,tables);_chi_tmp780=_chi_tmp786 end;local bodyExpr=_chi_tmp780;
+do local _chi_tmp787=__chicc__ast.ifElseExpr(condExpr,bodyExpr,result,wcSec);result=_chi_tmp787; end;
 idx=(idx - (1)); end ::__continue_18:: end;
  end;
 return result end;
  end;
 do __P_.convertWhen=__P_.convertWhenImpl; end;
 do function __P_.convertForImpl(node,pkg,tables)
-local _chi_tmp784;do local _chi_tmp785=__chicc__parse_ast.paSection(node);_chi_tmp784=_chi_tmp785 end;local sec=_chi_tmp784;
-do local _chi_tmp786=__chicc__parse_ast.paForVars(node);_chi_tmp784=_chi_tmp786 end;local vars=_chi_tmp784;
-do local _chi_tmp787=__chicc__parse_ast.paIterable(node);_chi_tmp784=_chi_tmp787 end;local iterNode=_chi_tmp784;
-do local _chi_tmp788=__chicc__parse_ast.paForState(node);_chi_tmp784=_chi_tmp788 end;local stateNode=_chi_tmp784;
-do local _chi_tmp789=__chicc__parse_ast.paForInit(node);_chi_tmp784=_chi_tmp789 end;local initNode=_chi_tmp784;
-do local _chi_tmp790=__chicc__parse_ast.paForBody(node);_chi_tmp784=_chi_tmp790 end;local bodyNode=_chi_tmp784;
-do _chi_tmp784=__P_.currentFnSymbolTable end;local parentFst=_chi_tmp784;
-do local _chi_tmp791=__chicc__symbols.newFnSymbolTable(parentFst);_chi_tmp784=_chi_tmp791 end;local fst=_chi_tmp784;
-do _chi_tmp784=(1) end;local vi=_chi_tmp784;
-do local _chi_tmp792=__std__lang_array.size(vars);_chi_tmp784=_chi_tmp792 end;local varCount=_chi_tmp784;
-do local function _chi_tmp793() return vi end;local function _chi_tmp794() return varCount end;while (_chi_tmp793() <= _chi_tmp794()) do do
-do local _chi_tmp795=vars[vi];local _chi_tmp796=__chicc__symbols.fstAddLocal(fst,_chi_tmp795,(nil),(false)); end;
+local _chi_tmp788;do local _chi_tmp789=__chicc__parse_ast.paSection(node);_chi_tmp788=_chi_tmp789 end;local sec=_chi_tmp788;
+do local _chi_tmp790=__chicc__parse_ast.paForVars(node);_chi_tmp788=_chi_tmp790 end;local vars=_chi_tmp788;
+do local _chi_tmp791=__chicc__parse_ast.paIterable(node);_chi_tmp788=_chi_tmp791 end;local iterNode=_chi_tmp788;
+do local _chi_tmp792=__chicc__parse_ast.paForState(node);_chi_tmp788=_chi_tmp792 end;local stateNode=_chi_tmp788;
+do local _chi_tmp793=__chicc__parse_ast.paForInit(node);_chi_tmp788=_chi_tmp793 end;local initNode=_chi_tmp788;
+do local _chi_tmp794=__chicc__parse_ast.paForBody(node);_chi_tmp788=_chi_tmp794 end;local bodyNode=_chi_tmp788;
+do _chi_tmp788=__P_.currentFnSymbolTable end;local parentFst=_chi_tmp788;
+do local _chi_tmp795=__chicc__symbols.newFnSymbolTable(parentFst);_chi_tmp788=_chi_tmp795 end;local fst=_chi_tmp788;
+do _chi_tmp788=(1) end;local vi=_chi_tmp788;
+do local _chi_tmp796=__std__lang_array.size(vars);_chi_tmp788=_chi_tmp796 end;local varCount=_chi_tmp788;
+do local function _chi_tmp797() return vi end;local function _chi_tmp798() return varCount end;while (_chi_tmp797() <= _chi_tmp798()) do do
+do local _chi_tmp799=vars[vi];local _chi_tmp800=__chicc__symbols.fstAddLocal(fst,_chi_tmp799,(nil),(false)); end;
 vi=(vi + (1)); end ::__continue_19:: end;
  end;
-do local _chi_tmp797=__P_.convert(iterNode,pkg,tables);_chi_tmp784=_chi_tmp797 end;local iter=_chi_tmp784;
-do local _chi_tmp798;if (stateNode ~= (nil)) then local _chi_tmp799=__P_.convert(stateNode,pkg,tables);_chi_tmp798=_chi_tmp799 else _chi_tmp798=(nil) end;_chi_tmp784=_chi_tmp798 end;local state=_chi_tmp784;
-do local _chi_tmp800;if (initNode ~= (nil)) then local _chi_tmp801=__P_.convert(initNode,pkg,tables);_chi_tmp800=_chi_tmp801 else _chi_tmp800=(nil) end;_chi_tmp784=_chi_tmp800 end;local init=_chi_tmp784;
-do _chi_tmp784=__P_.currentFnSymbolTable end;local prevFst=_chi_tmp784;
+do local _chi_tmp801=__P_.convert(iterNode,pkg,tables);_chi_tmp788=_chi_tmp801 end;local iter=_chi_tmp788;
+do local _chi_tmp802;if (stateNode ~= (nil)) then local _chi_tmp803=__P_.convert(stateNode,pkg,tables);_chi_tmp802=_chi_tmp803 else _chi_tmp802=(nil) end;_chi_tmp788=_chi_tmp802 end;local state=_chi_tmp788;
+do local _chi_tmp804;if (initNode ~= (nil)) then local _chi_tmp805=__P_.convert(initNode,pkg,tables);_chi_tmp804=_chi_tmp805 else _chi_tmp804=(nil) end;_chi_tmp788=_chi_tmp804 end;local init=_chi_tmp788;
+do _chi_tmp788=__P_.currentFnSymbolTable end;local prevFst=_chi_tmp788;
 do __P_.currentFnSymbolTable=fst; end;
-do local _chi_tmp802=__P_.convert(bodyNode,pkg,tables);_chi_tmp784=_chi_tmp802 end;local body=_chi_tmp784;
+do local _chi_tmp806=__P_.convert(bodyNode,pkg,tables);_chi_tmp788=_chi_tmp806 end;local body=_chi_tmp788;
 do __P_.currentFnSymbolTable=prevFst; end;
-local _chi_tmp803=__chicc__ast.forLoopExpr(vars,iter,state,init,body,sec);return _chi_tmp803 end;
+local _chi_tmp807=__chicc__ast.forLoopExpr(vars,iter,state,init,body,sec);return _chi_tmp807 end;
  end;
 do __P_.convertFor=__P_.convertForImpl; end;
 do function __P_.convertFieldAccessImpl(node,pkg,tables)
-local _chi_tmp804;do local _chi_tmp805=__chicc__parse_ast.paSection(node);_chi_tmp804=_chi_tmp805 end;local sec=_chi_tmp804;
-do local _chi_tmp806=__chicc__parse_ast.paReceiverName(node);_chi_tmp804=_chi_tmp806 end;local receiverName=_chi_tmp804;
-do local _chi_tmp807=__chicc__parse_ast.paMemberName(node);_chi_tmp804=_chi_tmp807 end;local memberName=_chi_tmp804;
-do local _chi_tmp808=__chicc__parse_ast.paMemberSection(node);_chi_tmp804=_chi_tmp808 end;local memberSec=_chi_tmp804;
-do local _chi_tmp809;local _chi_tmp810=__P_.isFnLocal(receiverName);if _chi_tmp810 then _chi_tmp809=(nil) else local _chi_tmp811=__chicc__symbols.ctGetAliasedPackage(tables,receiverName);_chi_tmp809=_chi_tmp811 end;_chi_tmp804=_chi_tmp809 end;local aliasedPkg=_chi_tmp804;
-do local _chi_tmp812;if (aliasedPkg ~= (nil)) then
-local _chi_tmp813;do local _chi_tmp814=aliasedPkg.moduleName;_chi_tmp813=_chi_tmp814 end;local aliasMod=_chi_tmp813;
-do local _chi_tmp815=aliasedPkg.packageName;_chi_tmp813=_chi_tmp815 end;local aliasPkg=_chi_tmp813;
-do local _chi_tmp816=tables.ns;_chi_tmp813=_chi_tmp816 end;local ns=_chi_tmp813;
-do local _chi_tmp817;if (ns ~= (nil)) then
-local _chi_tmp818;do local _chi_tmp819=ns.getSymbol and ns.getSymbol(aliasMod, aliasPkg, memberName) or nil;_chi_tmp818=_chi_tmp819 end;local pkgSym=_chi_tmp818;
-local _chi_tmp820;if (pkgSym ~= (nil)) then
-local _chi_tmp821;do local _chi_tmp822=pkgSym.moduleName;_chi_tmp821=_chi_tmp822 end;local sMod=_chi_tmp821;
-do local _chi_tmp823=pkgSym.packageName;_chi_tmp821=_chi_tmp823 end;local sPkg=_chi_tmp821;
-do local _chi_tmp824=node.receiver and node.receiver.section or nil;_chi_tmp821=_chi_tmp824 end;local recvSection=_chi_tmp821;
-local _chi_tmp825=__chicc__ast.variableAccessExpr;local _chi_tmp826=__chicc__ast.packageTarget(sMod,sPkg,memberName);local _chi_tmp827=_chi_tmp825(_chi_tmp826,recvSection);return _chi_tmp827;
- end;_chi_tmp817=_chi_tmp820
+local _chi_tmp808;do local _chi_tmp809=__chicc__parse_ast.paSection(node);_chi_tmp808=_chi_tmp809 end;local sec=_chi_tmp808;
+do local _chi_tmp810=__chicc__parse_ast.paReceiverName(node);_chi_tmp808=_chi_tmp810 end;local receiverName=_chi_tmp808;
+do local _chi_tmp811=__chicc__parse_ast.paMemberName(node);_chi_tmp808=_chi_tmp811 end;local memberName=_chi_tmp808;
+do local _chi_tmp812=__chicc__parse_ast.paMemberSection(node);_chi_tmp808=_chi_tmp812 end;local memberSec=_chi_tmp808;
+do local _chi_tmp813;local _chi_tmp814=__P_.isFnLocal(receiverName);if _chi_tmp814 then _chi_tmp813=(nil) else local _chi_tmp815=__chicc__symbols.ctGetAliasedPackage(tables,receiverName);_chi_tmp813=_chi_tmp815 end;_chi_tmp808=_chi_tmp813 end;local aliasedPkg=_chi_tmp808;
+do local _chi_tmp816;if (aliasedPkg ~= (nil)) then
+local _chi_tmp817;do local _chi_tmp818=aliasedPkg.moduleName;_chi_tmp817=_chi_tmp818 end;local aliasMod=_chi_tmp817;
+do local _chi_tmp819=aliasedPkg.packageName;_chi_tmp817=_chi_tmp819 end;local aliasPkg=_chi_tmp817;
+do local _chi_tmp820=tables.ns;_chi_tmp817=_chi_tmp820 end;local ns=_chi_tmp817;
+do local _chi_tmp821;if (ns ~= (nil)) then
+local _chi_tmp822;do local _chi_tmp823=ns.getSymbol and ns.getSymbol(aliasMod, aliasPkg, memberName) or nil;_chi_tmp822=_chi_tmp823 end;local pkgSym=_chi_tmp822;
+local _chi_tmp824;if (pkgSym ~= (nil)) then
+local _chi_tmp825;do local _chi_tmp826=pkgSym.moduleName;_chi_tmp825=_chi_tmp826 end;local sMod=_chi_tmp825;
+do local _chi_tmp827=pkgSym.packageName;_chi_tmp825=_chi_tmp827 end;local sPkg=_chi_tmp825;
+do local _chi_tmp828=node.receiver and node.receiver.section or nil;_chi_tmp825=_chi_tmp828 end;local recvSection=_chi_tmp825;
+local _chi_tmp829=__chicc__ast.variableAccessExpr;local _chi_tmp830=__chicc__ast.packageTarget(sMod,sPkg,memberName);local _chi_tmp831=_chi_tmp829(_chi_tmp830,recvSection);return _chi_tmp831;
+ end;_chi_tmp821=_chi_tmp824
  end; end;
-do local _chi_tmp828=node.receiver and node.receiver.section or nil;_chi_tmp813=_chi_tmp828 end;local recvSection=_chi_tmp813;
-local _chi_tmp829=__chicc__ast.variableAccessExpr;local _chi_tmp830=__chicc__ast.packageTarget(aliasMod,aliasPkg,memberName);local _chi_tmp831=_chi_tmp829(_chi_tmp830,recvSection);return _chi_tmp831;
+do local _chi_tmp832=node.receiver and node.receiver.section or nil;_chi_tmp817=_chi_tmp832 end;local recvSection=_chi_tmp817;
+local _chi_tmp833=__chicc__ast.variableAccessExpr;local _chi_tmp834=__chicc__ast.packageTarget(aliasMod,aliasPkg,memberName);local _chi_tmp835=_chi_tmp833(_chi_tmp834,recvSection);return _chi_tmp835;
  end; end;
-do local _chi_tmp832=__P_.convert;local _chi_tmp833=__chicc__parse_ast.paReceiver(node);local _chi_tmp834=_chi_tmp832(_chi_tmp833,pkg,tables);_chi_tmp804=_chi_tmp834 end;local recv=_chi_tmp804;
-local _chi_tmp835=__chicc__ast.fieldAccessExpr(recv,memberName,memberSec,sec);return _chi_tmp835 end;
+do local _chi_tmp836=__P_.convert;local _chi_tmp837=__chicc__parse_ast.paReceiver(node);local _chi_tmp838=_chi_tmp836(_chi_tmp837,pkg,tables);_chi_tmp808=_chi_tmp838 end;local recv=_chi_tmp808;
+local _chi_tmp839=__chicc__ast.fieldAccessExpr(recv,memberName,memberSec,sec);return _chi_tmp839 end;
  end;
 do __P_.convertFieldAccess=__P_.convertFieldAccessImpl; end;
 do function __P_.convertWeaveImpl(node,pkg,tables)
-local _chi_tmp836;do local _chi_tmp837=__chicc__parse_ast.paSection(node);_chi_tmp836=_chi_tmp837 end;local sec=_chi_tmp836;
-do local _chi_tmp838=__chicc__parse_ast.paValue(node);_chi_tmp836=_chi_tmp838 end;local valNode=_chi_tmp836;
-do local _chi_tmp839=__chicc__parse_ast.paOpTemplate(node);_chi_tmp836=_chi_tmp839 end;local templateNode=_chi_tmp836;
-do local _chi_tmp840=__P_.convert(valNode,pkg,tables);_chi_tmp836=_chi_tmp840 end;local inputValue=_chi_tmp836;
-do local _chi_tmp841=__P_.nextTempVarName();_chi_tmp836=_chi_tmp841 end;local tempVarName=_chi_tmp836;
-do local _chi_tmp842=__P_.addLocalSymbol(tempVarName,(false),(false),(nil),pkg,tables);_chi_tmp836=_chi_tmp842 end;local tempTarget=_chi_tmp836;
-do local _chi_tmp843=__chicc__ast.declarationExpr;local _chi_tmp844=tempTarget;local _chi_tmp845=inputValue;local _chi_tmp846=__chicc__parse_ast.paSection(valNode);local _chi_tmp847=_chi_tmp843((false),_chi_tmp844,(false),(nil),_chi_tmp845,_chi_tmp846);_chi_tmp836=_chi_tmp847 end;local tempDecl=_chi_tmp836;
-do local _chi_tmp848=__chicc__ast.variableAccessExpr;local _chi_tmp849=tempTarget;local _chi_tmp850=__chicc__parse_ast.paSection(valNode);local _chi_tmp851=_chi_tmp848(_chi_tmp849,_chi_tmp850);_chi_tmp836=_chi_tmp851 end;local readVar=_chi_tmp836;
-do _chi_tmp836=__P_.weaveInput end;local prevWeaveInput=_chi_tmp836;
+local _chi_tmp840;do local _chi_tmp841=__chicc__parse_ast.paSection(node);_chi_tmp840=_chi_tmp841 end;local sec=_chi_tmp840;
+do local _chi_tmp842=__chicc__parse_ast.paValue(node);_chi_tmp840=_chi_tmp842 end;local valNode=_chi_tmp840;
+do local _chi_tmp843=__chicc__parse_ast.paOpTemplate(node);_chi_tmp840=_chi_tmp843 end;local templateNode=_chi_tmp840;
+do local _chi_tmp844=__P_.convert(valNode,pkg,tables);_chi_tmp840=_chi_tmp844 end;local inputValue=_chi_tmp840;
+do local _chi_tmp845=__P_.nextTempVarName();_chi_tmp840=_chi_tmp845 end;local tempVarName=_chi_tmp840;
+do local _chi_tmp846=__P_.addLocalSymbol(tempVarName,(false),(false),(nil),pkg,tables);_chi_tmp840=_chi_tmp846 end;local tempTarget=_chi_tmp840;
+do local _chi_tmp847=__chicc__ast.declarationExpr;local _chi_tmp848=tempTarget;local _chi_tmp849=inputValue;local _chi_tmp850=__chicc__parse_ast.paSection(valNode);local _chi_tmp851=_chi_tmp847((false),_chi_tmp848,(false),(nil),_chi_tmp849,_chi_tmp850);_chi_tmp840=_chi_tmp851 end;local tempDecl=_chi_tmp840;
+do local _chi_tmp852=__chicc__ast.variableAccessExpr;local _chi_tmp853=tempTarget;local _chi_tmp854=__chicc__parse_ast.paSection(valNode);local _chi_tmp855=_chi_tmp852(_chi_tmp853,_chi_tmp854);_chi_tmp840=_chi_tmp855 end;local readVar=_chi_tmp840;
+do _chi_tmp840=__P_.weaveInput end;local prevWeaveInput=_chi_tmp840;
 do __P_.weaveInput=readVar; end;
-do local _chi_tmp852=__P_.convert(templateNode,pkg,tables);_chi_tmp836=_chi_tmp852 end;local filledTemplate=_chi_tmp836;
+do local _chi_tmp856=__P_.convert(templateNode,pkg,tables);_chi_tmp840=_chi_tmp856 end;local filledTemplate=_chi_tmp840;
 do __P_.weaveInput=prevWeaveInput; end;
-local _chi_tmp853={tempDecl,filledTemplate};setmetatable(_chi_tmp853, array_meta_table);local _chi_tmp854=__chicc__ast.blockExpr(_chi_tmp853,sec);return _chi_tmp854 end;
+local _chi_tmp857={tempDecl,filledTemplate};setmetatable(_chi_tmp857, array_meta_table);local _chi_tmp858=__chicc__ast.blockExpr(_chi_tmp857,sec);return _chi_tmp858 end;
  end;
 do __P_.convertWeave=__P_.convertWeaveImpl; end;
 do function __P_.convertHandleImpl(node,pkg,tables)
-local _chi_tmp855;do local _chi_tmp856=__chicc__parse_ast.paSection(node);_chi_tmp855=_chi_tmp856 end;local sec=_chi_tmp855;
-do local _chi_tmp857=__chicc__parse_ast.paHandleBody(node);_chi_tmp855=_chi_tmp857 end;local bodyNode=_chi_tmp855;
-do local _chi_tmp858=__chicc__parse_ast.paEffectCases(node);_chi_tmp855=_chi_tmp858 end;local casesArr=_chi_tmp855;
-do local _chi_tmp859=__P_.convert(bodyNode,pkg,tables);_chi_tmp855=_chi_tmp859 end;local body=_chi_tmp855;
-do local _chi_tmp860={};setmetatable(_chi_tmp860, array_meta_table);_chi_tmp855=_chi_tmp860 end;local handleCases=_chi_tmp855;
-do _chi_tmp855=(1) end;local i=_chi_tmp855;
-do local _chi_tmp861=__std__lang_array.size(casesArr);_chi_tmp855=_chi_tmp861 end;local caseCount=_chi_tmp855;
-do local function _chi_tmp862() return i end;local function _chi_tmp863() return caseCount end;while (_chi_tmp862() <= _chi_tmp863()) do do
-local _chi_tmp864;do local _chi_tmp865=casesArr[i];_chi_tmp864=_chi_tmp865 end;local c=_chi_tmp864;
-do local _chi_tmp866=c.effectName;_chi_tmp864=_chi_tmp866 end;local effName=_chi_tmp864;
-do local _chi_tmp867=c.argumentNames;_chi_tmp864=_chi_tmp867 end;local argNames=_chi_tmp864;
-do local _chi_tmp868=c.body;_chi_tmp864=_chi_tmp868 end;local caseBody=_chi_tmp864;
-do local _chi_tmp869=c.section;_chi_tmp864=_chi_tmp869 end;local caseSec=_chi_tmp864;
-do local _chi_tmp870=__chicc__symbols.newFnSymbolTable(__P_.currentFnSymbolTable);_chi_tmp864=_chi_tmp870 end;local virtualFst=_chi_tmp864;
-do _chi_tmp864=__P_.currentFnSymbolTable end;local prevFst=_chi_tmp864;
+local _chi_tmp859;do local _chi_tmp860=__chicc__parse_ast.paSection(node);_chi_tmp859=_chi_tmp860 end;local sec=_chi_tmp859;
+do local _chi_tmp861=__chicc__parse_ast.paHandleBody(node);_chi_tmp859=_chi_tmp861 end;local bodyNode=_chi_tmp859;
+do local _chi_tmp862=__chicc__parse_ast.paEffectCases(node);_chi_tmp859=_chi_tmp862 end;local casesArr=_chi_tmp859;
+do local _chi_tmp863=__P_.convert(bodyNode,pkg,tables);_chi_tmp859=_chi_tmp863 end;local body=_chi_tmp859;
+do local _chi_tmp864={};setmetatable(_chi_tmp864, array_meta_table);_chi_tmp859=_chi_tmp864 end;local handleCases=_chi_tmp859;
+do _chi_tmp859=(1) end;local i=_chi_tmp859;
+do local _chi_tmp865=__std__lang_array.size(casesArr);_chi_tmp859=_chi_tmp865 end;local caseCount=_chi_tmp859;
+do local function _chi_tmp866() return i end;local function _chi_tmp867() return caseCount end;while (_chi_tmp866() <= _chi_tmp867()) do do
+local _chi_tmp868;do local _chi_tmp869=casesArr[i];_chi_tmp868=_chi_tmp869 end;local c=_chi_tmp868;
+do local _chi_tmp870=c.effectName;_chi_tmp868=_chi_tmp870 end;local effName=_chi_tmp868;
+do local _chi_tmp871=c.argumentNames;_chi_tmp868=_chi_tmp871 end;local argNames=_chi_tmp868;
+do local _chi_tmp872=c.body;_chi_tmp868=_chi_tmp872 end;local caseBody=_chi_tmp868;
+do local _chi_tmp873=c.section;_chi_tmp868=_chi_tmp873 end;local caseSec=_chi_tmp868;
+do local _chi_tmp874=__chicc__symbols.newFnSymbolTable(__P_.currentFnSymbolTable);_chi_tmp868=_chi_tmp874 end;local virtualFst=_chi_tmp868;
+do _chi_tmp868=__P_.currentFnSymbolTable end;local prevFst=_chi_tmp868;
 do __P_.currentFnSymbolTable=virtualFst; end;
-do local _chi_tmp871=__P_.getSymbolSkippingLocals(effName,caseSec,tables);_chi_tmp864=_chi_tmp871 end;local effTarget=_chi_tmp864;
-do _chi_tmp864=effTarget.moduleName end;local eMod=_chi_tmp864;
-do _chi_tmp864=effTarget.packageName end;local ePkg=_chi_tmp864;
-do local _chi_tmp872 = 'resume';local _chi_tmp873=__chicc__symbols.fstAddLocal(virtualFst,(_chi_tmp872),(nil),(false)); end;
-do _chi_tmp864=(1) end;local ai=_chi_tmp864;
-do local _chi_tmp874=__std__lang_array.size(argNames);_chi_tmp864=_chi_tmp874 end;local anCount=_chi_tmp864;
-do local function _chi_tmp875() return ai end;local function _chi_tmp876() return anCount end;while (_chi_tmp875() <= _chi_tmp876()) do do
-do local _chi_tmp877=argNames[ai];local _chi_tmp878=__chicc__symbols.fstAddLocal(virtualFst,_chi_tmp877,(nil),(false)); end;
+do local _chi_tmp875=__P_.getSymbolSkippingLocals(effName,caseSec,tables);_chi_tmp868=_chi_tmp875 end;local effTarget=_chi_tmp868;
+do _chi_tmp868=effTarget.moduleName end;local eMod=_chi_tmp868;
+do _chi_tmp868=effTarget.packageName end;local ePkg=_chi_tmp868;
+do local _chi_tmp876 = 'resume';local _chi_tmp877=__chicc__symbols.fstAddLocal(virtualFst,(_chi_tmp876),(nil),(false)); end;
+do _chi_tmp868=(1) end;local ai=_chi_tmp868;
+do local _chi_tmp878=__std__lang_array.size(argNames);_chi_tmp868=_chi_tmp878 end;local anCount=_chi_tmp868;
+do local function _chi_tmp879() return ai end;local function _chi_tmp880() return anCount end;while (_chi_tmp879() <= _chi_tmp880()) do do
+do local _chi_tmp881=argNames[ai];local _chi_tmp882=__chicc__symbols.fstAddLocal(virtualFst,_chi_tmp881,(nil),(false)); end;
 ai=(ai + (1)); end ::__continue_21:: end;
  end;
-do local _chi_tmp879=__P_.convert(caseBody,pkg,tables);_chi_tmp864=_chi_tmp879 end;local convertedBody=_chi_tmp864;
-do local _chi_tmp880 = 'resume';local _chi_tmp881=__chicc__symbols.fstRemove(virtualFst,(_chi_tmp880)); end;
+do local _chi_tmp883=__P_.convert(caseBody,pkg,tables);_chi_tmp868=_chi_tmp883 end;local convertedBody=_chi_tmp868;
+do local _chi_tmp884 = 'resume';local _chi_tmp885=__chicc__symbols.fstRemove(virtualFst,(_chi_tmp884)); end;
 do ai=(1); end;
-do local function _chi_tmp882() return ai end;local function _chi_tmp883() return anCount end;while (_chi_tmp882() <= _chi_tmp883()) do do
-do local _chi_tmp884=argNames[ai];local _chi_tmp885=__chicc__symbols.fstRemove(virtualFst,_chi_tmp884); end;
+do local function _chi_tmp886() return ai end;local function _chi_tmp887() return anCount end;while (_chi_tmp886() <= _chi_tmp887()) do do
+do local _chi_tmp888=argNames[ai];local _chi_tmp889=__chicc__symbols.fstRemove(virtualFst,_chi_tmp888); end;
 ai=(ai + (1)); end ::__continue_22:: end;
  end;
 do __P_.currentFnSymbolTable=prevFst; end;
-do local _chi_tmp886=__std__lang_array.push;local _chi_tmp887=handleCases;local _chi_tmp888=__chicc__ast.newHandleCase(eMod,ePkg,effName,argNames,convertedBody,caseSec);local _chi_tmp889=_chi_tmp886(_chi_tmp887,_chi_tmp888); end;
+do local _chi_tmp890=__std__lang_array.push;local _chi_tmp891=handleCases;local _chi_tmp892=__chicc__ast.newHandleCase(eMod,ePkg,effName,argNames,convertedBody,caseSec);local _chi_tmp893=_chi_tmp890(_chi_tmp891,_chi_tmp892); end;
 i=(i + (1)); end ::__continue_20:: end;
  end;
-local _chi_tmp890=__chicc__ast.handleExpr(body,handleCases,sec);return _chi_tmp890 end;
+local _chi_tmp894=__chicc__ast.handleExpr(body,handleCases,sec);return _chi_tmp894 end;
  end;
 do __P_.convertHandle=__P_.convertHandleImpl; end;
 do __P_.dataTypeParamLevel=(1); end;
 do function __P_.rejectNonUniformSelfReferences(typeName,tpNames,ctors)
-local _chi_tmp891;do local _chi_tmp892={typeName};setmetatable(_chi_tmp892, array_meta_table);_chi_tmp891=_chi_tmp892 end;local ownNames=_chi_tmp891;
-do for _,ctor in ipairs(ctors) do do local _chi_tmp893=__std__lang_array.push(ownNames,ctor.name); end ::__continue_23:: end; end;
+local _chi_tmp895;do local _chi_tmp896={typeName};setmetatable(_chi_tmp896, array_meta_table);_chi_tmp895=_chi_tmp896 end;local ownNames=_chi_tmp895;
+do for _,ctor in ipairs(ctors) do do local _chi_tmp897=__std__lang_array.push(ownNames,ctor.name); end ::__continue_23:: end; end;
 for _,ctor in ipairs(ctors) do do
 for _,field in ipairs(ctor.fields) do do
-local _chi_tmp894;local _chi_tmp895=__P_.refersUniformly(field.typeRef,ownNames,tpNames);local _chi_tmp896=not _chi_tmp895;if _chi_tmp896 then
-local _chi_tmp897;do local _chi_tmp898=__chicc__messages.nonUniformDataReference;local _chi_tmp899=typeName;local _chi_tmp900 = ', ';local _chi_tmp901=__std__lang_array.joinToStringWithSeparator(tpNames,(_chi_tmp900));local _chi_tmp902=__chicc__source.sectionCodePoint(field.section);local _chi_tmp903=_chi_tmp898(_chi_tmp899,_chi_tmp901,_chi_tmp902);_chi_tmp897=_chi_tmp903 end;local msg=_chi_tmp897;
-error(msg);_chi_tmp894=nil
+local _chi_tmp898;local _chi_tmp899=__P_.refersUniformly(field.typeRef,ownNames,tpNames);local _chi_tmp900=not _chi_tmp899;if _chi_tmp900 then
+local _chi_tmp901;do local _chi_tmp902=__chicc__messages.nonUniformDataReference;local _chi_tmp903=typeName;local _chi_tmp904 = ', ';local _chi_tmp905=__std__lang_array.joinToStringWithSeparator(tpNames,(_chi_tmp904));local _chi_tmp906=__chicc__source.sectionCodePoint(field.section);local _chi_tmp907=_chi_tmp902(_chi_tmp903,_chi_tmp905,_chi_tmp906);_chi_tmp901=_chi_tmp907 end;local msg=_chi_tmp901;
+error(msg);_chi_tmp898=nil
  end; end ::__continue_25:: end;
  end ::__continue_24:: end;
-local _chi_tmp904=nil;return; end;
+local _chi_tmp908=nil;return; end;
  end;
 do function __P_.refersUniformly(ref,ownNames,tpNames)
-do local _chi_tmp905;if (ref == (nil)) then return (true); end; end;
-local _chi_tmp906;do _chi_tmp906=ref.tag end;local tag=_chi_tmp906;
-do local _chi_tmp907;local _chi_tmp908 = 'TypeNameRef';if (tag == (_chi_tmp908)) then
-local _chi_tmp909=__chicc__symbols.arrayContains(ownNames,ref.name);local _chi_tmp910=not _chi_tmp909;return _chi_tmp910;
+do local _chi_tmp909;if (ref == (nil)) then return (true); end; end;
+local _chi_tmp910;do _chi_tmp910=ref.tag end;local tag=_chi_tmp910;
+do local _chi_tmp911;local _chi_tmp912 = 'TypeNameRef';if (tag == (_chi_tmp912)) then
+local _chi_tmp913=__chicc__symbols.arrayContains(ownNames,ref.name);local _chi_tmp914=not _chi_tmp913;return _chi_tmp914;
  end; end;
-do local _chi_tmp911;local _chi_tmp912 = 'TypeConstructorRef';local _chi_tmp914=(tag == (_chi_tmp912));if _chi_tmp914 then local _chi_tmp913 = 'TypeNameRef';_chi_tmp914=(ref.baseType.tag == (_chi_tmp913)) end;local _chi_tmp916=_chi_tmp914;if _chi_tmp916 then local _chi_tmp915=__chicc__symbols.arrayContains(ownNames,ref.baseType.name);_chi_tmp916=_chi_tmp915 end;if _chi_tmp916 then
-local _chi_tmp917;do _chi_tmp917=ref.typeParameters end;local args=_chi_tmp917;
-do local _chi_tmp918;local _chi_tmp919=__std__lang_array.size(args);local _chi_tmp920=__std__lang_array.size(tpNames);if (_chi_tmp919 ~= _chi_tmp920) then return (false); end; end;
-do _chi_tmp917=(1) end;local i=_chi_tmp917;
-do local function _chi_tmp921() return i end;local function _chi_tmp922() local _chi_tmp923=__std__lang_array.size(args);return _chi_tmp923 end;while (_chi_tmp921() <= _chi_tmp922()) do do
-local _chi_tmp924;do local _chi_tmp925=args[i];_chi_tmp924=_chi_tmp925 end;local arg=_chi_tmp924;
-do local _chi_tmp926;local _chi_tmp927 = 'TypeNameRef';local _chi_tmp929=(arg.tag ~= (_chi_tmp927));if not _chi_tmp929 then local _chi_tmp928=tpNames[i];_chi_tmp929=(arg.name ~= _chi_tmp928) end;if _chi_tmp929 then return (false); end; end;
+do local _chi_tmp915;local _chi_tmp916 = 'TypeConstructorRef';local _chi_tmp918=(tag == (_chi_tmp916));if _chi_tmp918 then local _chi_tmp917 = 'TypeNameRef';_chi_tmp918=(ref.baseType.tag == (_chi_tmp917)) end;local _chi_tmp920=_chi_tmp918;if _chi_tmp920 then local _chi_tmp919=__chicc__symbols.arrayContains(ownNames,ref.baseType.name);_chi_tmp920=_chi_tmp919 end;if _chi_tmp920 then
+local _chi_tmp921;do _chi_tmp921=ref.typeParameters end;local args=_chi_tmp921;
+do local _chi_tmp922;local _chi_tmp923=__std__lang_array.size(args);local _chi_tmp924=__std__lang_array.size(tpNames);if (_chi_tmp923 ~= _chi_tmp924) then return (false); end; end;
+do _chi_tmp921=(1) end;local i=_chi_tmp921;
+do local function _chi_tmp925() return i end;local function _chi_tmp926() local _chi_tmp927=__std__lang_array.size(args);return _chi_tmp927 end;while (_chi_tmp925() <= _chi_tmp926()) do do
+local _chi_tmp928;do local _chi_tmp929=args[i];_chi_tmp928=_chi_tmp929 end;local arg=_chi_tmp928;
+do local _chi_tmp930;local _chi_tmp931 = 'TypeNameRef';local _chi_tmp933=(arg.tag ~= (_chi_tmp931));if not _chi_tmp933 then local _chi_tmp932=tpNames[i];_chi_tmp933=(arg.name ~= _chi_tmp932) end;if _chi_tmp933 then return (false); end; end;
 i=(i + (1)); end ::__continue_26:: end;
  end;
 return (true);
  end; end;
-do local _chi_tmp930;local _chi_tmp931=__P_.refersUniformly(ref.baseType,ownNames,tpNames);local _chi_tmp932=not _chi_tmp931;if _chi_tmp932 then return (false); end; end;
-do local _chi_tmp933;local _chi_tmp934=__P_.refersUniformly(ref.lhs,ownNames,tpNames);local _chi_tmp935=not _chi_tmp934;if _chi_tmp935 then return (false); end; end;
-do local _chi_tmp936;local _chi_tmp937=__P_.refersUniformly(ref.rhs,ownNames,tpNames);local _chi_tmp938=not _chi_tmp937;if _chi_tmp938 then return (false); end; end;
-do local _chi_tmp939;local _chi_tmp940=__P_.refersUniformly(ref.returnType,ownNames,tpNames);local _chi_tmp941=not _chi_tmp940;if _chi_tmp941 then return (false); end; end;
+do local _chi_tmp934;local _chi_tmp935=__P_.refersUniformly(ref.baseType,ownNames,tpNames);local _chi_tmp936=not _chi_tmp935;if _chi_tmp936 then return (false); end; end;
+do local _chi_tmp937;local _chi_tmp938=__P_.refersUniformly(ref.lhs,ownNames,tpNames);local _chi_tmp939=not _chi_tmp938;if _chi_tmp939 then return (false); end; end;
+do local _chi_tmp940;local _chi_tmp941=__P_.refersUniformly(ref.rhs,ownNames,tpNames);local _chi_tmp942=not _chi_tmp941;if _chi_tmp942 then return (false); end; end;
+do local _chi_tmp943;local _chi_tmp944=__P_.refersUniformly(ref.returnType,ownNames,tpNames);local _chi_tmp945=not _chi_tmp944;if _chi_tmp945 then return (false); end; end;
 do for _,a in ipairs(ref.argumentTypeRefs) do do
-local _chi_tmp942;local _chi_tmp943=__P_.refersUniformly(a,ownNames,tpNames);local _chi_tmp944=not _chi_tmp943;if _chi_tmp944 then return (false); end; end ::__continue_27:: end;
+local _chi_tmp946;local _chi_tmp947=__P_.refersUniformly(a,ownNames,tpNames);local _chi_tmp948=not _chi_tmp947;if _chi_tmp948 then return (false); end; end ::__continue_27:: end;
  end;
 do for _,a in ipairs(ref.typeParameters) do do
-local _chi_tmp945;local _chi_tmp946=__P_.refersUniformly(a,ownNames,tpNames);local _chi_tmp947=not _chi_tmp946;if _chi_tmp947 then return (false); end; end ::__continue_28:: end;
+local _chi_tmp949;local _chi_tmp950=__P_.refersUniformly(a,ownNames,tpNames);local _chi_tmp951=not _chi_tmp950;if _chi_tmp951 then return (false); end; end ::__continue_28:: end;
  end;
 do for _,f in ipairs(ref.fields) do do
-local _chi_tmp948;local _chi_tmp949=__P_.refersUniformly(f.typeRef,ownNames,tpNames);local _chi_tmp950=not _chi_tmp949;if _chi_tmp950 then return (false); end; end ::__continue_29:: end;
+local _chi_tmp952;local _chi_tmp953=__P_.refersUniformly(f.typeRef,ownNames,tpNames);local _chi_tmp954=not _chi_tmp953;if _chi_tmp954 then return (false); end; end ::__continue_29:: end;
  end;
 return (true) end;
  end;
 do function __P_.lowerVariantType(vdef,pkg,tables)
-local _chi_tmp951;do local _chi_tmp952={};setmetatable(_chi_tmp952, array_meta_table);_chi_tmp951=_chi_tmp952 end;local decls=_chi_tmp951;
-do local _chi_tmp953=__P_.getTypeTable(tables);_chi_tmp951=_chi_tmp953 end;local tt=_chi_tmp951;
-do local _chi_tmp954=pkg.moduleName;_chi_tmp951=_chi_tmp954 end;local modName=_chi_tmp951;
-do local _chi_tmp955=pkg.packageName;_chi_tmp951=_chi_tmp955 end;local pkgName=_chi_tmp951;
-do local _chi_tmp956=tt.aliases;_chi_tmp951=_chi_tmp956 end;local aliasesMap=_chi_tmp951;
-do local _chi_tmp957=vdef.typeName;_chi_tmp951=_chi_tmp957 end;local typeName=_chi_tmp951;
-do local _chi_tmp958=vdef.typeParameters;_chi_tmp951=_chi_tmp958 end;local typeParams=_chi_tmp951;
-do local _chi_tmp959=vdef.constructors;_chi_tmp951=_chi_tmp959 end;local ctors=_chi_tmp951;
-do local function _chi_tmp960(tp) return tp.name end;local _chi_tmp961=__std__lang_array.map(typeParams,_chi_tmp960);_chi_tmp951=_chi_tmp961 end;local tpNames=_chi_tmp951;
-do local _chi_tmp962=__std__lang_array.size(ctors);_chi_tmp951=_chi_tmp962 end;local ctorCount=_chi_tmp951;
-do local _chi_tmp963;local _chi_tmp964=__std__lang_array.size(tpNames);if (_chi_tmp964 > (0)) then
-local _chi_tmp965=__P_.rejectNonUniformSelfReferences(typeName,tpNames,ctors);_chi_tmp963=_chi_tmp965
+local _chi_tmp955;do local _chi_tmp956={};setmetatable(_chi_tmp956, array_meta_table);_chi_tmp955=_chi_tmp956 end;local decls=_chi_tmp955;
+do local _chi_tmp957=__P_.getTypeTable(tables);_chi_tmp955=_chi_tmp957 end;local tt=_chi_tmp955;
+do local _chi_tmp958=pkg.moduleName;_chi_tmp955=_chi_tmp958 end;local modName=_chi_tmp955;
+do local _chi_tmp959=pkg.packageName;_chi_tmp955=_chi_tmp959 end;local pkgName=_chi_tmp955;
+do local _chi_tmp960=tt.aliases;_chi_tmp955=_chi_tmp960 end;local aliasesMap=_chi_tmp955;
+do local _chi_tmp961=vdef.typeName;_chi_tmp955=_chi_tmp961 end;local typeName=_chi_tmp955;
+do local _chi_tmp962=vdef.typeParameters;_chi_tmp955=_chi_tmp962 end;local typeParams=_chi_tmp955;
+do local _chi_tmp963=vdef.constructors;_chi_tmp955=_chi_tmp963 end;local ctors=_chi_tmp955;
+do local function _chi_tmp964(tp) return tp.name end;local _chi_tmp965=__std__lang_array.map(typeParams,_chi_tmp964);_chi_tmp955=_chi_tmp965 end;local tpNames=_chi_tmp955;
+do local _chi_tmp966=__std__lang_array.size(ctors);_chi_tmp955=_chi_tmp966 end;local ctorCount=_chi_tmp955;
+do local _chi_tmp967;local _chi_tmp968=__std__lang_array.size(tpNames);if (_chi_tmp968 > (0)) then
+local _chi_tmp969=__P_.rejectNonUniformSelfReferences(typeName,tpNames,ctors);_chi_tmp967=_chi_tmp969
  end; end;
-do local _chi_tmp966={};setmetatable(_chi_tmp966, array_meta_table);_chi_tmp951=_chi_tmp966 end;local placeholders=_chi_tmp951;
-do local _chi_tmp967={};setmetatable(_chi_tmp967, array_meta_table);_chi_tmp951=_chi_tmp967 end;local definitions=_chi_tmp951;
-do local _chi_tmp968=__chicc__types.variableType;local _chi_tmp969=__P_.nextTempVarName();local _chi_tmp970=_chi_tmp968(_chi_tmp969,((0) - (1)));_chi_tmp951=_chi_tmp970 end;local dataPlaceholder=_chi_tmp951;
-do local _chi_tmp971=__std__lang_array.push(placeholders,dataPlaceholder); end;
-do local _chi_tmp972=__std__lang_array.push(definitions,__chicc__types.tAny); end;
-do local _chi_tmp973={ typeId = { moduleName = modName, packageName = pkgName, name = typeName }, aliasType = dataPlaceholder };_chi_tmp951=_chi_tmp973 end;local dataPlaceholderAlias=_chi_tmp951;
-do local _chi_tmp974=__std__lang_map.put(aliasesMap,typeName,dataPlaceholderAlias); end;
-do _chi_tmp951=(1) end;local ci=_chi_tmp951;
-do local function _chi_tmp975() return ci end;local function _chi_tmp976() return ctorCount end;while (_chi_tmp975() <= _chi_tmp976()) do do
-local _chi_tmp977;do local _chi_tmp978=ctors[ci];_chi_tmp977=_chi_tmp978 end;local ctor=_chi_tmp977;
-do local _chi_tmp979=ctor.name;_chi_tmp977=_chi_tmp979 end;local ctorName=_chi_tmp977;
-do local _chi_tmp980=__chicc__types.variableType;local _chi_tmp981=__P_.nextTempVarName();local _chi_tmp982=_chi_tmp980(_chi_tmp981,((0) - (1)));_chi_tmp977=_chi_tmp982 end;local placeholder=_chi_tmp977;
-do local _chi_tmp983=__std__lang_array.push(placeholders,placeholder); end;
-do local _chi_tmp984=__std__lang_array.push(definitions,__chicc__types.tAny); end;
-do local _chi_tmp985;if (ctorName ~= typeName) then
-local _chi_tmp986;do local _chi_tmp987={ typeId = { moduleName = modName, packageName = pkgName, name = ctorName }, aliasType = placeholder };_chi_tmp986=_chi_tmp987 end;local ctorPlaceholderAlias=_chi_tmp986;
-local _chi_tmp988=__std__lang_map.put(aliasesMap,ctorName,ctorPlaceholderAlias);_chi_tmp985=_chi_tmp988
+do local _chi_tmp970={};setmetatable(_chi_tmp970, array_meta_table);_chi_tmp955=_chi_tmp970 end;local placeholders=_chi_tmp955;
+do local _chi_tmp971={};setmetatable(_chi_tmp971, array_meta_table);_chi_tmp955=_chi_tmp971 end;local definitions=_chi_tmp955;
+do local _chi_tmp972=__chicc__types.variableType;local _chi_tmp973=__P_.nextTempVarName();local _chi_tmp974=_chi_tmp972(_chi_tmp973,((0) - (1)));_chi_tmp955=_chi_tmp974 end;local dataPlaceholder=_chi_tmp955;
+do local _chi_tmp975=__std__lang_array.push(placeholders,dataPlaceholder); end;
+do local _chi_tmp976=__std__lang_array.push(definitions,__chicc__types.tAny); end;
+do local _chi_tmp977={ typeId = { moduleName = modName, packageName = pkgName, name = typeName }, aliasType = dataPlaceholder };_chi_tmp955=_chi_tmp977 end;local dataPlaceholderAlias=_chi_tmp955;
+do local _chi_tmp978=__std__lang_map.put(aliasesMap,typeName,dataPlaceholderAlias); end;
+do _chi_tmp955=(1) end;local ci=_chi_tmp955;
+do local function _chi_tmp979() return ci end;local function _chi_tmp980() return ctorCount end;while (_chi_tmp979() <= _chi_tmp980()) do do
+local _chi_tmp981;do local _chi_tmp982=ctors[ci];_chi_tmp981=_chi_tmp982 end;local ctor=_chi_tmp981;
+do local _chi_tmp983=ctor.name;_chi_tmp981=_chi_tmp983 end;local ctorName=_chi_tmp981;
+do local _chi_tmp984=__chicc__types.variableType;local _chi_tmp985=__P_.nextTempVarName();local _chi_tmp986=_chi_tmp984(_chi_tmp985,((0) - (1)));_chi_tmp981=_chi_tmp986 end;local placeholder=_chi_tmp981;
+do local _chi_tmp987=__std__lang_array.push(placeholders,placeholder); end;
+do local _chi_tmp988=__std__lang_array.push(definitions,__chicc__types.tAny); end;
+do local _chi_tmp989;if (ctorName ~= typeName) then
+local _chi_tmp990;do local _chi_tmp991={ typeId = { moduleName = modName, packageName = pkgName, name = ctorName }, aliasType = placeholder };_chi_tmp990=_chi_tmp991 end;local ctorPlaceholderAlias=_chi_tmp990;
+local _chi_tmp992=__std__lang_map.put(aliasesMap,ctorName,ctorPlaceholderAlias);_chi_tmp989=_chi_tmp992
  end; end;
 ci=(ci + (1)); end ::__continue_30:: end;
  end;
-do local _chi_tmp989={};setmetatable(_chi_tmp989, array_meta_table);_chi_tmp951=_chi_tmp989 end;local ctorRecords=_chi_tmp951;
-do local _chi_tmp990={};setmetatable(_chi_tmp990, array_meta_table);_chi_tmp951=_chi_tmp990 end;local ctorParamTypes=_chi_tmp951;
+do local _chi_tmp993={};setmetatable(_chi_tmp993, array_meta_table);_chi_tmp955=_chi_tmp993 end;local ctorRecords=_chi_tmp955;
+do local _chi_tmp994={};setmetatable(_chi_tmp994, array_meta_table);_chi_tmp955=_chi_tmp994 end;local ctorParamTypes=_chi_tmp955;
 do ci=(1); end;
-do local function _chi_tmp991() return ci end;local function _chi_tmp992() return ctorCount end;while (_chi_tmp991() <= _chi_tmp992()) do do
-local _chi_tmp993;do local _chi_tmp994=ctors[ci];_chi_tmp993=_chi_tmp994 end;local ctor=_chi_tmp993;
-do local _chi_tmp995=ctor.name;_chi_tmp993=_chi_tmp995 end;local ctorName=_chi_tmp993;
-do local _chi_tmp996=ctor.fields;_chi_tmp993=_chi_tmp996 end;local fields=_chi_tmp993;
-do local _chi_tmp997=__std__lang_array.size(fields);_chi_tmp993=_chi_tmp997 end;local fieldCount=_chi_tmp993;
-do local _chi_tmp998={};setmetatable(_chi_tmp998, array_meta_table);_chi_tmp993=_chi_tmp998 end;local recFields=_chi_tmp993;
-do local _chi_tmp999={};setmetatable(_chi_tmp999, array_meta_table);_chi_tmp993=_chi_tmp999 end;local paramTypes=_chi_tmp993;
-do _chi_tmp993=(1) end;local fi=_chi_tmp993;
-do local function _chi_tmp1000() return fi end;local function _chi_tmp1001() return fieldCount end;while (_chi_tmp1000() <= _chi_tmp1001()) do do
-local _chi_tmp1002;do local _chi_tmp1003=fields[fi];_chi_tmp1002=_chi_tmp1003 end;local field=_chi_tmp1002;
-do local _chi_tmp1004=field.name;_chi_tmp1002=_chi_tmp1004 end;local fieldName=_chi_tmp1002;
-do local _chi_tmp1005=__chicc__symbols.resolveType(tt,tpNames,field.typeRef,__P_.dataTypeParamLevel);_chi_tmp1002=_chi_tmp1005 end;local fieldType=_chi_tmp1002;
-do local _chi_tmp1006={name=fieldName,fieldType=fieldType};setmetatable(_chi_tmp1006, record_meta_table);local _chi_tmp1007=__std__lang_array.push(recFields,_chi_tmp1006); end;
-do local _chi_tmp1008=__std__lang_array.push(paramTypes,fieldType); end;
+do local function _chi_tmp995() return ci end;local function _chi_tmp996() return ctorCount end;while (_chi_tmp995() <= _chi_tmp996()) do do
+local _chi_tmp997;do local _chi_tmp998=ctors[ci];_chi_tmp997=_chi_tmp998 end;local ctor=_chi_tmp997;
+do local _chi_tmp999=ctor.name;_chi_tmp997=_chi_tmp999 end;local ctorName=_chi_tmp997;
+do local _chi_tmp1000=ctor.fields;_chi_tmp997=_chi_tmp1000 end;local fields=_chi_tmp997;
+do local _chi_tmp1001=__std__lang_array.size(fields);_chi_tmp997=_chi_tmp1001 end;local fieldCount=_chi_tmp997;
+do local _chi_tmp1002={};setmetatable(_chi_tmp1002, array_meta_table);_chi_tmp997=_chi_tmp1002 end;local recFields=_chi_tmp997;
+do local _chi_tmp1003={};setmetatable(_chi_tmp1003, array_meta_table);_chi_tmp997=_chi_tmp1003 end;local paramTypes=_chi_tmp997;
+do _chi_tmp997=(1) end;local fi=_chi_tmp997;
+do local function _chi_tmp1004() return fi end;local function _chi_tmp1005() return fieldCount end;while (_chi_tmp1004() <= _chi_tmp1005()) do do
+local _chi_tmp1006;do local _chi_tmp1007=fields[fi];_chi_tmp1006=_chi_tmp1007 end;local field=_chi_tmp1006;
+do local _chi_tmp1008=field.name;_chi_tmp1006=_chi_tmp1008 end;local fieldName=_chi_tmp1006;
+do local _chi_tmp1009=__chicc__symbols.resolveType(tt,tpNames,field.typeRef,__P_.dataTypeParamLevel);_chi_tmp1006=_chi_tmp1009 end;local fieldType=_chi_tmp1006;
+do local _chi_tmp1010={name=fieldName,fieldType=fieldType};setmetatable(_chi_tmp1010, record_meta_table);local _chi_tmp1011=__std__lang_array.push(recFields,_chi_tmp1010); end;
+do local _chi_tmp1012=__std__lang_array.push(paramTypes,fieldType); end;
 fi=(fi + (1)); end ::__continue_32:: end;
  end;
-do local _chi_tmp1009=__chicc__types.newTypeId(modName,pkgName,ctorName);_chi_tmp993=_chi_tmp1009 end;local ctorId=_chi_tmp993;
-do local _chi_tmp1010={ctorId};setmetatable(_chi_tmp1010, array_meta_table);local _chi_tmp1011={};setmetatable(_chi_tmp1011, array_meta_table);local _chi_tmp1012=__chicc__types.recordType(_chi_tmp1010,recFields,_chi_tmp1011);_chi_tmp993=_chi_tmp1012 end;local rec=_chi_tmp993;
+do local _chi_tmp1013=__chicc__types.newTypeId(modName,pkgName,ctorName);_chi_tmp997=_chi_tmp1013 end;local ctorId=_chi_tmp997;
+do local _chi_tmp1014={ctorId};setmetatable(_chi_tmp1014, array_meta_table);local _chi_tmp1015={};setmetatable(_chi_tmp1015, array_meta_table);local _chi_tmp1016=__chicc__types.recordType(_chi_tmp1014,recFields,_chi_tmp1015);_chi_tmp997=_chi_tmp1016 end;local rec=_chi_tmp997;
 do rec.name=ctorName; end;
-do local _chi_tmp1013=__std__lang_array.push(ctorRecords,rec); end;
-do local _chi_tmp1014=__std__lang_array.push(ctorParamTypes,paramTypes); end;
+do local _chi_tmp1017=__std__lang_array.push(ctorRecords,rec); end;
+do local _chi_tmp1018=__std__lang_array.push(ctorParamTypes,paramTypes); end;
 do definitions[(ci + (1))]=rec; end;
 ci=(ci + (1)); end ::__continue_31:: end;
  end;
-do local _chi_tmp1015=ctorRecords[(1)];_chi_tmp951=_chi_tmp1015 end;local dataType=_chi_tmp951;
-do local _chi_tmp1016;if (ctorCount > (1)) then
-local _chi_tmp1017;do _chi_tmp1017=(2) end;local si=_chi_tmp1017;
-local function _chi_tmp1018() return si end;local function _chi_tmp1019() return ctorCount end;while (_chi_tmp1018() <= _chi_tmp1019()) do do
-do local _chi_tmp1020={};setmetatable(_chi_tmp1020, array_meta_table);local _chi_tmp1021=ctorRecords[si];local _chi_tmp1022={};setmetatable(_chi_tmp1022, array_meta_table);local _chi_tmp1023=__chicc__types.sumType(_chi_tmp1020,dataType,_chi_tmp1021,_chi_tmp1022);dataType=_chi_tmp1023; end;
+do local _chi_tmp1019=ctorRecords[(1)];_chi_tmp955=_chi_tmp1019 end;local dataType=_chi_tmp955;
+do local _chi_tmp1020;if (ctorCount > (1)) then
+local _chi_tmp1021;do _chi_tmp1021=(2) end;local si=_chi_tmp1021;
+local function _chi_tmp1022() return si end;local function _chi_tmp1023() return ctorCount end;while (_chi_tmp1022() <= _chi_tmp1023()) do do
+do local _chi_tmp1024={};setmetatable(_chi_tmp1024, array_meta_table);local _chi_tmp1025=ctorRecords[si];local _chi_tmp1026={};setmetatable(_chi_tmp1026, array_meta_table);local _chi_tmp1027=__chicc__types.sumType(_chi_tmp1024,dataType,_chi_tmp1025,_chi_tmp1026);dataType=_chi_tmp1027; end;
 si=(si + (1)); end ::__continue_33:: end;
-_chi_tmp1016=nil
+_chi_tmp1020=nil
  end; end;
 do definitions[(1)]=dataType; end;
-do local _chi_tmp1024={};setmetatable(_chi_tmp1024, array_meta_table);_chi_tmp951=_chi_tmp1024 end;local ctorIsFieldType=_chi_tmp951;
+do local _chi_tmp1028={};setmetatable(_chi_tmp1028, array_meta_table);_chi_tmp955=_chi_tmp1028 end;local ctorIsFieldType=_chi_tmp955;
 do ci=(1); end;
-do local function _chi_tmp1025() return ci end;local function _chi_tmp1026() return ctorCount end;while (_chi_tmp1025() <= _chi_tmp1026()) do do
-local _chi_tmp1027;do local _chi_tmp1028=placeholders[(ci + (1))];_chi_tmp1027=_chi_tmp1028 end;local placeholder=_chi_tmp1027;
-do _chi_tmp1027=(false) end;local referenced=_chi_tmp1027;
-do _chi_tmp1027=(1) end;local ownerIndex=_chi_tmp1027;
-do local function _chi_tmp1029() return ownerIndex end;local function _chi_tmp1030() return ctorCount end;local function _chi_tmp1031() local _chi_tmp1032=not referenced;return _chi_tmp1032 end;while ((_chi_tmp1029() <= _chi_tmp1030()) and _chi_tmp1031()) do do
-local _chi_tmp1033;do local _chi_tmp1034=ctorParamTypes[ownerIndex];_chi_tmp1033=_chi_tmp1034 end;local paramTypes=_chi_tmp1033;
-do _chi_tmp1033=(1) end;local fi=_chi_tmp1033;
-do local function _chi_tmp1035() return fi end;local function _chi_tmp1036() local _chi_tmp1037=__std__lang_array.size(paramTypes);return _chi_tmp1037 end;local function _chi_tmp1038() local _chi_tmp1039=not referenced;return _chi_tmp1039 end;while ((_chi_tmp1035() <= _chi_tmp1036()) and _chi_tmp1038()) do do
-do local _chi_tmp1040;local _chi_tmp1041=paramTypes[fi];local _chi_tmp1042=__chicc__types.occursIn(placeholder,_chi_tmp1041);if _chi_tmp1042 then referenced=(true);_chi_tmp1040=referenced end; end;
+do local function _chi_tmp1029() return ci end;local function _chi_tmp1030() return ctorCount end;while (_chi_tmp1029() <= _chi_tmp1030()) do do
+local _chi_tmp1031;do local _chi_tmp1032=placeholders[(ci + (1))];_chi_tmp1031=_chi_tmp1032 end;local placeholder=_chi_tmp1031;
+do _chi_tmp1031=(false) end;local referenced=_chi_tmp1031;
+do _chi_tmp1031=(1) end;local ownerIndex=_chi_tmp1031;
+do local function _chi_tmp1033() return ownerIndex end;local function _chi_tmp1034() return ctorCount end;local function _chi_tmp1035() local _chi_tmp1036=not referenced;return _chi_tmp1036 end;while ((_chi_tmp1033() <= _chi_tmp1034()) and _chi_tmp1035()) do do
+local _chi_tmp1037;do local _chi_tmp1038=ctorParamTypes[ownerIndex];_chi_tmp1037=_chi_tmp1038 end;local paramTypes=_chi_tmp1037;
+do _chi_tmp1037=(1) end;local fi=_chi_tmp1037;
+do local function _chi_tmp1039() return fi end;local function _chi_tmp1040() local _chi_tmp1041=__std__lang_array.size(paramTypes);return _chi_tmp1041 end;local function _chi_tmp1042() local _chi_tmp1043=not referenced;return _chi_tmp1043 end;while ((_chi_tmp1039() <= _chi_tmp1040()) and _chi_tmp1042()) do do
+do local _chi_tmp1044;local _chi_tmp1045=paramTypes[fi];local _chi_tmp1046=__chicc__types.occursIn(placeholder,_chi_tmp1045);if _chi_tmp1046 then referenced=(true);_chi_tmp1044=referenced end; end;
 fi=(fi + (1)); end ::__continue_36:: end;
  end;
 ownerIndex=(ownerIndex + (1)); end ::__continue_35:: end;
  end;
-do local _chi_tmp1043=__std__lang_array.push(ctorIsFieldType,referenced); end;
+do local _chi_tmp1047=__std__lang_array.push(ctorIsFieldType,referenced); end;
 ci=(ci + (1)); end ::__continue_34:: end;
  end;
-do local _chi_tmp1044={};setmetatable(_chi_tmp1044, array_meta_table);_chi_tmp951=_chi_tmp1044 end;local closedCtorRecords=_chi_tmp951;
+do local _chi_tmp1048={};setmetatable(_chi_tmp1048, array_meta_table);_chi_tmp955=_chi_tmp1048 end;local closedCtorRecords=_chi_tmp955;
 do ci=(1); end;
-do local function _chi_tmp1045() return ci end;local function _chi_tmp1046() return ctorCount end;while (_chi_tmp1045() <= _chi_tmp1046()) do do
-local _chi_tmp1047;do local _chi_tmp1048=ctors[ci];_chi_tmp1047=_chi_tmp1048 end;local ctor=_chi_tmp1047;
-do local _chi_tmp1049=ctor.name;_chi_tmp1047=_chi_tmp1049 end;local ctorName=_chi_tmp1047;
-do local _chi_tmp1050=ctor.fields;_chi_tmp1047=_chi_tmp1050 end;local fields=_chi_tmp1047;
-do local _chi_tmp1051=ctorParamTypes[ci];_chi_tmp1047=_chi_tmp1051 end;local paramTypes=_chi_tmp1047;
-do local _chi_tmp1052={};setmetatable(_chi_tmp1052, array_meta_table);_chi_tmp1047=_chi_tmp1052 end;local closedParamTypes=_chi_tmp1047;
-do local _chi_tmp1053={};setmetatable(_chi_tmp1053, array_meta_table);_chi_tmp1047=_chi_tmp1053 end;local closedFields=_chi_tmp1047;
-do _chi_tmp1047=(1) end;local fi=_chi_tmp1047;
-do local function _chi_tmp1054() return fi end;local function _chi_tmp1055() local _chi_tmp1056=__std__lang_array.size(fields);return _chi_tmp1056 end;while (_chi_tmp1054() <= _chi_tmp1055()) do do
-local _chi_tmp1057;do local _chi_tmp1058=fields[fi];_chi_tmp1057=_chi_tmp1058 end;local field=_chi_tmp1057;
-do local _chi_tmp1059=field.name;_chi_tmp1057=_chi_tmp1059 end;local fieldName=_chi_tmp1057;
-do local _chi_tmp1060=paramTypes[fi];local _chi_tmp1061={};setmetatable(_chi_tmp1061, array_meta_table);local _chi_tmp1062=__P_.closeVariantType(_chi_tmp1060,placeholders,definitions,_chi_tmp1061);_chi_tmp1057=_chi_tmp1062 end;local closedFieldType=_chi_tmp1057;
-do local _chi_tmp1063=__std__lang_array.push(closedParamTypes,closedFieldType); end;
-do local _chi_tmp1064={name=fieldName,fieldType=closedFieldType};setmetatable(_chi_tmp1064, record_meta_table);local _chi_tmp1065=__std__lang_array.push(closedFields,_chi_tmp1064); end;
+do local function _chi_tmp1049() return ci end;local function _chi_tmp1050() return ctorCount end;while (_chi_tmp1049() <= _chi_tmp1050()) do do
+local _chi_tmp1051;do local _chi_tmp1052=ctors[ci];_chi_tmp1051=_chi_tmp1052 end;local ctor=_chi_tmp1051;
+do local _chi_tmp1053=ctor.name;_chi_tmp1051=_chi_tmp1053 end;local ctorName=_chi_tmp1051;
+do local _chi_tmp1054=ctor.fields;_chi_tmp1051=_chi_tmp1054 end;local fields=_chi_tmp1051;
+do local _chi_tmp1055=ctorParamTypes[ci];_chi_tmp1051=_chi_tmp1055 end;local paramTypes=_chi_tmp1051;
+do local _chi_tmp1056={};setmetatable(_chi_tmp1056, array_meta_table);_chi_tmp1051=_chi_tmp1056 end;local closedParamTypes=_chi_tmp1051;
+do local _chi_tmp1057={};setmetatable(_chi_tmp1057, array_meta_table);_chi_tmp1051=_chi_tmp1057 end;local closedFields=_chi_tmp1051;
+do _chi_tmp1051=(1) end;local fi=_chi_tmp1051;
+do local function _chi_tmp1058() return fi end;local function _chi_tmp1059() local _chi_tmp1060=__std__lang_array.size(fields);return _chi_tmp1060 end;while (_chi_tmp1058() <= _chi_tmp1059()) do do
+local _chi_tmp1061;do local _chi_tmp1062=fields[fi];_chi_tmp1061=_chi_tmp1062 end;local field=_chi_tmp1061;
+do local _chi_tmp1063=field.name;_chi_tmp1061=_chi_tmp1063 end;local fieldName=_chi_tmp1061;
+do local _chi_tmp1064=paramTypes[fi];local _chi_tmp1065={};setmetatable(_chi_tmp1065, array_meta_table);local _chi_tmp1066=__P_.closeVariantType(_chi_tmp1064,placeholders,definitions,_chi_tmp1065);_chi_tmp1061=_chi_tmp1066 end;local closedFieldType=_chi_tmp1061;
+do local _chi_tmp1067=__std__lang_array.push(closedParamTypes,closedFieldType); end;
+do local _chi_tmp1068={name=fieldName,fieldType=closedFieldType};setmetatable(_chi_tmp1068, record_meta_table);local _chi_tmp1069=__std__lang_array.push(closedFields,_chi_tmp1068); end;
 fi=(fi + (1)); end ::__continue_38:: end;
  end;
 do ctorParamTypes[ci]=closedParamTypes; end;
-do local _chi_tmp1066=__chicc__types.newTypeId(modName,pkgName,ctorName);_chi_tmp1047=_chi_tmp1066 end;local ctorId=_chi_tmp1047;
-do local _chi_tmp1067={ctorId};setmetatable(_chi_tmp1067, array_meta_table);local _chi_tmp1068=__chicc__types.recordType(_chi_tmp1067,closedFields,tpNames);_chi_tmp1047=_chi_tmp1068 end;local rec=_chi_tmp1047;
+do local _chi_tmp1070=__chicc__types.newTypeId(modName,pkgName,ctorName);_chi_tmp1051=_chi_tmp1070 end;local ctorId=_chi_tmp1051;
+do local _chi_tmp1071={ctorId};setmetatable(_chi_tmp1071, array_meta_table);local _chi_tmp1072=__chicc__types.recordType(_chi_tmp1071,closedFields,tpNames);_chi_tmp1051=_chi_tmp1072 end;local rec=_chi_tmp1051;
 do rec.name=ctorName; end;
-do local _chi_tmp1069=__std__lang_array.push(closedCtorRecords,rec); end;
-do local _chi_tmp1070;if (ctorName ~= typeName) then
-local _chi_tmp1071;do local _chi_tmp1072={ typeId = { moduleName = modName, packageName = pkgName, name = ctorName }, aliasType = rec };_chi_tmp1071=_chi_tmp1072 end;local ctorAlias=_chi_tmp1071;
-local _chi_tmp1073=__std__lang_map.put(aliasesMap,ctorName,ctorAlias);_chi_tmp1070=_chi_tmp1073
+do local _chi_tmp1073=__std__lang_array.push(closedCtorRecords,rec); end;
+do local _chi_tmp1074;if (ctorName ~= typeName) then
+local _chi_tmp1075;do local _chi_tmp1076={ typeId = { moduleName = modName, packageName = pkgName, name = ctorName }, aliasType = rec };_chi_tmp1075=_chi_tmp1076 end;local ctorAlias=_chi_tmp1075;
+local _chi_tmp1077=__std__lang_map.put(aliasesMap,ctorName,ctorAlias);_chi_tmp1074=_chi_tmp1077
  end; end;
 ci=(ci + (1)); end ::__continue_37:: end;
  end;
-do local _chi_tmp1074={};setmetatable(_chi_tmp1074, array_meta_table);local _chi_tmp1075=__P_.closeVariantType(dataPlaceholder,placeholders,definitions,_chi_tmp1074);dataType=_chi_tmp1075; end;
-do local _chi_tmp1076;local _chi_tmp1077 = 'recursive';if (dataType.tag == (_chi_tmp1077)) then _chi_tmp1076=dataType.innerType else _chi_tmp1076=dataType end;_chi_tmp951=_chi_tmp1076 end;local dataBody=_chi_tmp951;
+do local _chi_tmp1078={};setmetatable(_chi_tmp1078, array_meta_table);local _chi_tmp1079=__P_.closeVariantType(dataPlaceholder,placeholders,definitions,_chi_tmp1078);dataType=_chi_tmp1079; end;
+do local _chi_tmp1080;local _chi_tmp1081 = 'recursive';if (dataType.tag == (_chi_tmp1081)) then _chi_tmp1080=dataType.innerType else _chi_tmp1080=dataType end;_chi_tmp955=_chi_tmp1080 end;local dataBody=_chi_tmp955;
 do dataBody.typeParams=tpNames; end;
-do local _chi_tmp1078={ typeId = { moduleName = modName, packageName = pkgName, name = typeName }, aliasType = dataType };_chi_tmp951=_chi_tmp1078 end;local dataAlias=_chi_tmp951;
-do local _chi_tmp1079=__std__lang_map.put(aliasesMap,typeName,dataAlias); end;
+do local _chi_tmp1082={ typeId = { moduleName = modName, packageName = pkgName, name = typeName }, aliasType = dataType };_chi_tmp955=_chi_tmp1082 end;local dataAlias=_chi_tmp955;
+do local _chi_tmp1083=__std__lang_map.put(aliasesMap,typeName,dataAlias); end;
 do ci=(1); end;
-do local function _chi_tmp1080() return ci end;local function _chi_tmp1081() return ctorCount end;while (_chi_tmp1080() <= _chi_tmp1081()) do do
-local _chi_tmp1082;do local _chi_tmp1083=ctors[ci];_chi_tmp1082=_chi_tmp1083 end;local ctor=_chi_tmp1082;
-do local _chi_tmp1084=ctor.name;_chi_tmp1082=_chi_tmp1084 end;local ctorName=_chi_tmp1082;
-do local _chi_tmp1085=ctor.isPublic;_chi_tmp1082=_chi_tmp1085 end;local ctorIsPub=_chi_tmp1082;
-do local _chi_tmp1086=ctor.fields;_chi_tmp1082=_chi_tmp1086 end;local fields=_chi_tmp1082;
-do local _chi_tmp1087=ctor.section;_chi_tmp1082=_chi_tmp1087 end;local ctorSec=_chi_tmp1082;
-do local _chi_tmp1088=ctorParamTypes[ci];_chi_tmp1082=_chi_tmp1088 end;local paramTypes=_chi_tmp1082;
-do local _chi_tmp1089=__std__lang_array.size(fields);_chi_tmp1082=_chi_tmp1089 end;local fieldCount=_chi_tmp1082;
-do local _chi_tmp1090;if (fieldCount == (0)) then
-local _chi_tmp1091;do local _chi_tmp1092=__P_.addLocalSymbol(ctorName,(false),ctorIsPub,dataType,pkg,tables);_chi_tmp1091=_chi_tmp1092 end;local valueTarget=_chi_tmp1091;
-do local _chi_tmp1093={};setmetatable(_chi_tmp1093, array_meta_table);local _chi_tmp1094=__chicc__ast.createVariantExpr(_chi_tmp1093,ctorName,ctorSec);_chi_tmp1091=_chi_tmp1094 end;local value=_chi_tmp1091;
-do local _chi_tmp1095=__std__lang_array.push;local _chi_tmp1096=decls;local _chi_tmp1097=__chicc__ast.declarationExpr(ctorIsPub,valueTarget,(false),dataType,value,ctorSec);local _chi_tmp1098=_chi_tmp1095(_chi_tmp1096,_chi_tmp1097); end;
+do local function _chi_tmp1084() return ci end;local function _chi_tmp1085() return ctorCount end;while (_chi_tmp1084() <= _chi_tmp1085()) do do
+local _chi_tmp1086;do local _chi_tmp1087=ctors[ci];_chi_tmp1086=_chi_tmp1087 end;local ctor=_chi_tmp1086;
+do local _chi_tmp1088=ctor.name;_chi_tmp1086=_chi_tmp1088 end;local ctorName=_chi_tmp1086;
+do local _chi_tmp1089=ctor.isPublic;_chi_tmp1086=_chi_tmp1089 end;local ctorIsPub=_chi_tmp1086;
+do local _chi_tmp1090=ctor.fields;_chi_tmp1086=_chi_tmp1090 end;local fields=_chi_tmp1086;
+do local _chi_tmp1091=ctor.section;_chi_tmp1086=_chi_tmp1091 end;local ctorSec=_chi_tmp1086;
+do local _chi_tmp1092=ctorParamTypes[ci];_chi_tmp1086=_chi_tmp1092 end;local paramTypes=_chi_tmp1086;
+do local _chi_tmp1093=__std__lang_array.size(fields);_chi_tmp1086=_chi_tmp1093 end;local fieldCount=_chi_tmp1086;
+do local _chi_tmp1094;if (fieldCount == (0)) then
+local _chi_tmp1095;do local _chi_tmp1096=__P_.addLocalSymbol(ctorName,(false),ctorIsPub,dataType,pkg,tables);_chi_tmp1095=_chi_tmp1096 end;local valueTarget=_chi_tmp1095;
+do local _chi_tmp1097={};setmetatable(_chi_tmp1097, array_meta_table);local _chi_tmp1098=__chicc__ast.createVariantExpr(_chi_tmp1097,ctorName,ctorSec);_chi_tmp1095=_chi_tmp1098 end;local value=_chi_tmp1095;
+do local _chi_tmp1099=__std__lang_array.push;local _chi_tmp1100=decls;local _chi_tmp1101=__chicc__ast.declarationExpr(ctorIsPub,valueTarget,(false),dataType,value,ctorSec);local _chi_tmp1102=_chi_tmp1099(_chi_tmp1100,_chi_tmp1101); end;
 do ci=(ci + (1)); end;
 goto __continue_39;
  end; end;
-do local _chi_tmp1099={};setmetatable(_chi_tmp1099, array_meta_table);_chi_tmp1082=_chi_tmp1099 end;local fnTypeArr=_chi_tmp1082;
-do _chi_tmp1082=(1) end;local fi=_chi_tmp1082;
-do local function _chi_tmp1100() return fi end;local function _chi_tmp1101() return fieldCount end;while (_chi_tmp1100() <= _chi_tmp1101()) do do
-do local _chi_tmp1102=paramTypes[fi];local _chi_tmp1103=__std__lang_array.push(fnTypeArr,_chi_tmp1102); end;
+do local _chi_tmp1103={};setmetatable(_chi_tmp1103, array_meta_table);_chi_tmp1086=_chi_tmp1103 end;local fnTypeArr=_chi_tmp1086;
+do _chi_tmp1086=(1) end;local fi=_chi_tmp1086;
+do local function _chi_tmp1104() return fi end;local function _chi_tmp1105() return fieldCount end;while (_chi_tmp1104() <= _chi_tmp1105()) do do
+do local _chi_tmp1106=paramTypes[fi];local _chi_tmp1107=__std__lang_array.push(fnTypeArr,_chi_tmp1106); end;
 fi=(fi + (1)); end ::__continue_40:: end;
  end;
-do local _chi_tmp1104;local _chi_tmp1105=ctorIsFieldType[ci];if _chi_tmp1105 then
-local _chi_tmp1106=closedCtorRecords[ci];local _chi_tmp1107=__std__lang_array.push(fnTypeArr,_chi_tmp1106);_chi_tmp1104=_chi_tmp1107
+do local _chi_tmp1108;local _chi_tmp1109=ctorIsFieldType[ci];if _chi_tmp1109 then
+local _chi_tmp1110=closedCtorRecords[ci];local _chi_tmp1111=__std__lang_array.push(fnTypeArr,_chi_tmp1110);_chi_tmp1108=_chi_tmp1111
  else
-local _chi_tmp1108=__std__lang_array.push(fnTypeArr,dataType);_chi_tmp1104=_chi_tmp1108
+local _chi_tmp1112=__std__lang_array.push(fnTypeArr,dataType);_chi_tmp1108=_chi_tmp1112
  end; end;
-do local _chi_tmp1109=__chicc__types.functionType(fnTypeArr,tpNames,(0));_chi_tmp1082=_chi_tmp1109 end;local funcType=_chi_tmp1082;
-do local _chi_tmp1110=__P_.addLocalSymbol(ctorName,(false),ctorIsPub,funcType,pkg,tables);_chi_tmp1082=_chi_tmp1110 end;local ctorTarget=_chi_tmp1082;
-do _chi_tmp1082=__P_.currentFnSymbolTable end;local parentFst=_chi_tmp1082;
-do local _chi_tmp1111=__chicc__symbols.newFnSymbolTable(parentFst);_chi_tmp1082=_chi_tmp1111 end;local fst=_chi_tmp1082;
+do local _chi_tmp1113=__chicc__types.functionType(fnTypeArr,tpNames,(0));_chi_tmp1086=_chi_tmp1113 end;local funcType=_chi_tmp1086;
+do local _chi_tmp1114=__P_.addLocalSymbol(ctorName,(false),ctorIsPub,funcType,pkg,tables);_chi_tmp1086=_chi_tmp1114 end;local ctorTarget=_chi_tmp1086;
+do _chi_tmp1086=__P_.currentFnSymbolTable end;local parentFst=_chi_tmp1086;
+do local _chi_tmp1115=__chicc__symbols.newFnSymbolTable(parentFst);_chi_tmp1086=_chi_tmp1115 end;local fst=_chi_tmp1086;
 do __P_.currentFnSymbolTable=fst; end;
-do local _chi_tmp1112={};setmetatable(_chi_tmp1112, array_meta_table);_chi_tmp1082=_chi_tmp1112 end;local params=_chi_tmp1082;
-do local _chi_tmp1113={};setmetatable(_chi_tmp1113, array_meta_table);_chi_tmp1082=_chi_tmp1113 end;local exprFields=_chi_tmp1082;
+do local _chi_tmp1116={};setmetatable(_chi_tmp1116, array_meta_table);_chi_tmp1086=_chi_tmp1116 end;local params=_chi_tmp1086;
+do local _chi_tmp1117={};setmetatable(_chi_tmp1117, array_meta_table);_chi_tmp1086=_chi_tmp1117 end;local exprFields=_chi_tmp1086;
 do fi=(1); end;
-do local function _chi_tmp1114() return fi end;local function _chi_tmp1115() return fieldCount end;while (_chi_tmp1114() <= _chi_tmp1115()) do do
-local _chi_tmp1116;do local _chi_tmp1117=fields[fi];_chi_tmp1116=_chi_tmp1117 end;local field=_chi_tmp1116;
-do local _chi_tmp1118=field.name;_chi_tmp1116=_chi_tmp1118 end;local fieldName=_chi_tmp1116;
-do local _chi_tmp1119=paramTypes[fi];_chi_tmp1116=_chi_tmp1119 end;local argType=_chi_tmp1116;
-do local _chi_tmp1120=__chicc__symbols.fstAddArgument(fst,fieldName,argType); end;
-do local _chi_tmp1121=__std__lang_array.push;local _chi_tmp1122=params;local _chi_tmp1123=__chicc__ast.newFnParam(fieldName,argType,ctorSec);local _chi_tmp1124=_chi_tmp1121(_chi_tmp1122,_chi_tmp1123); end;
-do local _chi_tmp1125=__chicc__ast.variableAccessExpr;local _chi_tmp1126=__chicc__ast.localTarget(fieldName);local _chi_tmp1127=_chi_tmp1125(_chi_tmp1126,ctorSec);_chi_tmp1116=_chi_tmp1127 end;local fieldRead=_chi_tmp1116;
-do local _chi_tmp1128=__std__lang_array.push;local _chi_tmp1129=exprFields;local _chi_tmp1130=__chicc__ast.newExprField(fieldName,fieldRead);local _chi_tmp1131=_chi_tmp1128(_chi_tmp1129,_chi_tmp1130); end;
+do local function _chi_tmp1118() return fi end;local function _chi_tmp1119() return fieldCount end;while (_chi_tmp1118() <= _chi_tmp1119()) do do
+local _chi_tmp1120;do local _chi_tmp1121=fields[fi];_chi_tmp1120=_chi_tmp1121 end;local field=_chi_tmp1120;
+do local _chi_tmp1122=field.name;_chi_tmp1120=_chi_tmp1122 end;local fieldName=_chi_tmp1120;
+do local _chi_tmp1123=paramTypes[fi];_chi_tmp1120=_chi_tmp1123 end;local argType=_chi_tmp1120;
+do local _chi_tmp1124=__chicc__symbols.fstAddArgument(fst,fieldName,argType); end;
+do local _chi_tmp1125=__std__lang_array.push;local _chi_tmp1126=params;local _chi_tmp1127=__chicc__ast.newFnParam(fieldName,argType,ctorSec);local _chi_tmp1128=_chi_tmp1125(_chi_tmp1126,_chi_tmp1127); end;
+do local _chi_tmp1129=__chicc__ast.variableAccessExpr;local _chi_tmp1130=__chicc__ast.localTarget(fieldName);local _chi_tmp1131=_chi_tmp1129(_chi_tmp1130,ctorSec);_chi_tmp1120=_chi_tmp1131 end;local fieldRead=_chi_tmp1120;
+do local _chi_tmp1132=__std__lang_array.push;local _chi_tmp1133=exprFields;local _chi_tmp1134=__chicc__ast.newExprField(fieldName,fieldRead);local _chi_tmp1135=_chi_tmp1132(_chi_tmp1133,_chi_tmp1134); end;
 fi=(fi + (1)); end ::__continue_41:: end;
  end;
 do __P_.currentFnSymbolTable=parentFst; end;
-do local _chi_tmp1132=__chicc__ast.createVariantExpr(exprFields,ctorName,ctorSec);_chi_tmp1082=_chi_tmp1132 end;local body=_chi_tmp1082;
-do local _chi_tmp1133=__chicc__ast.fnExpr(params,(nil),body,ctorSec);_chi_tmp1082=_chi_tmp1133 end;local fnBody=_chi_tmp1082;
-do local _chi_tmp1134=__chicc__ast.declarationExpr(ctorIsPub,ctorTarget,(false),funcType,fnBody,ctorSec);_chi_tmp1082=_chi_tmp1134 end;local decl=_chi_tmp1082;
-do local _chi_tmp1135=__std__lang_array.push(decls,decl); end;
+do local _chi_tmp1136=__chicc__ast.createVariantExpr(exprFields,ctorName,ctorSec);_chi_tmp1086=_chi_tmp1136 end;local body=_chi_tmp1086;
+do local _chi_tmp1137=__chicc__ast.fnExpr(params,(nil),body,ctorSec);_chi_tmp1086=_chi_tmp1137 end;local fnBody=_chi_tmp1086;
+do local _chi_tmp1138=__chicc__ast.declarationExpr(ctorIsPub,ctorTarget,(false),funcType,fnBody,ctorSec);_chi_tmp1086=_chi_tmp1138 end;local decl=_chi_tmp1086;
+do local _chi_tmp1139=__std__lang_array.push(decls,decl); end;
 ci=(ci + (1)); end ::__continue_39:: end;
  end;
 return decls end;
  end;
 do function __P_.convertProgram(parseProg,pkg,tables)
-local _chi_tmp1136;do local _chi_tmp1137=parseProg.section;_chi_tmp1136=_chi_tmp1137 end;local progSection=_chi_tmp1136;
-do local _chi_tmp1138=parseProg.typeAliases;_chi_tmp1136=_chi_tmp1138 end;local typeAliases=_chi_tmp1136;
-do _chi_tmp1136=(1) end;local i=_chi_tmp1136;
-do local _chi_tmp1139=__std__lang_array.size(typeAliases);_chi_tmp1136=_chi_tmp1139 end;local aliasCount=_chi_tmp1136;
-do local function _chi_tmp1140() return i end;local function _chi_tmp1141() return aliasCount end;while (_chi_tmp1140() <= _chi_tmp1141()) do do
-local _chi_tmp1142;do local _chi_tmp1143=typeAliases[i];_chi_tmp1142=_chi_tmp1143 end;local alias=_chi_tmp1142;
-do local _chi_tmp1144=alias.name;_chi_tmp1142=_chi_tmp1144 end;local aliasName=_chi_tmp1142;
-do local _chi_tmp1145=alias.typeRef;_chi_tmp1142=_chi_tmp1145 end;local aliasTypeRef=_chi_tmp1142;
-do local _chi_tmp1146=alias.typeParameters;_chi_tmp1142=_chi_tmp1146 end;local aliasTypeParams=_chi_tmp1142;
-do local _chi_tmp1147={};setmetatable(_chi_tmp1147, array_meta_table);_chi_tmp1142=_chi_tmp1147 end;local tpNames=_chi_tmp1142;
-do _chi_tmp1142=(1) end;local tpi=_chi_tmp1142;
-do local _chi_tmp1148=__std__lang_array.size(aliasTypeParams);_chi_tmp1142=_chi_tmp1148 end;local tpCount=_chi_tmp1142;
-do local function _chi_tmp1149() return tpi end;local function _chi_tmp1150() return tpCount end;while (_chi_tmp1149() <= _chi_tmp1150()) do do
-local _chi_tmp1151;do local _chi_tmp1152=aliasTypeParams[tpi];_chi_tmp1151=_chi_tmp1152 end;local tp=_chi_tmp1151;
-do local _chi_tmp1153=tp.name;_chi_tmp1151=_chi_tmp1153 end;local tpName=_chi_tmp1151;
-do local _chi_tmp1154=__std__lang_array.push(tpNames,tpName); end;
+local _chi_tmp1140;do local _chi_tmp1141=parseProg.section;_chi_tmp1140=_chi_tmp1141 end;local progSection=_chi_tmp1140;
+do local _chi_tmp1142=parseProg.typeAliases;_chi_tmp1140=_chi_tmp1142 end;local typeAliases=_chi_tmp1140;
+do _chi_tmp1140=(1) end;local i=_chi_tmp1140;
+do local _chi_tmp1143=__std__lang_array.size(typeAliases);_chi_tmp1140=_chi_tmp1143 end;local aliasCount=_chi_tmp1140;
+do local function _chi_tmp1144() return i end;local function _chi_tmp1145() return aliasCount end;while (_chi_tmp1144() <= _chi_tmp1145()) do do
+local _chi_tmp1146;do local _chi_tmp1147=typeAliases[i];_chi_tmp1146=_chi_tmp1147 end;local alias=_chi_tmp1146;
+do local _chi_tmp1148=alias.name;_chi_tmp1146=_chi_tmp1148 end;local aliasName=_chi_tmp1146;
+do local _chi_tmp1149=alias.typeRef;_chi_tmp1146=_chi_tmp1149 end;local aliasTypeRef=_chi_tmp1146;
+do local _chi_tmp1150=alias.typeParameters;_chi_tmp1146=_chi_tmp1150 end;local aliasTypeParams=_chi_tmp1146;
+do local _chi_tmp1151={};setmetatable(_chi_tmp1151, array_meta_table);_chi_tmp1146=_chi_tmp1151 end;local tpNames=_chi_tmp1146;
+do _chi_tmp1146=(1) end;local tpi=_chi_tmp1146;
+do local _chi_tmp1152=__std__lang_array.size(aliasTypeParams);_chi_tmp1146=_chi_tmp1152 end;local tpCount=_chi_tmp1146;
+do local function _chi_tmp1153() return tpi end;local function _chi_tmp1154() return tpCount end;while (_chi_tmp1153() <= _chi_tmp1154()) do do
+local _chi_tmp1155;do local _chi_tmp1156=aliasTypeParams[tpi];_chi_tmp1155=_chi_tmp1156 end;local tp=_chi_tmp1155;
+do local _chi_tmp1157=tp.name;_chi_tmp1155=_chi_tmp1157 end;local tpName=_chi_tmp1155;
+do local _chi_tmp1158=__std__lang_array.push(tpNames,tpName); end;
 tpi=(tpi + (1)); end ::__continue_43:: end;
  end;
-do local _chi_tmp1155=__P_.getTypeTable(tables);_chi_tmp1142=_chi_tmp1155 end;local tt=_chi_tmp1142;
-do local _chi_tmp1156=tt.aliases;_chi_tmp1142=_chi_tmp1156 end;local aliasesMap=_chi_tmp1142;
-do local _chi_tmp1157=__std__lang_map.get(aliasesMap,aliasName);_chi_tmp1142=_chi_tmp1157 end;local existing=_chi_tmp1142;
-do local _chi_tmp1158;if (existing == (nil)) then
-local _chi_tmp1159;do local _chi_tmp1160=__chicc__symbols.resolveType(tt,tpNames,aliasTypeRef,__P_.currentTypeLevel);_chi_tmp1159=_chi_tmp1160 end;local resolved=_chi_tmp1159;
-do local _chi_tmp1161=pkg.moduleName;_chi_tmp1159=_chi_tmp1161 end;local modName=_chi_tmp1159;
-do local _chi_tmp1162=pkg.packageName;_chi_tmp1159=_chi_tmp1162 end;local pkgName=_chi_tmp1159;
-do local _chi_tmp1163={ typeId = { moduleName = modName, packageName = pkgName, name = aliasName }, aliasType = resolved };_chi_tmp1159=_chi_tmp1163 end;local typeAlias=_chi_tmp1159;
-local _chi_tmp1164=__std__lang_map.put(aliasesMap,aliasName,typeAlias);_chi_tmp1158=_chi_tmp1164
+do local _chi_tmp1159=__P_.getTypeTable(tables);_chi_tmp1146=_chi_tmp1159 end;local tt=_chi_tmp1146;
+do local _chi_tmp1160=tt.aliases;_chi_tmp1146=_chi_tmp1160 end;local aliasesMap=_chi_tmp1146;
+do local _chi_tmp1161=__std__lang_map.get(aliasesMap,aliasName);_chi_tmp1146=_chi_tmp1161 end;local existing=_chi_tmp1146;
+do local _chi_tmp1162;if (existing == (nil)) then
+local _chi_tmp1163;do local _chi_tmp1164=__chicc__symbols.resolveType(tt,tpNames,aliasTypeRef,__P_.currentTypeLevel);_chi_tmp1163=_chi_tmp1164 end;local resolved=_chi_tmp1163;
+do local _chi_tmp1165=pkg.moduleName;_chi_tmp1163=_chi_tmp1165 end;local modName=_chi_tmp1163;
+do local _chi_tmp1166=pkg.packageName;_chi_tmp1163=_chi_tmp1166 end;local pkgName=_chi_tmp1163;
+do local _chi_tmp1167={ typeId = { moduleName = modName, packageName = pkgName, name = aliasName }, aliasType = resolved };_chi_tmp1163=_chi_tmp1167 end;local typeAlias=_chi_tmp1163;
+local _chi_tmp1168=__std__lang_map.put(aliasesMap,aliasName,typeAlias);_chi_tmp1162=_chi_tmp1168
  end; end;
 i=(i + (1)); end ::__continue_42:: end;
  end;
-local _chi_tmp1165=__P_.convertStatements(parseProg.code,pkg,tables);return _chi_tmp1165 end;
+local _chi_tmp1169=__P_.convertStatements(parseProg.code,pkg,tables);return _chi_tmp1169 end;
  end;
 do function __P_.typeDeclarationNames(d)
-local _chi_tmp1166;do local _chi_tmp1167={d.name};setmetatable(_chi_tmp1167, array_meta_table);_chi_tmp1166=_chi_tmp1167 end;local names=_chi_tmp1166;
-do local _chi_tmp1168;local _chi_tmp1169 = 'data';if (d.kind == (_chi_tmp1169)) then
+local _chi_tmp1170;do local _chi_tmp1171={d.name};setmetatable(_chi_tmp1171, array_meta_table);_chi_tmp1170=_chi_tmp1171 end;local names=_chi_tmp1170;
+do local _chi_tmp1172;local _chi_tmp1173 = 'data';if (d.kind == (_chi_tmp1173)) then
 for _,ctor in ipairs(d.decl.constructors) do do
-local _chi_tmp1170=__std__lang_array.push(names,ctor.name); end ::__continue_44:: end;
-_chi_tmp1168=nil
+local _chi_tmp1174=__std__lang_array.push(names,ctor.name); end ::__continue_44:: end;
+_chi_tmp1172=nil
  end; end;
 return names end;
  end;
 do function __P_.collectTypeRefNames(ref,out)
-local _chi_tmp1171;if (ref ~= (nil)) then
-local _chi_tmp1172;do _chi_tmp1172=ref.tag end;local tag=_chi_tmp1172;
-local _chi_tmp1173;local _chi_tmp1174 = 'TypeNameRef';local _chi_tmp1176=(tag == (_chi_tmp1174));if not _chi_tmp1176 then local _chi_tmp1175 = 'TypeParameterRef';_chi_tmp1176=(tag == (_chi_tmp1175)) end;if _chi_tmp1176 then
-local _chi_tmp1177=__std__lang_array.push(out,ref.name);_chi_tmp1173=_chi_tmp1177
+local _chi_tmp1175;if (ref ~= (nil)) then
+local _chi_tmp1176;do _chi_tmp1176=ref.tag end;local tag=_chi_tmp1176;
+local _chi_tmp1177;local _chi_tmp1178 = 'TypeNameRef';local _chi_tmp1180=(tag == (_chi_tmp1178));if not _chi_tmp1180 then local _chi_tmp1179 = 'TypeParameterRef';_chi_tmp1180=(tag == (_chi_tmp1179)) end;if _chi_tmp1180 then
+local _chi_tmp1181=__std__lang_array.push(out,ref.name);_chi_tmp1177=_chi_tmp1181
  else
-do local _chi_tmp1178=__P_.collectTypeRefNames(ref.lhs,out); end;
-do local _chi_tmp1179=__P_.collectTypeRefNames(ref.rhs,out); end;
-do local _chi_tmp1180=__P_.collectTypeRefNames(ref.returnType,out); end;
-do local _chi_tmp1181=__P_.collectTypeRefNames(ref.baseType,out); end;
-do for _,a in ipairs(ref.argumentTypeRefs) do do local _chi_tmp1182=__P_.collectTypeRefNames(a,out); end ::__continue_45:: end; end;
-do for _,a in ipairs(ref.typeParameters) do do local _chi_tmp1183=__P_.collectTypeRefNames(a,out); end ::__continue_46:: end; end;
-for _,f in ipairs(ref.fields) do do local _chi_tmp1184=__P_.collectTypeRefNames(f.typeRef,out); end ::__continue_47:: end;_chi_tmp1173=nil
- end;_chi_tmp1171=_chi_tmp1173
- end;local _chi_tmp1185=_chi_tmp1171;return; end;
+do local _chi_tmp1182=__P_.collectTypeRefNames(ref.lhs,out); end;
+do local _chi_tmp1183=__P_.collectTypeRefNames(ref.rhs,out); end;
+do local _chi_tmp1184=__P_.collectTypeRefNames(ref.returnType,out); end;
+do local _chi_tmp1185=__P_.collectTypeRefNames(ref.baseType,out); end;
+do for _,a in ipairs(ref.argumentTypeRefs) do do local _chi_tmp1186=__P_.collectTypeRefNames(a,out); end ::__continue_45:: end; end;
+do for _,a in ipairs(ref.typeParameters) do do local _chi_tmp1187=__P_.collectTypeRefNames(a,out); end ::__continue_46:: end; end;
+for _,f in ipairs(ref.fields) do do local _chi_tmp1188=__P_.collectTypeRefNames(f.typeRef,out); end ::__continue_47:: end;_chi_tmp1177=nil
+ end;_chi_tmp1175=_chi_tmp1177
+ end;local _chi_tmp1189=_chi_tmp1175;return; end;
  end;
 do function __P_.strongConnect(g,v)
-local _chi_tmp1186;do _chi_tmp1186=g.index end;local index=_chi_tmp1186;
-do _chi_tmp1186=g.low end;local low=_chi_tmp1186;
-do _chi_tmp1186=g.onStack end;local onStack=_chi_tmp1186;
+local _chi_tmp1190;do _chi_tmp1190=g.index end;local index=_chi_tmp1190;
+do _chi_tmp1190=g.low end;local low=_chi_tmp1190;
+do _chi_tmp1190=g.onStack end;local onStack=_chi_tmp1190;
 do g.counter=(g.counter + (1)); end;
 do index[v]=g.counter; end;
 do low[v]=g.counter; end;
-do local _chi_tmp1187=__std__lang_array.push(g.stack,v); end;
+do local _chi_tmp1191=__std__lang_array.push(g.stack,v); end;
 do onStack[v]=(true); end;
-do local _chi_tmp1188=g.deps[v];for _,w in ipairs(_chi_tmp1188) do do
-local _chi_tmp1189;local _chi_tmp1190=index[w];if (_chi_tmp1190 == (0)) then
-do local _chi_tmp1191=__P_.strongConnect(g,w); end;
-local _chi_tmp1192;local _chi_tmp1193=low[w];local _chi_tmp1194=low[v];if (_chi_tmp1193 < _chi_tmp1194) then local _chi_tmp1195=low[w];low[v]=_chi_tmp1195;_chi_tmp1192=_chi_tmp1195 end;_chi_tmp1189=_chi_tmp1192
- else local _chi_tmp1196;local _chi_tmp1197=onStack[w];local _chi_tmp1200=_chi_tmp1197;if _chi_tmp1200 then local _chi_tmp1198=index[w];local _chi_tmp1199=low[v];_chi_tmp1200=(_chi_tmp1198 < _chi_tmp1199) end;if _chi_tmp1200 then
-local _chi_tmp1201=index[w];low[v]=_chi_tmp1201;_chi_tmp1196=_chi_tmp1201
- end;_chi_tmp1189=_chi_tmp1196 end; end ::__continue_48:: end;
+do local _chi_tmp1192=g.deps[v];for _,w in ipairs(_chi_tmp1192) do do
+local _chi_tmp1193;local _chi_tmp1194=index[w];if (_chi_tmp1194 == (0)) then
+do local _chi_tmp1195=__P_.strongConnect(g,w); end;
+local _chi_tmp1196;local _chi_tmp1197=low[w];local _chi_tmp1198=low[v];if (_chi_tmp1197 < _chi_tmp1198) then local _chi_tmp1199=low[w];low[v]=_chi_tmp1199;_chi_tmp1196=_chi_tmp1199 end;_chi_tmp1193=_chi_tmp1196
+ else local _chi_tmp1200;local _chi_tmp1201=onStack[w];local _chi_tmp1204=_chi_tmp1201;if _chi_tmp1204 then local _chi_tmp1202=index[w];local _chi_tmp1203=low[v];_chi_tmp1204=(_chi_tmp1202 < _chi_tmp1203) end;if _chi_tmp1204 then
+local _chi_tmp1205=index[w];low[v]=_chi_tmp1205;_chi_tmp1200=_chi_tmp1205
+ end;_chi_tmp1193=_chi_tmp1200 end; end ::__continue_48:: end;
  end;
-local _chi_tmp1202;local _chi_tmp1203=low[v];local _chi_tmp1204=index[v];if (_chi_tmp1203 == _chi_tmp1204) then
-local _chi_tmp1205;do local _chi_tmp1206={};setmetatable(_chi_tmp1206, array_meta_table);_chi_tmp1205=_chi_tmp1206 end;local scc=_chi_tmp1205;
-do _chi_tmp1205=(0) end;local w=_chi_tmp1205;
-do local function _chi_tmp1207() return w end;local function _chi_tmp1208() return v end;while (_chi_tmp1207() ~= _chi_tmp1208()) do do
-do local _chi_tmp1209=__std__lang_array.pop(g.stack);w=_chi_tmp1209; end;
+local _chi_tmp1206;local _chi_tmp1207=low[v];local _chi_tmp1208=index[v];if (_chi_tmp1207 == _chi_tmp1208) then
+local _chi_tmp1209;do local _chi_tmp1210={};setmetatable(_chi_tmp1210, array_meta_table);_chi_tmp1209=_chi_tmp1210 end;local scc=_chi_tmp1209;
+do _chi_tmp1209=(0) end;local w=_chi_tmp1209;
+do local function _chi_tmp1211() return w end;local function _chi_tmp1212() return v end;while (_chi_tmp1211() ~= _chi_tmp1212()) do do
+do local _chi_tmp1213=__std__lang_array.pop(g.stack);w=_chi_tmp1213; end;
 do onStack[w]=(false); end;
-local _chi_tmp1210=__std__lang_array.push(scc,w); end ::__continue_49:: end;
+local _chi_tmp1214=__std__lang_array.push(scc,w); end ::__continue_49:: end;
  end;
-do local _chi_tmp1211=__std__lang_array.sort(scc); end;
-local _chi_tmp1212=__std__lang_array.push(g.sccs,scc);_chi_tmp1202=_chi_tmp1212
- end;local _chi_tmp1213=_chi_tmp1202;return; end;
+do local _chi_tmp1215=__std__lang_array.sort(scc); end;
+local _chi_tmp1216=__std__lang_array.push(g.sccs,scc);_chi_tmp1206=_chi_tmp1216
+ end;local _chi_tmp1217=_chi_tmp1206;return; end;
  end;
 function __P_.orderTypeDeclarations(parseProg)
-local _chi_tmp1214;do local _chi_tmp1215={};setmetatable(_chi_tmp1215, array_meta_table);_chi_tmp1214=_chi_tmp1215 end;local decls=_chi_tmp1214;
+local _chi_tmp1218;do local _chi_tmp1219={};setmetatable(_chi_tmp1219, array_meta_table);_chi_tmp1218=_chi_tmp1219 end;local decls=_chi_tmp1218;
 do for _,alias in ipairs(parseProg.typeAliases) do do
-local _chi_tmp1216 = 'alias';local _chi_tmp1217={kind=(_chi_tmp1216),name=alias.name,decl=alias};setmetatable(_chi_tmp1217, record_meta_table);local _chi_tmp1218=__std__lang_array.push(decls,_chi_tmp1217); end ::__continue_50:: end;
+local _chi_tmp1220 = 'alias';local _chi_tmp1221={kind=(_chi_tmp1220),name=alias.name,decl=alias};setmetatable(_chi_tmp1221, record_meta_table);local _chi_tmp1222=__std__lang_array.push(decls,_chi_tmp1221); end ::__continue_50:: end;
  end;
 do for _,vdef in ipairs(parseProg.variantTypes) do do
-local _chi_tmp1219 = 'data';local _chi_tmp1220={kind=(_chi_tmp1219),name=vdef.typeName,decl=vdef};setmetatable(_chi_tmp1220, record_meta_table);local _chi_tmp1221=__std__lang_array.push(decls,_chi_tmp1220); end ::__continue_51:: end;
+local _chi_tmp1223 = 'data';local _chi_tmp1224={kind=(_chi_tmp1223),name=vdef.typeName,decl=vdef};setmetatable(_chi_tmp1224, record_meta_table);local _chi_tmp1225=__std__lang_array.push(decls,_chi_tmp1224); end ::__continue_51:: end;
  end;
-do local _chi_tmp1222=__std__lang_map.emptyMap();_chi_tmp1214=_chi_tmp1222 end;local declOf=_chi_tmp1214;
+do local _chi_tmp1226=__std__lang_map.emptyMap();_chi_tmp1218=_chi_tmp1226 end;local declOf=_chi_tmp1218;
 do for i,d in ipairs(decls) do do
-local _chi_tmp1223=__P_.typeDeclarationNames(d);for _,name in ipairs(_chi_tmp1223) do do
-local _chi_tmp1224=__std__lang_map.put(declOf,name,i); end ::__continue_53:: end;
+local _chi_tmp1227=__P_.typeDeclarationNames(d);for _,name in ipairs(_chi_tmp1227) do do
+local _chi_tmp1228=__std__lang_map.put(declOf,name,i); end ::__continue_53:: end;
  end ::__continue_52:: end;
  end;
-do local _chi_tmp1225=__std__lang_array.size(decls);_chi_tmp1214=_chi_tmp1225 end;local n=_chi_tmp1214;
-do local _chi_tmp1226={};setmetatable(_chi_tmp1226, array_meta_table);local _chi_tmp1227={};setmetatable(_chi_tmp1227, array_meta_table);local _chi_tmp1228={};setmetatable(_chi_tmp1228, array_meta_table);local _chi_tmp1229={};setmetatable(_chi_tmp1229, array_meta_table);local _chi_tmp1230={};setmetatable(_chi_tmp1230, array_meta_table);local _chi_tmp1231={};setmetatable(_chi_tmp1231, array_meta_table);local _chi_tmp1232={deps=_chi_tmp1226,index=_chi_tmp1227,low=_chi_tmp1228,onStack=_chi_tmp1229,stack=_chi_tmp1230,counter=(0),sccs=_chi_tmp1231};setmetatable(_chi_tmp1232, record_meta_table);_chi_tmp1214=_chi_tmp1232 end;local g=_chi_tmp1214;
+do local _chi_tmp1229=__std__lang_array.size(decls);_chi_tmp1218=_chi_tmp1229 end;local n=_chi_tmp1218;
+do local _chi_tmp1230={};setmetatable(_chi_tmp1230, array_meta_table);local _chi_tmp1231={};setmetatable(_chi_tmp1231, array_meta_table);local _chi_tmp1232={};setmetatable(_chi_tmp1232, array_meta_table);local _chi_tmp1233={};setmetatable(_chi_tmp1233, array_meta_table);local _chi_tmp1234={};setmetatable(_chi_tmp1234, array_meta_table);local _chi_tmp1235={};setmetatable(_chi_tmp1235, array_meta_table);local _chi_tmp1236={deps=_chi_tmp1230,index=_chi_tmp1231,low=_chi_tmp1232,onStack=_chi_tmp1233,stack=_chi_tmp1234,counter=(0),sccs=_chi_tmp1235};setmetatable(_chi_tmp1236, record_meta_table);_chi_tmp1218=_chi_tmp1236 end;local g=_chi_tmp1218;
 do for i,d in ipairs(decls) do do
-local _chi_tmp1233;do local _chi_tmp1234={};setmetatable(_chi_tmp1234, array_meta_table);_chi_tmp1233=_chi_tmp1234 end;local params=_chi_tmp1233;
+local _chi_tmp1237;do local _chi_tmp1238={};setmetatable(_chi_tmp1238, array_meta_table);_chi_tmp1237=_chi_tmp1238 end;local params=_chi_tmp1237;
 do for _,tp in ipairs(d.decl.typeParameters) do do
-local _chi_tmp1235=__std__lang_array.push(params,tp.name); end ::__continue_55:: end;
+local _chi_tmp1239=__std__lang_array.push(params,tp.name); end ::__continue_55:: end;
  end;
-do local _chi_tmp1236={};setmetatable(_chi_tmp1236, array_meta_table);_chi_tmp1233=_chi_tmp1236 end;local names=_chi_tmp1233;
-do local _chi_tmp1237;local _chi_tmp1238 = 'alias';if (d.kind == (_chi_tmp1238)) then
-local _chi_tmp1239=__P_.collectTypeRefNames(d.decl.typeRef,names);_chi_tmp1237=_chi_tmp1239
+do local _chi_tmp1240={};setmetatable(_chi_tmp1240, array_meta_table);_chi_tmp1237=_chi_tmp1240 end;local names=_chi_tmp1237;
+do local _chi_tmp1241;local _chi_tmp1242 = 'alias';if (d.kind == (_chi_tmp1242)) then
+local _chi_tmp1243=__P_.collectTypeRefNames(d.decl.typeRef,names);_chi_tmp1241=_chi_tmp1243
  else
 for _,ctor in ipairs(d.decl.constructors) do do
 for _,field in ipairs(ctor.fields) do do
-local _chi_tmp1240=__P_.collectTypeRefNames(field.typeRef,names); end ::__continue_57:: end;
+local _chi_tmp1244=__P_.collectTypeRefNames(field.typeRef,names); end ::__continue_57:: end;
  end ::__continue_56:: end;
-_chi_tmp1237=nil
+_chi_tmp1241=nil
  end; end;
-do local _chi_tmp1241={};setmetatable(_chi_tmp1241, array_meta_table);_chi_tmp1233=_chi_tmp1241 end;local deps=_chi_tmp1233;
+do local _chi_tmp1245={};setmetatable(_chi_tmp1245, array_meta_table);_chi_tmp1237=_chi_tmp1245 end;local deps=_chi_tmp1237;
 do for _,name in ipairs(names) do do
-local _chi_tmp1242;do local _chi_tmp1243=__std__lang_map.getOrDefault(declOf,name,(0));_chi_tmp1242=_chi_tmp1243 end;local j=_chi_tmp1242;
-local _chi_tmp1244;local _chi_tmp1246=((j ~= (0)) and (j ~= i));if _chi_tmp1246 then local _chi_tmp1245=__chicc__symbols.arrayContains(params,name);_chi_tmp1246=(_chi_tmp1245 == (false)) end;if _chi_tmp1246 then
-local _chi_tmp1247=__std__lang_array.push(deps,j);_chi_tmp1244=_chi_tmp1247
+local _chi_tmp1246;do local _chi_tmp1247=__std__lang_map.getOrDefault(declOf,name,(0));_chi_tmp1246=_chi_tmp1247 end;local j=_chi_tmp1246;
+local _chi_tmp1248;local _chi_tmp1250=((j ~= (0)) and (j ~= i));if _chi_tmp1250 then local _chi_tmp1249=__chicc__symbols.arrayContains(params,name);_chi_tmp1250=(_chi_tmp1249 == (false)) end;if _chi_tmp1250 then
+local _chi_tmp1251=__std__lang_array.push(deps,j);_chi_tmp1248=_chi_tmp1251
  end; end ::__continue_58:: end;
  end;
-do local _chi_tmp1248=__std__lang_array.push(g.deps,deps); end;
-do local _chi_tmp1249=__std__lang_array.push(g.index,(0)); end;
-do local _chi_tmp1250=__std__lang_array.push(g.low,(0)); end;
-local _chi_tmp1251=__std__lang_array.push(g.onStack,(false)); end ::__continue_54:: end;
+do local _chi_tmp1252=__std__lang_array.push(g.deps,deps); end;
+do local _chi_tmp1253=__std__lang_array.push(g.index,(0)); end;
+do local _chi_tmp1254=__std__lang_array.push(g.low,(0)); end;
+local _chi_tmp1255=__std__lang_array.push(g.onStack,(false)); end ::__continue_54:: end;
  end;
-do _chi_tmp1214=(1) end;local v=_chi_tmp1214;
-do local function _chi_tmp1252() return v end;local function _chi_tmp1253() return n end;while (_chi_tmp1252() <= _chi_tmp1253()) do do
-do local _chi_tmp1254;local _chi_tmp1255=g.index[v];if (_chi_tmp1255 == (0)) then
-local _chi_tmp1256=__P_.strongConnect(g,v);_chi_tmp1254=_chi_tmp1256
+do _chi_tmp1218=(1) end;local v=_chi_tmp1218;
+do local function _chi_tmp1256() return v end;local function _chi_tmp1257() return n end;while (_chi_tmp1256() <= _chi_tmp1257()) do do
+do local _chi_tmp1258;local _chi_tmp1259=g.index[v];if (_chi_tmp1259 == (0)) then
+local _chi_tmp1260=__P_.strongConnect(g,v);_chi_tmp1258=_chi_tmp1260
  end; end;
 v=(v + (1)); end ::__continue_59:: end;
  end;
-do local _chi_tmp1257={};setmetatable(_chi_tmp1257, array_meta_table);_chi_tmp1214=_chi_tmp1257 end;local order=_chi_tmp1214;
-do local _chi_tmp1258={};setmetatable(_chi_tmp1258, array_meta_table);_chi_tmp1214=_chi_tmp1258 end;local cycles=_chi_tmp1214;
+do local _chi_tmp1261={};setmetatable(_chi_tmp1261, array_meta_table);_chi_tmp1218=_chi_tmp1261 end;local order=_chi_tmp1218;
+do local _chi_tmp1262={};setmetatable(_chi_tmp1262, array_meta_table);_chi_tmp1218=_chi_tmp1262 end;local cycles=_chi_tmp1218;
 do for _,scc in ipairs(g.sccs) do do
-local _chi_tmp1259;do local _chi_tmp1260={};setmetatable(_chi_tmp1260, array_meta_table);_chi_tmp1259=_chi_tmp1260 end;local members=_chi_tmp1259;
+local _chi_tmp1263;do local _chi_tmp1264={};setmetatable(_chi_tmp1264, array_meta_table);_chi_tmp1263=_chi_tmp1264 end;local members=_chi_tmp1263;
 do for _,m in ipairs(scc) do do
-do local _chi_tmp1261=decls[m];local _chi_tmp1262=__std__lang_array.push(members,_chi_tmp1261); end;
-local _chi_tmp1263=decls[m];local _chi_tmp1264=__std__lang_array.push(order,_chi_tmp1263); end ::__continue_61:: end;
+do local _chi_tmp1265=decls[m];local _chi_tmp1266=__std__lang_array.push(members,_chi_tmp1265); end;
+local _chi_tmp1267=decls[m];local _chi_tmp1268=__std__lang_array.push(order,_chi_tmp1267); end ::__continue_61:: end;
  end;
-local _chi_tmp1265;local _chi_tmp1266=__std__lang_array.size(members);if (_chi_tmp1266 > (1)) then
-local _chi_tmp1267=__std__lang_array.push(cycles,members);_chi_tmp1265=_chi_tmp1267
+local _chi_tmp1269;local _chi_tmp1270=__std__lang_array.size(members);if (_chi_tmp1270 > (1)) then
+local _chi_tmp1271=__std__lang_array.push(cycles,members);_chi_tmp1269=_chi_tmp1271
  end; end ::__continue_60:: end;
  end;
-local _chi_tmp1268={order=order,cycles=cycles};setmetatable(_chi_tmp1268, record_meta_table);return _chi_tmp1268 end;
+local _chi_tmp1272={order=order,cycles=cycles};setmetatable(_chi_tmp1272, record_meta_table);return _chi_tmp1272 end;
 return __P_
- end;local _chi_info=debug.getinfo(_chi_run,'S');local _chi_source=_chi_info.source;local _chi_short_source=_chi_info.short_src;if string.sub(_chi_source,1,1)=='@' then _chi_source=string.sub(_chi_source,2) end;_chi_line_map[2]=14;_chi_line_map[3]=15;_chi_line_map[4]=16;_chi_line_map[5]=17;_chi_line_map[6]=18;_chi_line_map[7]=19;_chi_line_map[8]=23;_chi_line_map[9]=24;_chi_line_map[10]=25;_chi_line_map[11]=24;_chi_line_map[12]=27;_chi_line_map[13]=24;_chi_line_map[14]=23;_chi_line_map[15]=31;_chi_line_map[16]=32;_chi_line_map[17]=33;_chi_line_map[18]=34;_chi_line_map[19]=31;_chi_line_map[20]=37;_chi_line_map[21]=38;_chi_line_map[22]=37;_chi_line_map[23]=41;_chi_line_map[24]=42;_chi_line_map[25]=41;_chi_line_map[26]=45;_chi_line_map[27]=46;_chi_line_map[28]=47;_chi_line_map[29]=48;_chi_line_map[30]=49;_chi_line_map[31]=50;_chi_line_map[32]=51;_chi_line_map[33]=52;_chi_line_map[34]=53;_chi_line_map[35]=54;_chi_line_map[36]=52;_chi_line_map[37]=56;_chi_line_map[38]=57;_chi_line_map[39]=58;_chi_line_map[40]=59;_chi_line_map[41]=60;_chi_line_map[42]=59;_chi_line_map[43]=62;_chi_line_map[44]=50;_chi_line_map[45]=64;_chi_line_map[46]=48;_chi_line_map[47]=66;_chi_line_map[48]=46;_chi_line_map[49]=69;_chi_line_map[50]=70;_chi_line_map[51]=71;_chi_line_map[52]=72;_chi_line_map[53]=73;_chi_line_map[54]=74;_chi_line_map[55]=72;_chi_line_map[56]=76;_chi_line_map[57]=69;_chi_line_map[58]=78;_chi_line_map[59]=79;_chi_line_map[60]=80;_chi_line_map[61]=81;_chi_line_map[62]=82;_chi_line_map[63]=83;_chi_line_map[64]=84;_chi_line_map[65]=80;_chi_line_map[66]=86;_chi_line_map[67]=69;_chi_line_map[68]=88;_chi_line_map[69]=69;_chi_line_map[70]=90;_chi_line_map[71]=69;_chi_line_map[72]=92;_chi_line_map[73]=69;_chi_line_map[74]=94;_chi_line_map[75]=69;_chi_line_map[76]=96;_chi_line_map[77]=69;_chi_line_map[78]=45;_chi_line_map[79]=102;_chi_line_map[80]=103;_chi_line_map[81]=104;_chi_line_map[82]=105;_chi_line_map[83]=106;_chi_line_map[84]=107;_chi_line_map[85]=108;_chi_line_map[86]=106;_chi_line_map[87]=110;_chi_line_map[88]=102;_chi_line_map[89]=115;_chi_line_map[90]=116;_chi_line_map[91]=117;_chi_line_map[92]=115;_chi_line_map[93]=122;_chi_line_map[94]=123;_chi_line_map[95]=124;_chi_line_map[96]=125;_chi_line_map[97]=126;_chi_line_map[98]=127;_chi_line_map[99]=128;_chi_line_map[100]=124;_chi_line_map[101]=132;_chi_line_map[102]=133;_chi_line_map[103]=134;_chi_line_map[104]=135;_chi_line_map[105]=133;_chi_line_map[106]=137;_chi_line_map[107]=138;_chi_line_map[108]=139;_chi_line_map[109]=122;_chi_line_map[110]=142;_chi_line_map[111]=143;_chi_line_map[112]=142;_chi_line_map[113]=148;_chi_line_map[114]=149;_chi_line_map[115]=150;_chi_line_map[116]=151;_chi_line_map[117]=152;_chi_line_map[118]=148;_chi_line_map[119]=156;_chi_line_map[120]=157;_chi_line_map[121]=158;_chi_line_map[122]=159;_chi_line_map[123]=160;_chi_line_map[124]=158;_chi_line_map[125]=162;_chi_line_map[126]=163;_chi_line_map[127]=164;_chi_line_map[128]=165;_chi_line_map[129]=166;_chi_line_map[130]=158;_chi_line_map[131]=156;_chi_line_map[132]=170;_chi_line_map[133]=171;_chi_line_map[134]=172;_chi_line_map[135]=173;_chi_line_map[136]=172;_chi_line_map[137]=175;_chi_line_map[138]=172;_chi_line_map[139]=170;_chi_line_map[140]=184;_chi_line_map[141]=185;_chi_line_map[142]=186;_chi_line_map[143]=187;_chi_line_map[144]=188;_chi_line_map[145]=189;_chi_line_map[146]=190;_chi_line_map[147]=191;_chi_line_map[148]=192;_chi_line_map[149]=193;_chi_line_map[150]=194;_chi_line_map[151]=198;_chi_line_map[152]=199;_chi_line_map[153]=200;_chi_line_map[154]=201;_chi_line_map[155]=202;_chi_line_map[156]=203;_chi_line_map[157]=204;_chi_line_map[158]=207;_chi_line_map[159]=208;_chi_line_map[160]=210;_chi_line_map[161]=211;_chi_line_map[162]=212;_chi_line_map[163]=213;_chi_line_map[164]=214;_chi_line_map[165]=215;_chi_line_map[166]=216;_chi_line_map[167]=217;_chi_line_map[168]=213;_chi_line_map[169]=219;_chi_line_map[170]=220;_chi_line_map[171]=222;_chi_line_map[172]=224;_chi_line_map[173]=225;_chi_line_map[174]=226;_chi_line_map[175]=227;_chi_line_map[176]=228;_chi_line_map[177]=229;_chi_line_map[178]=230;_chi_line_map[179]=231;_chi_line_map[180]=232;_chi_line_map[181]=234;_chi_line_map[182]=235;_chi_line_map[183]=236;_chi_line_map[184]=235;_chi_line_map[185]=238;_chi_line_map[186]=239;_chi_line_map[187]=240;_chi_line_map[188]=228;_chi_line_map[189]=244;_chi_line_map[190]=245;_chi_line_map[191]=246;_chi_line_map[192]=245;_chi_line_map[193]=248;_chi_line_map[194]=250;_chi_line_map[195]=253;_chi_line_map[196]=254;_chi_line_map[197]=256;_chi_line_map[198]=257;_chi_line_map[199]=259;_chi_line_map[200]=260;_chi_line_map[201]=263;_chi_line_map[202]=265;_chi_line_map[203]=198;_chi_line_map[204]=270;_chi_line_map[205]=271;_chi_line_map[206]=272;_chi_line_map[207]=274;_chi_line_map[208]=275;_chi_line_map[209]=274;_chi_line_map[210]=277;_chi_line_map[211]=278;_chi_line_map[212]=274;_chi_line_map[213]=280;_chi_line_map[214]=274;_chi_line_map[215]=282;_chi_line_map[216]=283;_chi_line_map[217]=284;_chi_line_map[218]=283;_chi_line_map[219]=274;_chi_line_map[220]=286;_chi_line_map[221]=287;_chi_line_map[222]=274;_chi_line_map[223]=289;_chi_line_map[224]=290;_chi_line_map[225]=274;_chi_line_map[226]=292;_chi_line_map[227]=293;_chi_line_map[228]=294;_chi_line_map[229]=274;_chi_line_map[230]=296;_chi_line_map[231]=297;_chi_line_map[232]=298;_chi_line_map[233]=299;_chi_line_map[234]=300;_chi_line_map[235]=301;_chi_line_map[236]=302;_chi_line_map[237]=303;_chi_line_map[238]=304;_chi_line_map[239]=300;_chi_line_map[240]=306;_chi_line_map[241]=274;_chi_line_map[242]=308;_chi_line_map[243]=274;_chi_line_map[244]=310;_chi_line_map[245]=274;_chi_line_map[246]=312;_chi_line_map[247]=274;_chi_line_map[248]=314;_chi_line_map[249]=315;_chi_line_map[250]=316;_chi_line_map[251]=274;_chi_line_map[252]=318;_chi_line_map[253]=319;_chi_line_map[254]=320;_chi_line_map[255]=321;_chi_line_map[256]=322;_chi_line_map[257]=274;_chi_line_map[258]=324;_chi_line_map[259]=325;_chi_line_map[260]=326;_chi_line_map[261]=274;_chi_line_map[262]=328;_chi_line_map[263]=329;_chi_line_map[264]=330;_chi_line_map[265]=331;_chi_line_map[266]=274;_chi_line_map[267]=333;_chi_line_map[268]=274;_chi_line_map[269]=335;_chi_line_map[270]=274;_chi_line_map[271]=337;_chi_line_map[272]=274;_chi_line_map[273]=339;_chi_line_map[274]=340;_chi_line_map[275]=341;_chi_line_map[276]=342;_chi_line_map[277]=343;_chi_line_map[278]=274;_chi_line_map[279]=345;_chi_line_map[280]=346;_chi_line_map[281]=347;_chi_line_map[282]=274;_chi_line_map[283]=349;_chi_line_map[284]=274;_chi_line_map[285]=351;_chi_line_map[286]=274;_chi_line_map[287]=353;_chi_line_map[288]=354;_chi_line_map[289]=355;_chi_line_map[290]=274;_chi_line_map[291]=357;_chi_line_map[292]=274;_chi_line_map[293]=359;_chi_line_map[294]=274;_chi_line_map[295]=361;_chi_line_map[296]=362;_chi_line_map[297]=274;_chi_line_map[298]=364;_chi_line_map[299]=365;_chi_line_map[300]=366;_chi_line_map[301]=367;_chi_line_map[302]=274;_chi_line_map[303]=369;_chi_line_map[304]=370;_chi_line_map[305]=371;_chi_line_map[306]=372;_chi_line_map[307]=274;_chi_line_map[308]=374;_chi_line_map[309]=375;_chi_line_map[310]=376;_chi_line_map[311]=377;_chi_line_map[312]=274;_chi_line_map[313]=379;_chi_line_map[314]=274;_chi_line_map[315]=381;_chi_line_map[316]=382;_chi_line_map[317]=383;_chi_line_map[318]=384;_chi_line_map[319]=274;_chi_line_map[320]=386;_chi_line_map[321]=387;_chi_line_map[322]=388;_chi_line_map[323]=389;_chi_line_map[324]=390;_chi_line_map[325]=391;_chi_line_map[326]=392;_chi_line_map[327]=393;_chi_line_map[328]=390;_chi_line_map[329]=395;_chi_line_map[330]=274;_chi_line_map[331]=397;_chi_line_map[332]=398;_chi_line_map[333]=399;_chi_line_map[334]=400;_chi_line_map[335]=401;_chi_line_map[336]=402;_chi_line_map[337]=403;_chi_line_map[338]=404;_chi_line_map[339]=405;_chi_line_map[340]=406;_chi_line_map[341]=407;_chi_line_map[342]=401;_chi_line_map[343]=409;_chi_line_map[344]=274;_chi_line_map[345]=411;_chi_line_map[346]=274;_chi_line_map[347]=413;_chi_line_map[348]=274;_chi_line_map[349]=415;_chi_line_map[350]=274;_chi_line_map[351]=417;_chi_line_map[352]=418;_chi_line_map[353]=417;_chi_line_map[354]=420;_chi_line_map[355]=417;_chi_line_map[356]=274;_chi_line_map[357]=424;_chi_line_map[358]=425;_chi_line_map[359]=274;_chi_line_map[360]=270;_chi_line_map[361]=431;_chi_line_map[362]=432;_chi_line_map[363]=433;_chi_line_map[364]=434;_chi_line_map[365]=436;_chi_line_map[366]=437;_chi_line_map[367]=438;_chi_line_map[368]=439;_chi_line_map[369]=441;_chi_line_map[370]=442;_chi_line_map[371]=443;_chi_line_map[372]=444;_chi_line_map[373]=445;_chi_line_map[374]=446;_chi_line_map[375]=447;_chi_line_map[376]=448;_chi_line_map[377]=449;_chi_line_map[378]=450;_chi_line_map[379]=451;_chi_line_map[380]=452;_chi_line_map[381]=454;_chi_line_map[382]=455;_chi_line_map[383]=456;_chi_line_map[384]=457;_chi_line_map[385]=455;_chi_line_map[386]=460;_chi_line_map[387]=461;_chi_line_map[388]=462;_chi_line_map[389]=463;_chi_line_map[390]=460;_chi_line_map[391]=466;_chi_line_map[392]=467;_chi_line_map[393]=470;_chi_line_map[394]=471;_chi_line_map[395]=470;_chi_line_map[396]=473;_chi_line_map[397]=474;_chi_line_map[398]=470;_chi_line_map[399]=477;_chi_line_map[400]=447;_chi_line_map[401]=481;_chi_line_map[402]=482;_chi_line_map[403]=485;_chi_line_map[404]=487;_chi_line_map[405]=489;_chi_line_map[406]=491;_chi_line_map[407]=493;_chi_line_map[408]=494;_chi_line_map[409]=495;_chi_line_map[410]=496;_chi_line_map[411]=431;_chi_line_map[412]=499;_chi_line_map[413]=507;_chi_line_map[414]=508;_chi_line_map[415]=507;_chi_line_map[416]=511;_chi_line_map[417]=512;_chi_line_map[418]=513;_chi_line_map[419]=514;_chi_line_map[420]=515;_chi_line_map[421]=516;_chi_line_map[422]=517;_chi_line_map[423]=518;_chi_line_map[424]=520;_chi_line_map[425]=521;_chi_line_map[426]=522;_chi_line_map[427]=523;_chi_line_map[428]=524;_chi_line_map[429]=525;_chi_line_map[430]=526;_chi_line_map[431]=527;_chi_line_map[432]=528;_chi_line_map[433]=529;_chi_line_map[434]=530;_chi_line_map[435]=531;_chi_line_map[436]=529;_chi_line_map[437]=533;_chi_line_map[438]=529;_chi_line_map[439]=535;_chi_line_map[440]=536;_chi_line_map[441]=535;_chi_line_map[442]=538;_chi_line_map[443]=525;_chi_line_map[444]=541;_chi_line_map[445]=542;_chi_line_map[446]=543;_chi_line_map[447]=542;_chi_line_map[448]=547;_chi_line_map[449]=548;_chi_line_map[450]=549;_chi_line_map[451]=550;_chi_line_map[452]=551;_chi_line_map[453]=552;_chi_line_map[454]=550;_chi_line_map[455]=554;_chi_line_map[456]=555;_chi_line_map[457]=557;_chi_line_map[458]=558;_chi_line_map[459]=559;_chi_line_map[460]=511;_chi_line_map[461]=562;_chi_line_map[462]=563;_chi_line_map[463]=564;_chi_line_map[464]=565;_chi_line_map[465]=566;_chi_line_map[466]=567;_chi_line_map[467]=568;_chi_line_map[468]=569;_chi_line_map[469]=570;_chi_line_map[470]=572;_chi_line_map[471]=573;_chi_line_map[472]=574;_chi_line_map[473]=575;_chi_line_map[474]=578;_chi_line_map[475]=579;_chi_line_map[476]=580;_chi_line_map[477]=581;_chi_line_map[478]=584;_chi_line_map[479]=585;_chi_line_map[480]=586;_chi_line_map[481]=587;_chi_line_map[482]=588;_chi_line_map[483]=589;_chi_line_map[484]=590;_chi_line_map[485]=591;_chi_line_map[486]=592;_chi_line_map[487]=594;_chi_line_map[488]=596;_chi_line_map[489]=597;_chi_line_map[490]=598;_chi_line_map[491]=596;_chi_line_map[492]=601;_chi_line_map[493]=602;_chi_line_map[494]=603;_chi_line_map[495]=587;_chi_line_map[496]=607;_chi_line_map[497]=608;_chi_line_map[498]=609;_chi_line_map[499]=613;_chi_line_map[500]=614;_chi_line_map[501]=615;_chi_line_map[502]=616;_chi_line_map[503]=615;_chi_line_map[504]=613;_chi_line_map[505]=620;_chi_line_map[506]=623;_chi_line_map[507]=624;_chi_line_map[508]=626;_chi_line_map[509]=627;_chi_line_map[510]=629;_chi_line_map[511]=630;_chi_line_map[512]=631;_chi_line_map[513]=562;_chi_line_map[514]=634;_chi_line_map[515]=635;_chi_line_map[516]=637;_chi_line_map[517]=638;_chi_line_map[518]=634;_chi_line_map[519]=641;_chi_line_map[520]=647;_chi_line_map[521]=648;_chi_line_map[522]=649;_chi_line_map[523]=647;_chi_line_map[524]=653;_chi_line_map[525]=654;_chi_line_map[526]=655;_chi_line_map[527]=656;_chi_line_map[528]=657;_chi_line_map[529]=653;_chi_line_map[530]=660;_chi_line_map[531]=661;_chi_line_map[532]=662;_chi_line_map[533]=663;_chi_line_map[534]=666;_chi_line_map[535]=667;_chi_line_map[536]=666;_chi_line_map[537]=670;_chi_line_map[538]=672;_chi_line_map[539]=673;_chi_line_map[540]=674;_chi_line_map[541]=675;_chi_line_map[542]=676;_chi_line_map[543]=677;_chi_line_map[544]=678;_chi_line_map[545]=675;_chi_line_map[546]=681;_chi_line_map[547]=660;_chi_line_map[548]=684;_chi_line_map[549]=690;_chi_line_map[550]=691;_chi_line_map[551]=692;_chi_line_map[552]=693;_chi_line_map[553]=694;_chi_line_map[554]=695;_chi_line_map[555]=696;_chi_line_map[556]=695;_chi_line_map[557]=698;_chi_line_map[558]=699;_chi_line_map[559]=700;_chi_line_map[560]=701;_chi_line_map[561]=702;_chi_line_map[562]=703;_chi_line_map[563]=704;_chi_line_map[564]=705;_chi_line_map[565]=701;_chi_line_map[566]=707;_chi_line_map[567]=708;_chi_line_map[568]=709;_chi_line_map[569]=710;_chi_line_map[570]=708;_chi_line_map[571]=695;_chi_line_map[572]=713;_chi_line_map[573]=693;_chi_line_map[574]=715;_chi_line_map[575]=690;_chi_line_map[576]=718;_chi_line_map[577]=722;_chi_line_map[578]=723;_chi_line_map[579]=724;_chi_line_map[580]=726;_chi_line_map[581]=727;_chi_line_map[582]=728;_chi_line_map[583]=729;_chi_line_map[584]=730;_chi_line_map[585]=731;_chi_line_map[586]=733;_chi_line_map[587]=722;_chi_line_map[588]=736;_chi_line_map[589]=740;_chi_line_map[590]=741;_chi_line_map[591]=742;_chi_line_map[592]=743;_chi_line_map[593]=744;_chi_line_map[594]=745;_chi_line_map[595]=746;_chi_line_map[596]=748;_chi_line_map[597]=750;_chi_line_map[598]=752;_chi_line_map[599]=753;_chi_line_map[600]=754;_chi_line_map[601]=755;_chi_line_map[602]=753;_chi_line_map[603]=759;_chi_line_map[604]=761;_chi_line_map[605]=762;_chi_line_map[606]=763;_chi_line_map[607]=762;_chi_line_map[608]=765;_chi_line_map[609]=766;_chi_line_map[610]=768;_chi_line_map[611]=740;_chi_line_map[612]=771;_chi_line_map[613]=776;_chi_line_map[614]=777;_chi_line_map[615]=778;_chi_line_map[616]=779;_chi_line_map[617]=780;_chi_line_map[618]=781;_chi_line_map[619]=776;_chi_line_map[620]=784;_chi_line_map[621]=785;_chi_line_map[622]=786;_chi_line_map[623]=787;_chi_line_map[624]=789;_chi_line_map[625]=792;_chi_line_map[626]=793;_chi_line_map[627]=792;_chi_line_map[628]=797;_chi_line_map[629]=798;_chi_line_map[630]=799;_chi_line_map[631]=797;_chi_line_map[632]=804;_chi_line_map[633]=805;_chi_line_map[634]=806;_chi_line_map[635]=807;_chi_line_map[636]=809;_chi_line_map[637]=810;_chi_line_map[638]=812;_chi_line_map[639]=813;_chi_line_map[640]=814;_chi_line_map[641]=815;_chi_line_map[642]=816;_chi_line_map[643]=813;_chi_line_map[644]=818;_chi_line_map[645]=813;_chi_line_map[646]=822;_chi_line_map[647]=823;_chi_line_map[648]=824;_chi_line_map[649]=825;_chi_line_map[650]=826;_chi_line_map[651]=827;_chi_line_map[652]=829;_chi_line_map[653]=830;_chi_line_map[654]=831;_chi_line_map[655]=832;_chi_line_map[656]=823;_chi_line_map[657]=835;_chi_line_map[658]=784;_chi_line_map[659]=838;_chi_line_map[660]=842;_chi_line_map[661]=843;_chi_line_map[662]=844;_chi_line_map[663]=845;_chi_line_map[664]=846;_chi_line_map[665]=847;_chi_line_map[666]=848;_chi_line_map[667]=851;_chi_line_map[668]=852;_chi_line_map[669]=853;_chi_line_map[670]=854;_chi_line_map[671]=855;_chi_line_map[672]=856;_chi_line_map[673]=857;_chi_line_map[674]=855;_chi_line_map[675]=860;_chi_line_map[676]=861;_chi_line_map[677]=862;_chi_line_map[678]=864;_chi_line_map[679]=865;_chi_line_map[680]=866;_chi_line_map[681]=867;_chi_line_map[682]=869;_chi_line_map[683]=842;_chi_line_map[684]=872;_chi_line_map[685]=876;_chi_line_map[686]=877;_chi_line_map[687]=878;_chi_line_map[688]=879;_chi_line_map[689]=880;_chi_line_map[690]=882;_chi_line_map[691]=883;_chi_line_map[692]=884;_chi_line_map[693]=885;_chi_line_map[694]=887;_chi_line_map[695]=888;_chi_line_map[696]=889;_chi_line_map[697]=890;_chi_line_map[698]=891;_chi_line_map[699]=892;_chi_line_map[700]=893;_chi_line_map[701]=894;_chi_line_map[702]=890;_chi_line_map[703]=888;_chi_line_map[704]=898;_chi_line_map[705]=899;_chi_line_map[706]=883;_chi_line_map[707]=903;_chi_line_map[708]=904;_chi_line_map[709]=876;_chi_line_map[710]=907;_chi_line_map[711]=911;_chi_line_map[712]=912;_chi_line_map[713]=913;_chi_line_map[714]=914;_chi_line_map[715]=916;_chi_line_map[716]=917;_chi_line_map[717]=920;_chi_line_map[718]=921;_chi_line_map[719]=924;_chi_line_map[720]=927;_chi_line_map[721]=928;_chi_line_map[722]=929;_chi_line_map[723]=930;_chi_line_map[724]=932;_chi_line_map[725]=911;_chi_line_map[726]=935;_chi_line_map[727]=939;_chi_line_map[728]=940;_chi_line_map[729]=941;_chi_line_map[730]=942;_chi_line_map[731]=944;_chi_line_map[732]=946;_chi_line_map[733]=947;_chi_line_map[734]=948;_chi_line_map[735]=949;_chi_line_map[736]=950;_chi_line_map[737]=951;_chi_line_map[738]=952;_chi_line_map[739]=953;_chi_line_map[740]=954;_chi_line_map[741]=957;_chi_line_map[742]=958;_chi_line_map[743]=959;_chi_line_map[744]=962;_chi_line_map[745]=963;_chi_line_map[746]=964;_chi_line_map[747]=967;_chi_line_map[748]=968;_chi_line_map[749]=969;_chi_line_map[750]=970;_chi_line_map[751]=971;_chi_line_map[752]=972;_chi_line_map[753]=970;_chi_line_map[754]=976;_chi_line_map[755]=979;_chi_line_map[756]=980;_chi_line_map[757]=981;_chi_line_map[758]=982;_chi_line_map[759]=983;_chi_line_map[760]=981;_chi_line_map[761]=986;_chi_line_map[762]=988;_chi_line_map[763]=989;_chi_line_map[764]=949;_chi_line_map[765]=992;_chi_line_map[766]=939;_chi_line_map[767]=995;_chi_line_map[768]=1002;_chi_line_map[769]=1007;_chi_line_map[770]=1008;_chi_line_map[771]=1009;_chi_line_map[772]=1010;_chi_line_map[773]=1011;_chi_line_map[774]=1012;_chi_line_map[775]=1013;_chi_line_map[776]=1014;_chi_line_map[777]=1012;_chi_line_map[778]=1011;_chi_line_map[779]=1010;_chi_line_map[780]=1007;_chi_line_map[781]=1020;_chi_line_map[782]=1021;_chi_line_map[783]=1022;_chi_line_map[784]=1023;_chi_line_map[785]=1024;_chi_line_map[786]=1023;_chi_line_map[787]=1026;_chi_line_map[788]=1027;_chi_line_map[789]=1028;_chi_line_map[790]=1029;_chi_line_map[791]=1030;_chi_line_map[792]=1031;_chi_line_map[793]=1032;_chi_line_map[794]=1033;_chi_line_map[795]=1030;_chi_line_map[796]=1035;_chi_line_map[797]=1026;_chi_line_map[798]=1037;_chi_line_map[799]=1038;_chi_line_map[800]=1039;_chi_line_map[801]=1040;_chi_line_map[802]=1041;_chi_line_map[803]=1042;_chi_line_map[804]=1041;_chi_line_map[805]=1044;_chi_line_map[806]=1045;_chi_line_map[807]=1044;_chi_line_map[808]=1047;_chi_line_map[809]=1048;_chi_line_map[810]=1047;_chi_line_map[811]=1050;_chi_line_map[812]=1020;_chi_line_map[813]=1065;_chi_line_map[814]=1066;_chi_line_map[815]=1068;_chi_line_map[816]=1069;_chi_line_map[817]=1070;_chi_line_map[818]=1071;_chi_line_map[819]=1073;_chi_line_map[820]=1074;_chi_line_map[821]=1075;_chi_line_map[822]=1077;_chi_line_map[823]=1078;_chi_line_map[824]=1079;_chi_line_map[825]=1080;_chi_line_map[826]=1079;_chi_line_map[827]=1085;_chi_line_map[828]=1086;_chi_line_map[829]=1087;_chi_line_map[830]=1088;_chi_line_map[831]=1089;_chi_line_map[832]=1090;_chi_line_map[833]=1091;_chi_line_map[834]=1093;_chi_line_map[835]=1094;_chi_line_map[836]=1095;_chi_line_map[837]=1096;_chi_line_map[838]=1097;_chi_line_map[839]=1098;_chi_line_map[840]=1099;_chi_line_map[841]=1100;_chi_line_map[842]=1101;_chi_line_map[843]=1102;_chi_line_map[844]=1100;_chi_line_map[845]=1104;_chi_line_map[846]=1094;_chi_line_map[847]=1108;_chi_line_map[848]=1109;_chi_line_map[849]=1110;_chi_line_map[850]=1111;_chi_line_map[851]=1112;_chi_line_map[852]=1113;_chi_line_map[853]=1114;_chi_line_map[854]=1115;_chi_line_map[855]=1117;_chi_line_map[856]=1118;_chi_line_map[857]=1119;_chi_line_map[858]=1120;_chi_line_map[859]=1121;_chi_line_map[860]=1122;_chi_line_map[861]=1123;_chi_line_map[862]=1124;_chi_line_map[863]=1125;_chi_line_map[864]=1126;_chi_line_map[865]=1120;_chi_line_map[866]=1129;_chi_line_map[867]=1130;_chi_line_map[868]=1134;_chi_line_map[869]=1135;_chi_line_map[870]=1136;_chi_line_map[871]=1137;_chi_line_map[872]=1138;_chi_line_map[873]=1111;_chi_line_map[874]=1145;_chi_line_map[875]=1146;_chi_line_map[876]=1147;_chi_line_map[877]=1148;_chi_line_map[878]=1149;_chi_line_map[879]=1150;_chi_line_map[880]=1148;_chi_line_map[881]=1146;_chi_line_map[882]=1153;_chi_line_map[883]=1157;_chi_line_map[884]=1158;_chi_line_map[885]=1159;_chi_line_map[886]=1160;_chi_line_map[887]=1161;_chi_line_map[888]=1162;_chi_line_map[889]=1163;_chi_line_map[890]=1164;_chi_line_map[891]=1165;_chi_line_map[892]=1166;_chi_line_map[893]=1167;_chi_line_map[894]=1168;_chi_line_map[895]=1166;_chi_line_map[896]=1170;_chi_line_map[897]=1163;_chi_line_map[898]=1172;_chi_line_map[899]=1173;_chi_line_map[900]=1159;_chi_line_map[901]=1178;_chi_line_map[902]=1179;_chi_line_map[903]=1180;_chi_line_map[904]=1181;_chi_line_map[905]=1182;_chi_line_map[906]=1183;_chi_line_map[907]=1184;_chi_line_map[908]=1185;_chi_line_map[909]=1186;_chi_line_map[910]=1187;_chi_line_map[911]=1188;_chi_line_map[912]=1189;_chi_line_map[913]=1190;_chi_line_map[914]=1191;_chi_line_map[915]=1192;_chi_line_map[916]=1193;_chi_line_map[917]=1194;_chi_line_map[918]=1188;_chi_line_map[919]=1196;_chi_line_map[920]=1197;_chi_line_map[921]=1198;_chi_line_map[922]=1199;_chi_line_map[923]=1200;_chi_line_map[924]=1201;_chi_line_map[925]=1202;_chi_line_map[926]=1203;_chi_line_map[927]=1201;_chi_line_map[928]=1205;_chi_line_map[929]=1180;_chi_line_map[930]=1208;_chi_line_map[931]=1211;_chi_line_map[932]=1212;_chi_line_map[933]=1213;_chi_line_map[934]=1214;_chi_line_map[935]=1218;_chi_line_map[936]=1219;_chi_line_map[937]=1220;_chi_line_map[938]=1221;_chi_line_map[939]=1222;_chi_line_map[940]=1223;_chi_line_map[941]=1224;_chi_line_map[942]=1225;_chi_line_map[943]=1226;_chi_line_map[944]=1228;_chi_line_map[945]=1229;_chi_line_map[946]=1230;_chi_line_map[947]=1231;_chi_line_map[948]=1232;_chi_line_map[949]=1233;_chi_line_map[950]=1228;_chi_line_map[951]=1236;_chi_line_map[952]=1237;_chi_line_map[953]=1238;_chi_line_map[954]=1239;_chi_line_map[955]=1240;_chi_line_map[956]=1238;_chi_line_map[957]=1242;_chi_line_map[958]=1243;_chi_line_map[959]=1242;_chi_line_map[960]=1245;_chi_line_map[961]=1242;_chi_line_map[962]=1247;_chi_line_map[963]=1248;_chi_line_map[964]=1252;_chi_line_map[965]=1253;_chi_line_map[966]=1254;_chi_line_map[967]=1256;_chi_line_map[968]=1257;_chi_line_map[969]=1258;_chi_line_map[970]=1259;_chi_line_map[971]=1260;_chi_line_map[972]=1261;_chi_line_map[973]=1262;_chi_line_map[974]=1263;_chi_line_map[975]=1264;_chi_line_map[976]=1265;_chi_line_map[977]=1266;_chi_line_map[978]=1267;_chi_line_map[979]=1259;_chi_line_map[980]=1270;_chi_line_map[981]=1272;_chi_line_map[982]=1273;_chi_line_map[983]=1274;_chi_line_map[984]=1275;_chi_line_map[985]=1276;_chi_line_map[986]=1219;_chi_line_map[987]=1279;_chi_line_map[988]=1065;_chi_line_map[989]=1284;_chi_line_map[990]=1285;_chi_line_map[991]=1288;_chi_line_map[992]=1289;_chi_line_map[993]=1290;_chi_line_map[994]=1291;_chi_line_map[995]=1292;_chi_line_map[996]=1293;_chi_line_map[997]=1294;_chi_line_map[998]=1295;_chi_line_map[999]=1298;_chi_line_map[1000]=1299;_chi_line_map[1001]=1300;_chi_line_map[1002]=1301;_chi_line_map[1003]=1302;_chi_line_map[1004]=1303;_chi_line_map[1005]=1304;_chi_line_map[1006]=1305;_chi_line_map[1007]=1301;_chi_line_map[1008]=1308;_chi_line_map[1009]=1311;_chi_line_map[1010]=1312;_chi_line_map[1011]=1313;_chi_line_map[1012]=1314;_chi_line_map[1013]=1315;_chi_line_map[1014]=1316;_chi_line_map[1015]=1319;_chi_line_map[1016]=1320;_chi_line_map[1017]=1313;_chi_line_map[1018]=1323;_chi_line_map[1019]=1291;_chi_line_map[1020]=1329;_chi_line_map[1021]=1284;_chi_line_map[1022]=1342;_chi_line_map[1023]=1343;_chi_line_map[1024]=1344;_chi_line_map[1025]=1345;_chi_line_map[1026]=1346;_chi_line_map[1027]=1345;_chi_line_map[1028]=1344;_chi_line_map[1029]=1349;_chi_line_map[1030]=1342;_chi_line_map[1031]=1353;_chi_line_map[1032]=1354;_chi_line_map[1033]=1355;_chi_line_map[1034]=1356;_chi_line_map[1035]=1357;_chi_line_map[1036]=1356;_chi_line_map[1037]=1359;_chi_line_map[1038]=1360;_chi_line_map[1039]=1361;_chi_line_map[1040]=1362;_chi_line_map[1041]=1363;_chi_line_map[1042]=1364;_chi_line_map[1043]=1365;_chi_line_map[1044]=1356;_chi_line_map[1045]=1354;_chi_line_map[1046]=1353;_chi_line_map[1047]=1383;_chi_line_map[1048]=1384;_chi_line_map[1049]=1385;_chi_line_map[1050]=1386;_chi_line_map[1051]=1387;_chi_line_map[1052]=1388;_chi_line_map[1053]=1389;_chi_line_map[1054]=1390;_chi_line_map[1055]=1391;_chi_line_map[1056]=1392;_chi_line_map[1057]=1393;_chi_line_map[1058]=1394;_chi_line_map[1059]=1395;_chi_line_map[1060]=1393;_chi_line_map[1061]=1397;_chi_line_map[1062]=1393;_chi_line_map[1063]=1392;_chi_line_map[1064]=1400;_chi_line_map[1065]=1401;_chi_line_map[1066]=1402;_chi_line_map[1067]=1403;_chi_line_map[1068]=1404;_chi_line_map[1069]=1405;_chi_line_map[1070]=1406;_chi_line_map[1071]=1403;_chi_line_map[1072]=1408;_chi_line_map[1073]=1409;_chi_line_map[1074]=1400;_chi_line_map[1075]=1383;_chi_line_map[1076]=1418;_chi_line_map[1077]=1419;_chi_line_map[1078]=1420;_chi_line_map[1079]=1421;_chi_line_map[1080]=1420;_chi_line_map[1081]=1423;_chi_line_map[1082]=1424;_chi_line_map[1083]=1423;_chi_line_map[1084]=1427;_chi_line_map[1085]=1428;_chi_line_map[1086]=1429;_chi_line_map[1087]=1430;_chi_line_map[1088]=1429;_chi_line_map[1089]=1428;_chi_line_map[1090]=1434;_chi_line_map[1091]=1435;_chi_line_map[1092]=1436;_chi_line_map[1093]=1437;_chi_line_map[1094]=1438;_chi_line_map[1095]=1439;_chi_line_map[1096]=1438;_chi_line_map[1097]=1441;_chi_line_map[1098]=1442;_chi_line_map[1099]=1443;_chi_line_map[1100]=1442;_chi_line_map[1101]=1445;_chi_line_map[1102]=1446;_chi_line_map[1103]=1447;_chi_line_map[1104]=1446;_chi_line_map[1105]=1445;_chi_line_map[1106]=1442;_chi_line_map[1107]=1454;_chi_line_map[1108]=1455;_chi_line_map[1109]=1456;_chi_line_map[1110]=1457;_chi_line_map[1111]=1458;_chi_line_map[1112]=1457;_chi_line_map[1113]=1455;_chi_line_map[1114]=1461;_chi_line_map[1115]=1462;_chi_line_map[1116]=1463;_chi_line_map[1117]=1464;_chi_line_map[1118]=1436;_chi_line_map[1119]=1467;_chi_line_map[1120]=1468;_chi_line_map[1121]=1469;_chi_line_map[1122]=1470;_chi_line_map[1123]=1469;_chi_line_map[1124]=1472;_chi_line_map[1125]=1468;_chi_line_map[1126]=1475;_chi_line_map[1127]=1476;_chi_line_map[1128]=1477;_chi_line_map[1129]=1478;_chi_line_map[1130]=1479;_chi_line_map[1131]=1480;_chi_line_map[1132]=1481;_chi_line_map[1133]=1479;_chi_line_map[1134]=1483;_chi_line_map[1135]=1484;_chi_line_map[1136]=1483;_chi_line_map[1137]=1477;_chi_line_map[1138]=1487;_chi_line_map[1139]=1418;local function _chi_error(err) local _chi_message=tostring(err); for _chi_generated,_chi_source_line in pairs(_chi_line_map) do local _chi_token=_chi_short_source..':'.._chi_generated..':'; local _chi_start,_chi_end=string.find(_chi_message,_chi_token,1,true); if _chi_start then return string.sub(_chi_message,1,_chi_start-1).._chi_source..':'.._chi_source_line..':'..string.sub(_chi_message,_chi_end+1) end end; return _chi_message end;local _chi_ok,_chi_result=xpcall(_chi_run,_chi_error);if not _chi_ok then error(_chi_result,0) end;return _chi_result end;m15();function m16() local _chi_line_map={};local function _chi_run()local __P_ = package.loaded['chicc/checks'] or {_package={},_types={}};package.loaded['chicc/checks'] = __P_;local __S_ = __P_._package;local __T_ = __P_._types;__S_.plainName={public=false,mutable=false,type='{tag="typeref",ids={{"chicc","checks","ScopeName"}}}'};__S_.cnDefinedNames={public=false,mutable=true,type='{tag="record",ids={{"std","lang.map","Map"}},fields={{"class",{tag="string"}},{"map",{tag="any"}}},typeParams={"K","V"}}'};__S_.cnMessages={public=false,mutable=true,type='{tag="any"}'};__S_.cnCtRef={public=false,mutable=true,type='{tag="any"}'};__S_.cnWeaveDepth={public=false,mutable=true,type='{tag="int"}'};__S_.cnInit={public=false,mutable=false,type='{tag="fn",types={{tag="any"},{tag="any"},{tag="unit"}},typeParams={},defaults=0}'};__S_.cnHasName={public=false,mutable=false,type='{tag="fn",types={{tag="string"},{tag="bool"}},typeParams={},defaults=0}'};__S_.cnAddName={public=false,mutable=false,type='{tag="fn",types={{tag="string"},{tag="unit"}},typeParams={},defaults=0}'};__S_.cnWithNewScope={public=false,mutable=false,type='{tag="fn",types={{tag="fn",types={{tag="unit"}},typeParams={},defaults=0},{tag="unit"}},typeParams={},defaults=0}'};__S_.cnAddMessage={public=false,mutable=false,type='{tag="fn",types={{tag="any"},{tag="unit"}},typeParams={},defaults=0}'};__S_.cnSectionToCp={public=false,mutable=false,type='{tag="fn",types={{tag="any"},{tag="sum",ids={},lhs={tag="record",ids={},fields={{"line",{tag="int"}},{"column",{tag="int"}}},typeParams={}},rhs={tag="unit"},typeParams={}}},typeParams={},defaults=0}'};__S_.cnInTables={public=false,mutable=false,type='{tag="fn",types={{tag="string"},{tag="bool"}},typeParams={},defaults=0}'};__S_.cnResolvesOutsideGroup={public=false,mutable=false,type='{tag="fn",types={{tag="string"},{tag="bool"},{tag="bool"}},typeParams={},defaults=0}'};__S_.cnCheckName={public=false,mutable=false,type='{tag="fn",types={{tag="string"},{tag="any"},{tag="unit"}},typeParams={},defaults=0}'};__S_.cnWalkStatements={public=false,mutable=true,type='{tag="fn",types={{tag="array",elem={tag="any"},typeParams={},ids={{"std","lang.array","array"}}},{tag="bool"},{tag="unit"}},typeParams={},defaults=0}'};__S_.cnWalkParseAst={public=false,mutable=false,type='{tag="fn",types={{tag="any"},{tag="unit"}},typeParams={},defaults=0}'};__S_.cnWalkGroup={public=false,mutable=false,type='{tag="fn",types={{tag="array",elem={tag="any"},typeParams={},ids={{"std","lang.array","array"}}},{tag="int"},{tag="int"},{tag="bool"},{tag="unit"}},typeParams={},defaults=0}'};__S_.cnWalkStatementsImpl={public=false,mutable=false,type='{tag="fn",types={{tag="array",elem={tag="any"},typeParams={},ids={{"std","lang.array","array"}}},{tag="bool"},{tag="unit"}},typeParams={},defaults=0}'};__S_.importConflictCheck={public=true,mutable=false,type='{tag="fn",types={{tag="any"},{tag="any"},{tag="unit"}},typeParams={},defaults=0}'};__S_.checkNames={public=true,mutable=false,type='{tag="fn",types={{tag="any"},{tag="any"},{tag="any"},{tag="unit"}},typeParams={},defaults=0}'};__S_.walkExpr={public=false,mutable=false,type='{tag="fn",types={{tag="any"},{tag="fn",types={{tag="any"},{tag="bool"}},typeParams={},defaults=0},{tag="unit"}},typeParams={},defaults=0}'};__S_.walkExprList={public=false,mutable=false,type='{tag="fn",types={{tag="any"},{tag="fn",types={{tag="any"},{tag="bool"}},typeParams={},defaults=0},{tag="unit"}},typeParams={},defaults=0}'};__S_.exprSectionToCp={public=false,mutable=false,type='{tag="fn",types={{tag="any"},{tag="sum",ids={},lhs={tag="record",ids={},fields={{"line",{tag="int"}},{"column",{tag="int"}}},typeParams={}},rhs={tag="unit"},typeParams={}}},typeParams={},defaults=0}'};__S_.visibilityCheck={public=true,mutable=false,type='{tag="fn",types={{tag="any"},{tag="string"},{tag="any"},{tag="any"},{tag="unit"}},typeParams={},defaults=0}'};__S_.fnCallCheck={public=true,mutable=false,type='{tag="fn",types={{tag="any"},{tag="any"},{tag="unit"}},typeParams={},defaults=0}'};__S_.immutabilityCheck={public=true,mutable=false,type='{tag="fn",types={{tag="any"},{tag="string"},{tag="string"},{tag="any"},{tag="any"},{tag="any"},{tag="unit"}},typeParams={},defaults=0}'};__S_.rtExpectedReturnType={public=false,mutable=true,type='{tag="any"}'};__S_.rtSectionToCp={public=false,mutable=false,type='{tag="fn",types={{tag="any"},{tag="sum",ids={},lhs={tag="record",ids={},fields={{"line",{tag="int"}},{"column",{tag="int"}}},typeParams={}},rhs={tag="unit"},typeParams={}}},typeParams={},defaults=0}'};__S_.rtWalkExpr={public=false,mutable=true,type='{tag="fn",types={{tag="any"},{tag="any"},{tag="unit"}},typeParams={},defaults=0}'};__S_.returnTypeCheck={public=true,mutable=false,type='{tag="fn",types={{tag="any"},{tag="any"},{tag="unit"}},typeParams={},defaults=0}'};__S_.rtWalkExprImpl={public=false,mutable=false,type='{tag="fn",types={{tag="any"},{tag="any"},{tag="unit"}},typeParams={},defaults=0}'};__T_.ScopeName='{tag="record",ids={{"chicc","checks","ScopeName"}},fields={{"group",{tag="record",ids={},fields={{"current",{tag="int"}}},typeParams={}}},{"index",{tag="int"}},{"resolvesOutside",{tag="bool"}}},typeParams={}}';local __std__lang_map = require("std/lang.map");local __std__lang_array = require("std/lang.array");local __std__lang = require("std/lang");local __chicc__symbols = require("chicc/symbols");local __chicc__messages = require("chicc/messages");local __chicc__parse_ast = require("chicc/parse_ast");local __chicc__ast = require("chicc/ast");local __chicc__types = require("chicc/types");local __chicc__unification = require("chicc/unification");
+ end;local _chi_info=debug.getinfo(_chi_run,'S');local _chi_source=_chi_info.source;local _chi_short_source=_chi_info.short_src;if string.sub(_chi_source,1,1)=='@' then _chi_source=string.sub(_chi_source,2) end;_chi_line_map[2]=14;_chi_line_map[3]=15;_chi_line_map[4]=16;_chi_line_map[5]=17;_chi_line_map[6]=18;_chi_line_map[7]=19;_chi_line_map[8]=23;_chi_line_map[9]=24;_chi_line_map[10]=25;_chi_line_map[11]=24;_chi_line_map[12]=27;_chi_line_map[13]=24;_chi_line_map[14]=23;_chi_line_map[15]=31;_chi_line_map[16]=32;_chi_line_map[17]=33;_chi_line_map[18]=34;_chi_line_map[19]=31;_chi_line_map[20]=37;_chi_line_map[21]=38;_chi_line_map[22]=37;_chi_line_map[23]=41;_chi_line_map[24]=42;_chi_line_map[25]=41;_chi_line_map[26]=45;_chi_line_map[27]=46;_chi_line_map[28]=47;_chi_line_map[29]=48;_chi_line_map[30]=49;_chi_line_map[31]=50;_chi_line_map[32]=51;_chi_line_map[33]=52;_chi_line_map[34]=53;_chi_line_map[35]=54;_chi_line_map[36]=52;_chi_line_map[37]=56;_chi_line_map[38]=57;_chi_line_map[39]=58;_chi_line_map[40]=59;_chi_line_map[41]=60;_chi_line_map[42]=59;_chi_line_map[43]=62;_chi_line_map[44]=50;_chi_line_map[45]=64;_chi_line_map[46]=48;_chi_line_map[47]=66;_chi_line_map[48]=46;_chi_line_map[49]=69;_chi_line_map[50]=70;_chi_line_map[51]=71;_chi_line_map[52]=72;_chi_line_map[53]=73;_chi_line_map[54]=74;_chi_line_map[55]=72;_chi_line_map[56]=76;_chi_line_map[57]=69;_chi_line_map[58]=78;_chi_line_map[59]=79;_chi_line_map[60]=80;_chi_line_map[61]=81;_chi_line_map[62]=82;_chi_line_map[63]=83;_chi_line_map[64]=84;_chi_line_map[65]=80;_chi_line_map[66]=86;_chi_line_map[67]=69;_chi_line_map[68]=88;_chi_line_map[69]=69;_chi_line_map[70]=90;_chi_line_map[71]=69;_chi_line_map[72]=92;_chi_line_map[73]=69;_chi_line_map[74]=94;_chi_line_map[75]=69;_chi_line_map[76]=96;_chi_line_map[77]=69;_chi_line_map[78]=45;_chi_line_map[79]=102;_chi_line_map[80]=103;_chi_line_map[81]=104;_chi_line_map[82]=105;_chi_line_map[83]=106;_chi_line_map[84]=107;_chi_line_map[85]=108;_chi_line_map[86]=106;_chi_line_map[87]=110;_chi_line_map[88]=102;_chi_line_map[89]=115;_chi_line_map[90]=116;_chi_line_map[91]=117;_chi_line_map[92]=115;_chi_line_map[93]=122;_chi_line_map[94]=123;_chi_line_map[95]=124;_chi_line_map[96]=125;_chi_line_map[97]=126;_chi_line_map[98]=127;_chi_line_map[99]=128;_chi_line_map[100]=124;_chi_line_map[101]=132;_chi_line_map[102]=133;_chi_line_map[103]=134;_chi_line_map[104]=135;_chi_line_map[105]=133;_chi_line_map[106]=137;_chi_line_map[107]=138;_chi_line_map[108]=139;_chi_line_map[109]=122;_chi_line_map[110]=142;_chi_line_map[111]=143;_chi_line_map[112]=142;_chi_line_map[113]=148;_chi_line_map[114]=149;_chi_line_map[115]=150;_chi_line_map[116]=151;_chi_line_map[117]=152;_chi_line_map[118]=148;_chi_line_map[119]=156;_chi_line_map[120]=157;_chi_line_map[121]=158;_chi_line_map[122]=159;_chi_line_map[123]=160;_chi_line_map[124]=158;_chi_line_map[125]=162;_chi_line_map[126]=163;_chi_line_map[127]=164;_chi_line_map[128]=165;_chi_line_map[129]=166;_chi_line_map[130]=158;_chi_line_map[131]=156;_chi_line_map[132]=170;_chi_line_map[133]=171;_chi_line_map[134]=172;_chi_line_map[135]=173;_chi_line_map[136]=172;_chi_line_map[137]=175;_chi_line_map[138]=172;_chi_line_map[139]=170;_chi_line_map[140]=184;_chi_line_map[141]=185;_chi_line_map[142]=186;_chi_line_map[143]=187;_chi_line_map[144]=188;_chi_line_map[145]=189;_chi_line_map[146]=190;_chi_line_map[147]=191;_chi_line_map[148]=192;_chi_line_map[149]=193;_chi_line_map[150]=194;_chi_line_map[151]=198;_chi_line_map[152]=199;_chi_line_map[153]=200;_chi_line_map[154]=201;_chi_line_map[155]=202;_chi_line_map[156]=203;_chi_line_map[157]=204;_chi_line_map[158]=207;_chi_line_map[159]=208;_chi_line_map[160]=210;_chi_line_map[161]=211;_chi_line_map[162]=212;_chi_line_map[163]=213;_chi_line_map[164]=214;_chi_line_map[165]=215;_chi_line_map[166]=216;_chi_line_map[167]=217;_chi_line_map[168]=213;_chi_line_map[169]=219;_chi_line_map[170]=220;_chi_line_map[171]=222;_chi_line_map[172]=224;_chi_line_map[173]=225;_chi_line_map[174]=226;_chi_line_map[175]=227;_chi_line_map[176]=228;_chi_line_map[177]=229;_chi_line_map[178]=230;_chi_line_map[179]=231;_chi_line_map[180]=232;_chi_line_map[181]=234;_chi_line_map[182]=235;_chi_line_map[183]=236;_chi_line_map[184]=235;_chi_line_map[185]=238;_chi_line_map[186]=239;_chi_line_map[187]=240;_chi_line_map[188]=228;_chi_line_map[189]=244;_chi_line_map[190]=245;_chi_line_map[191]=246;_chi_line_map[192]=245;_chi_line_map[193]=248;_chi_line_map[194]=250;_chi_line_map[195]=253;_chi_line_map[196]=254;_chi_line_map[197]=256;_chi_line_map[198]=257;_chi_line_map[199]=259;_chi_line_map[200]=260;_chi_line_map[201]=263;_chi_line_map[202]=265;_chi_line_map[203]=198;_chi_line_map[204]=270;_chi_line_map[205]=271;_chi_line_map[206]=272;_chi_line_map[207]=274;_chi_line_map[208]=275;_chi_line_map[209]=274;_chi_line_map[210]=277;_chi_line_map[211]=278;_chi_line_map[212]=274;_chi_line_map[213]=280;_chi_line_map[214]=274;_chi_line_map[215]=282;_chi_line_map[216]=283;_chi_line_map[217]=284;_chi_line_map[218]=283;_chi_line_map[219]=274;_chi_line_map[220]=286;_chi_line_map[221]=287;_chi_line_map[222]=274;_chi_line_map[223]=289;_chi_line_map[224]=290;_chi_line_map[225]=274;_chi_line_map[226]=292;_chi_line_map[227]=293;_chi_line_map[228]=294;_chi_line_map[229]=274;_chi_line_map[230]=296;_chi_line_map[231]=297;_chi_line_map[232]=298;_chi_line_map[233]=299;_chi_line_map[234]=300;_chi_line_map[235]=301;_chi_line_map[236]=302;_chi_line_map[237]=303;_chi_line_map[238]=304;_chi_line_map[239]=300;_chi_line_map[240]=306;_chi_line_map[241]=274;_chi_line_map[242]=308;_chi_line_map[243]=274;_chi_line_map[244]=310;_chi_line_map[245]=274;_chi_line_map[246]=312;_chi_line_map[247]=274;_chi_line_map[248]=314;_chi_line_map[249]=315;_chi_line_map[250]=316;_chi_line_map[251]=274;_chi_line_map[252]=318;_chi_line_map[253]=319;_chi_line_map[254]=320;_chi_line_map[255]=321;_chi_line_map[256]=322;_chi_line_map[257]=274;_chi_line_map[258]=324;_chi_line_map[259]=325;_chi_line_map[260]=326;_chi_line_map[261]=274;_chi_line_map[262]=328;_chi_line_map[263]=329;_chi_line_map[264]=330;_chi_line_map[265]=331;_chi_line_map[266]=274;_chi_line_map[267]=333;_chi_line_map[268]=274;_chi_line_map[269]=335;_chi_line_map[270]=274;_chi_line_map[271]=337;_chi_line_map[272]=274;_chi_line_map[273]=339;_chi_line_map[274]=340;_chi_line_map[275]=341;_chi_line_map[276]=342;_chi_line_map[277]=343;_chi_line_map[278]=274;_chi_line_map[279]=345;_chi_line_map[280]=346;_chi_line_map[281]=347;_chi_line_map[282]=274;_chi_line_map[283]=349;_chi_line_map[284]=274;_chi_line_map[285]=351;_chi_line_map[286]=274;_chi_line_map[287]=353;_chi_line_map[288]=354;_chi_line_map[289]=355;_chi_line_map[290]=274;_chi_line_map[291]=357;_chi_line_map[292]=274;_chi_line_map[293]=359;_chi_line_map[294]=274;_chi_line_map[295]=361;_chi_line_map[296]=362;_chi_line_map[297]=274;_chi_line_map[298]=364;_chi_line_map[299]=365;_chi_line_map[300]=366;_chi_line_map[301]=367;_chi_line_map[302]=274;_chi_line_map[303]=369;_chi_line_map[304]=370;_chi_line_map[305]=371;_chi_line_map[306]=372;_chi_line_map[307]=274;_chi_line_map[308]=374;_chi_line_map[309]=375;_chi_line_map[310]=376;_chi_line_map[311]=377;_chi_line_map[312]=274;_chi_line_map[313]=379;_chi_line_map[314]=274;_chi_line_map[315]=381;_chi_line_map[316]=382;_chi_line_map[317]=383;_chi_line_map[318]=384;_chi_line_map[319]=274;_chi_line_map[320]=386;_chi_line_map[321]=387;_chi_line_map[322]=388;_chi_line_map[323]=389;_chi_line_map[324]=390;_chi_line_map[325]=391;_chi_line_map[326]=392;_chi_line_map[327]=393;_chi_line_map[328]=390;_chi_line_map[329]=395;_chi_line_map[330]=274;_chi_line_map[331]=397;_chi_line_map[332]=398;_chi_line_map[333]=399;_chi_line_map[334]=400;_chi_line_map[335]=401;_chi_line_map[336]=402;_chi_line_map[337]=403;_chi_line_map[338]=404;_chi_line_map[339]=405;_chi_line_map[340]=406;_chi_line_map[341]=407;_chi_line_map[342]=401;_chi_line_map[343]=409;_chi_line_map[344]=274;_chi_line_map[345]=411;_chi_line_map[346]=274;_chi_line_map[347]=413;_chi_line_map[348]=274;_chi_line_map[349]=415;_chi_line_map[350]=274;_chi_line_map[351]=417;_chi_line_map[352]=418;_chi_line_map[353]=417;_chi_line_map[354]=420;_chi_line_map[355]=417;_chi_line_map[356]=274;_chi_line_map[357]=424;_chi_line_map[358]=425;_chi_line_map[359]=274;_chi_line_map[360]=270;_chi_line_map[361]=431;_chi_line_map[362]=432;_chi_line_map[363]=433;_chi_line_map[364]=434;_chi_line_map[365]=436;_chi_line_map[366]=437;_chi_line_map[367]=438;_chi_line_map[368]=439;_chi_line_map[369]=441;_chi_line_map[370]=442;_chi_line_map[371]=443;_chi_line_map[372]=444;_chi_line_map[373]=445;_chi_line_map[374]=446;_chi_line_map[375]=447;_chi_line_map[376]=448;_chi_line_map[377]=449;_chi_line_map[378]=450;_chi_line_map[379]=451;_chi_line_map[380]=452;_chi_line_map[381]=454;_chi_line_map[382]=455;_chi_line_map[383]=456;_chi_line_map[384]=457;_chi_line_map[385]=455;_chi_line_map[386]=460;_chi_line_map[387]=461;_chi_line_map[388]=462;_chi_line_map[389]=463;_chi_line_map[390]=460;_chi_line_map[391]=466;_chi_line_map[392]=467;_chi_line_map[393]=470;_chi_line_map[394]=471;_chi_line_map[395]=470;_chi_line_map[396]=473;_chi_line_map[397]=474;_chi_line_map[398]=470;_chi_line_map[399]=477;_chi_line_map[400]=447;_chi_line_map[401]=481;_chi_line_map[402]=482;_chi_line_map[403]=485;_chi_line_map[404]=487;_chi_line_map[405]=489;_chi_line_map[406]=491;_chi_line_map[407]=493;_chi_line_map[408]=494;_chi_line_map[409]=495;_chi_line_map[410]=496;_chi_line_map[411]=431;_chi_line_map[412]=499;_chi_line_map[413]=507;_chi_line_map[414]=508;_chi_line_map[415]=507;_chi_line_map[416]=511;_chi_line_map[417]=512;_chi_line_map[418]=513;_chi_line_map[419]=514;_chi_line_map[420]=515;_chi_line_map[421]=516;_chi_line_map[422]=517;_chi_line_map[423]=518;_chi_line_map[424]=520;_chi_line_map[425]=521;_chi_line_map[426]=522;_chi_line_map[427]=523;_chi_line_map[428]=524;_chi_line_map[429]=525;_chi_line_map[430]=526;_chi_line_map[431]=527;_chi_line_map[432]=528;_chi_line_map[433]=529;_chi_line_map[434]=530;_chi_line_map[435]=531;_chi_line_map[436]=529;_chi_line_map[437]=533;_chi_line_map[438]=529;_chi_line_map[439]=535;_chi_line_map[440]=536;_chi_line_map[441]=535;_chi_line_map[442]=538;_chi_line_map[443]=525;_chi_line_map[444]=541;_chi_line_map[445]=542;_chi_line_map[446]=543;_chi_line_map[447]=542;_chi_line_map[448]=547;_chi_line_map[449]=548;_chi_line_map[450]=549;_chi_line_map[451]=550;_chi_line_map[452]=551;_chi_line_map[453]=552;_chi_line_map[454]=550;_chi_line_map[455]=554;_chi_line_map[456]=555;_chi_line_map[457]=557;_chi_line_map[458]=558;_chi_line_map[459]=559;_chi_line_map[460]=511;_chi_line_map[461]=562;_chi_line_map[462]=563;_chi_line_map[463]=564;_chi_line_map[464]=565;_chi_line_map[465]=566;_chi_line_map[466]=567;_chi_line_map[467]=568;_chi_line_map[468]=569;_chi_line_map[469]=570;_chi_line_map[470]=572;_chi_line_map[471]=573;_chi_line_map[472]=574;_chi_line_map[473]=575;_chi_line_map[474]=578;_chi_line_map[475]=579;_chi_line_map[476]=580;_chi_line_map[477]=581;_chi_line_map[478]=584;_chi_line_map[479]=585;_chi_line_map[480]=586;_chi_line_map[481]=587;_chi_line_map[482]=588;_chi_line_map[483]=589;_chi_line_map[484]=590;_chi_line_map[485]=591;_chi_line_map[486]=592;_chi_line_map[487]=594;_chi_line_map[488]=596;_chi_line_map[489]=597;_chi_line_map[490]=598;_chi_line_map[491]=596;_chi_line_map[492]=601;_chi_line_map[493]=602;_chi_line_map[494]=603;_chi_line_map[495]=587;_chi_line_map[496]=607;_chi_line_map[497]=608;_chi_line_map[498]=609;_chi_line_map[499]=613;_chi_line_map[500]=614;_chi_line_map[501]=615;_chi_line_map[502]=616;_chi_line_map[503]=615;_chi_line_map[504]=613;_chi_line_map[505]=620;_chi_line_map[506]=623;_chi_line_map[507]=624;_chi_line_map[508]=626;_chi_line_map[509]=627;_chi_line_map[510]=629;_chi_line_map[511]=630;_chi_line_map[512]=631;_chi_line_map[513]=562;_chi_line_map[514]=634;_chi_line_map[515]=635;_chi_line_map[516]=637;_chi_line_map[517]=638;_chi_line_map[518]=634;_chi_line_map[519]=641;_chi_line_map[520]=647;_chi_line_map[521]=648;_chi_line_map[522]=649;_chi_line_map[523]=647;_chi_line_map[524]=653;_chi_line_map[525]=654;_chi_line_map[526]=655;_chi_line_map[527]=656;_chi_line_map[528]=657;_chi_line_map[529]=658;_chi_line_map[530]=659;_chi_line_map[531]=660;_chi_line_map[532]=653;_chi_line_map[533]=663;_chi_line_map[534]=664;_chi_line_map[535]=665;_chi_line_map[536]=666;_chi_line_map[537]=669;_chi_line_map[538]=670;_chi_line_map[539]=669;_chi_line_map[540]=673;_chi_line_map[541]=675;_chi_line_map[542]=676;_chi_line_map[543]=677;_chi_line_map[544]=678;_chi_line_map[545]=679;_chi_line_map[546]=680;_chi_line_map[547]=681;_chi_line_map[548]=678;_chi_line_map[549]=684;_chi_line_map[550]=663;_chi_line_map[551]=687;_chi_line_map[552]=693;_chi_line_map[553]=694;_chi_line_map[554]=695;_chi_line_map[555]=696;_chi_line_map[556]=697;_chi_line_map[557]=698;_chi_line_map[558]=699;_chi_line_map[559]=698;_chi_line_map[560]=701;_chi_line_map[561]=702;_chi_line_map[562]=703;_chi_line_map[563]=704;_chi_line_map[564]=705;_chi_line_map[565]=706;_chi_line_map[566]=707;_chi_line_map[567]=708;_chi_line_map[568]=704;_chi_line_map[569]=710;_chi_line_map[570]=711;_chi_line_map[571]=712;_chi_line_map[572]=713;_chi_line_map[573]=711;_chi_line_map[574]=698;_chi_line_map[575]=716;_chi_line_map[576]=696;_chi_line_map[577]=718;_chi_line_map[578]=693;_chi_line_map[579]=721;_chi_line_map[580]=725;_chi_line_map[581]=726;_chi_line_map[582]=727;_chi_line_map[583]=729;_chi_line_map[584]=730;_chi_line_map[585]=731;_chi_line_map[586]=732;_chi_line_map[587]=733;_chi_line_map[588]=734;_chi_line_map[589]=736;_chi_line_map[590]=725;_chi_line_map[591]=739;_chi_line_map[592]=743;_chi_line_map[593]=744;_chi_line_map[594]=745;_chi_line_map[595]=746;_chi_line_map[596]=747;_chi_line_map[597]=748;_chi_line_map[598]=749;_chi_line_map[599]=751;_chi_line_map[600]=753;_chi_line_map[601]=755;_chi_line_map[602]=756;_chi_line_map[603]=757;_chi_line_map[604]=758;_chi_line_map[605]=756;_chi_line_map[606]=762;_chi_line_map[607]=764;_chi_line_map[608]=765;_chi_line_map[609]=766;_chi_line_map[610]=765;_chi_line_map[611]=768;_chi_line_map[612]=769;_chi_line_map[613]=771;_chi_line_map[614]=743;_chi_line_map[615]=774;_chi_line_map[616]=779;_chi_line_map[617]=780;_chi_line_map[618]=781;_chi_line_map[619]=782;_chi_line_map[620]=783;_chi_line_map[621]=784;_chi_line_map[622]=779;_chi_line_map[623]=787;_chi_line_map[624]=788;_chi_line_map[625]=789;_chi_line_map[626]=790;_chi_line_map[627]=792;_chi_line_map[628]=795;_chi_line_map[629]=796;_chi_line_map[630]=795;_chi_line_map[631]=800;_chi_line_map[632]=801;_chi_line_map[633]=802;_chi_line_map[634]=800;_chi_line_map[635]=807;_chi_line_map[636]=808;_chi_line_map[637]=809;_chi_line_map[638]=810;_chi_line_map[639]=812;_chi_line_map[640]=813;_chi_line_map[641]=815;_chi_line_map[642]=816;_chi_line_map[643]=817;_chi_line_map[644]=818;_chi_line_map[645]=819;_chi_line_map[646]=816;_chi_line_map[647]=821;_chi_line_map[648]=816;_chi_line_map[649]=825;_chi_line_map[650]=826;_chi_line_map[651]=827;_chi_line_map[652]=828;_chi_line_map[653]=829;_chi_line_map[654]=830;_chi_line_map[655]=832;_chi_line_map[656]=833;_chi_line_map[657]=834;_chi_line_map[658]=835;_chi_line_map[659]=826;_chi_line_map[660]=838;_chi_line_map[661]=787;_chi_line_map[662]=841;_chi_line_map[663]=845;_chi_line_map[664]=846;_chi_line_map[665]=847;_chi_line_map[666]=848;_chi_line_map[667]=849;_chi_line_map[668]=850;_chi_line_map[669]=851;_chi_line_map[670]=854;_chi_line_map[671]=855;_chi_line_map[672]=856;_chi_line_map[673]=857;_chi_line_map[674]=858;_chi_line_map[675]=859;_chi_line_map[676]=860;_chi_line_map[677]=858;_chi_line_map[678]=863;_chi_line_map[679]=864;_chi_line_map[680]=865;_chi_line_map[681]=867;_chi_line_map[682]=868;_chi_line_map[683]=869;_chi_line_map[684]=870;_chi_line_map[685]=872;_chi_line_map[686]=845;_chi_line_map[687]=875;_chi_line_map[688]=879;_chi_line_map[689]=880;_chi_line_map[690]=881;_chi_line_map[691]=882;_chi_line_map[692]=883;_chi_line_map[693]=885;_chi_line_map[694]=886;_chi_line_map[695]=887;_chi_line_map[696]=888;_chi_line_map[697]=890;_chi_line_map[698]=891;_chi_line_map[699]=892;_chi_line_map[700]=893;_chi_line_map[701]=894;_chi_line_map[702]=895;_chi_line_map[703]=896;_chi_line_map[704]=897;_chi_line_map[705]=893;_chi_line_map[706]=891;_chi_line_map[707]=901;_chi_line_map[708]=902;_chi_line_map[709]=886;_chi_line_map[710]=906;_chi_line_map[711]=907;_chi_line_map[712]=879;_chi_line_map[713]=910;_chi_line_map[714]=914;_chi_line_map[715]=915;_chi_line_map[716]=916;_chi_line_map[717]=917;_chi_line_map[718]=919;_chi_line_map[719]=920;_chi_line_map[720]=923;_chi_line_map[721]=924;_chi_line_map[722]=927;_chi_line_map[723]=930;_chi_line_map[724]=931;_chi_line_map[725]=932;_chi_line_map[726]=933;_chi_line_map[727]=935;_chi_line_map[728]=914;_chi_line_map[729]=938;_chi_line_map[730]=942;_chi_line_map[731]=943;_chi_line_map[732]=944;_chi_line_map[733]=945;_chi_line_map[734]=947;_chi_line_map[735]=949;_chi_line_map[736]=950;_chi_line_map[737]=951;_chi_line_map[738]=952;_chi_line_map[739]=953;_chi_line_map[740]=954;_chi_line_map[741]=955;_chi_line_map[742]=956;_chi_line_map[743]=957;_chi_line_map[744]=960;_chi_line_map[745]=961;_chi_line_map[746]=962;_chi_line_map[747]=965;_chi_line_map[748]=966;_chi_line_map[749]=967;_chi_line_map[750]=970;_chi_line_map[751]=971;_chi_line_map[752]=972;_chi_line_map[753]=973;_chi_line_map[754]=974;_chi_line_map[755]=975;_chi_line_map[756]=973;_chi_line_map[757]=979;_chi_line_map[758]=982;_chi_line_map[759]=983;_chi_line_map[760]=984;_chi_line_map[761]=985;_chi_line_map[762]=986;_chi_line_map[763]=984;_chi_line_map[764]=989;_chi_line_map[765]=991;_chi_line_map[766]=992;_chi_line_map[767]=952;_chi_line_map[768]=995;_chi_line_map[769]=942;_chi_line_map[770]=998;_chi_line_map[771]=1005;_chi_line_map[772]=1010;_chi_line_map[773]=1011;_chi_line_map[774]=1012;_chi_line_map[775]=1013;_chi_line_map[776]=1014;_chi_line_map[777]=1015;_chi_line_map[778]=1016;_chi_line_map[779]=1017;_chi_line_map[780]=1015;_chi_line_map[781]=1014;_chi_line_map[782]=1013;_chi_line_map[783]=1010;_chi_line_map[784]=1023;_chi_line_map[785]=1024;_chi_line_map[786]=1025;_chi_line_map[787]=1026;_chi_line_map[788]=1027;_chi_line_map[789]=1026;_chi_line_map[790]=1029;_chi_line_map[791]=1030;_chi_line_map[792]=1031;_chi_line_map[793]=1032;_chi_line_map[794]=1033;_chi_line_map[795]=1034;_chi_line_map[796]=1035;_chi_line_map[797]=1036;_chi_line_map[798]=1033;_chi_line_map[799]=1038;_chi_line_map[800]=1029;_chi_line_map[801]=1040;_chi_line_map[802]=1041;_chi_line_map[803]=1042;_chi_line_map[804]=1043;_chi_line_map[805]=1044;_chi_line_map[806]=1045;_chi_line_map[807]=1044;_chi_line_map[808]=1047;_chi_line_map[809]=1048;_chi_line_map[810]=1047;_chi_line_map[811]=1050;_chi_line_map[812]=1051;_chi_line_map[813]=1050;_chi_line_map[814]=1053;_chi_line_map[815]=1023;_chi_line_map[816]=1068;_chi_line_map[817]=1069;_chi_line_map[818]=1071;_chi_line_map[819]=1072;_chi_line_map[820]=1073;_chi_line_map[821]=1074;_chi_line_map[822]=1076;_chi_line_map[823]=1077;_chi_line_map[824]=1078;_chi_line_map[825]=1080;_chi_line_map[826]=1081;_chi_line_map[827]=1082;_chi_line_map[828]=1083;_chi_line_map[829]=1082;_chi_line_map[830]=1088;_chi_line_map[831]=1089;_chi_line_map[832]=1090;_chi_line_map[833]=1091;_chi_line_map[834]=1092;_chi_line_map[835]=1093;_chi_line_map[836]=1094;_chi_line_map[837]=1096;_chi_line_map[838]=1097;_chi_line_map[839]=1098;_chi_line_map[840]=1099;_chi_line_map[841]=1100;_chi_line_map[842]=1101;_chi_line_map[843]=1102;_chi_line_map[844]=1103;_chi_line_map[845]=1104;_chi_line_map[846]=1105;_chi_line_map[847]=1103;_chi_line_map[848]=1107;_chi_line_map[849]=1097;_chi_line_map[850]=1111;_chi_line_map[851]=1112;_chi_line_map[852]=1113;_chi_line_map[853]=1114;_chi_line_map[854]=1115;_chi_line_map[855]=1116;_chi_line_map[856]=1117;_chi_line_map[857]=1118;_chi_line_map[858]=1120;_chi_line_map[859]=1121;_chi_line_map[860]=1122;_chi_line_map[861]=1123;_chi_line_map[862]=1124;_chi_line_map[863]=1125;_chi_line_map[864]=1126;_chi_line_map[865]=1127;_chi_line_map[866]=1128;_chi_line_map[867]=1129;_chi_line_map[868]=1123;_chi_line_map[869]=1132;_chi_line_map[870]=1133;_chi_line_map[871]=1137;_chi_line_map[872]=1138;_chi_line_map[873]=1139;_chi_line_map[874]=1140;_chi_line_map[875]=1141;_chi_line_map[876]=1114;_chi_line_map[877]=1148;_chi_line_map[878]=1149;_chi_line_map[879]=1150;_chi_line_map[880]=1151;_chi_line_map[881]=1152;_chi_line_map[882]=1153;_chi_line_map[883]=1151;_chi_line_map[884]=1149;_chi_line_map[885]=1156;_chi_line_map[886]=1160;_chi_line_map[887]=1161;_chi_line_map[888]=1162;_chi_line_map[889]=1163;_chi_line_map[890]=1164;_chi_line_map[891]=1165;_chi_line_map[892]=1166;_chi_line_map[893]=1167;_chi_line_map[894]=1168;_chi_line_map[895]=1169;_chi_line_map[896]=1170;_chi_line_map[897]=1171;_chi_line_map[898]=1169;_chi_line_map[899]=1173;_chi_line_map[900]=1166;_chi_line_map[901]=1175;_chi_line_map[902]=1176;_chi_line_map[903]=1162;_chi_line_map[904]=1181;_chi_line_map[905]=1182;_chi_line_map[906]=1183;_chi_line_map[907]=1184;_chi_line_map[908]=1185;_chi_line_map[909]=1186;_chi_line_map[910]=1187;_chi_line_map[911]=1188;_chi_line_map[912]=1189;_chi_line_map[913]=1190;_chi_line_map[914]=1191;_chi_line_map[915]=1192;_chi_line_map[916]=1193;_chi_line_map[917]=1194;_chi_line_map[918]=1195;_chi_line_map[919]=1196;_chi_line_map[920]=1197;_chi_line_map[921]=1191;_chi_line_map[922]=1199;_chi_line_map[923]=1200;_chi_line_map[924]=1201;_chi_line_map[925]=1202;_chi_line_map[926]=1203;_chi_line_map[927]=1204;_chi_line_map[928]=1205;_chi_line_map[929]=1206;_chi_line_map[930]=1204;_chi_line_map[931]=1208;_chi_line_map[932]=1183;_chi_line_map[933]=1211;_chi_line_map[934]=1214;_chi_line_map[935]=1215;_chi_line_map[936]=1216;_chi_line_map[937]=1217;_chi_line_map[938]=1221;_chi_line_map[939]=1222;_chi_line_map[940]=1223;_chi_line_map[941]=1224;_chi_line_map[942]=1225;_chi_line_map[943]=1226;_chi_line_map[944]=1227;_chi_line_map[945]=1228;_chi_line_map[946]=1229;_chi_line_map[947]=1231;_chi_line_map[948]=1232;_chi_line_map[949]=1233;_chi_line_map[950]=1234;_chi_line_map[951]=1235;_chi_line_map[952]=1236;_chi_line_map[953]=1231;_chi_line_map[954]=1239;_chi_line_map[955]=1240;_chi_line_map[956]=1241;_chi_line_map[957]=1242;_chi_line_map[958]=1243;_chi_line_map[959]=1241;_chi_line_map[960]=1245;_chi_line_map[961]=1246;_chi_line_map[962]=1245;_chi_line_map[963]=1248;_chi_line_map[964]=1245;_chi_line_map[965]=1250;_chi_line_map[966]=1251;_chi_line_map[967]=1255;_chi_line_map[968]=1256;_chi_line_map[969]=1257;_chi_line_map[970]=1259;_chi_line_map[971]=1260;_chi_line_map[972]=1261;_chi_line_map[973]=1262;_chi_line_map[974]=1263;_chi_line_map[975]=1264;_chi_line_map[976]=1265;_chi_line_map[977]=1266;_chi_line_map[978]=1267;_chi_line_map[979]=1268;_chi_line_map[980]=1269;_chi_line_map[981]=1270;_chi_line_map[982]=1262;_chi_line_map[983]=1273;_chi_line_map[984]=1275;_chi_line_map[985]=1276;_chi_line_map[986]=1277;_chi_line_map[987]=1278;_chi_line_map[988]=1279;_chi_line_map[989]=1222;_chi_line_map[990]=1282;_chi_line_map[991]=1068;_chi_line_map[992]=1287;_chi_line_map[993]=1288;_chi_line_map[994]=1291;_chi_line_map[995]=1292;_chi_line_map[996]=1293;_chi_line_map[997]=1294;_chi_line_map[998]=1295;_chi_line_map[999]=1296;_chi_line_map[1000]=1297;_chi_line_map[1001]=1298;_chi_line_map[1002]=1301;_chi_line_map[1003]=1302;_chi_line_map[1004]=1303;_chi_line_map[1005]=1304;_chi_line_map[1006]=1305;_chi_line_map[1007]=1306;_chi_line_map[1008]=1307;_chi_line_map[1009]=1308;_chi_line_map[1010]=1304;_chi_line_map[1011]=1311;_chi_line_map[1012]=1314;_chi_line_map[1013]=1315;_chi_line_map[1014]=1316;_chi_line_map[1015]=1317;_chi_line_map[1016]=1318;_chi_line_map[1017]=1319;_chi_line_map[1018]=1322;_chi_line_map[1019]=1323;_chi_line_map[1020]=1316;_chi_line_map[1021]=1326;_chi_line_map[1022]=1294;_chi_line_map[1023]=1332;_chi_line_map[1024]=1287;_chi_line_map[1025]=1345;_chi_line_map[1026]=1346;_chi_line_map[1027]=1347;_chi_line_map[1028]=1348;_chi_line_map[1029]=1349;_chi_line_map[1030]=1348;_chi_line_map[1031]=1347;_chi_line_map[1032]=1352;_chi_line_map[1033]=1345;_chi_line_map[1034]=1356;_chi_line_map[1035]=1357;_chi_line_map[1036]=1358;_chi_line_map[1037]=1359;_chi_line_map[1038]=1360;_chi_line_map[1039]=1359;_chi_line_map[1040]=1362;_chi_line_map[1041]=1363;_chi_line_map[1042]=1364;_chi_line_map[1043]=1365;_chi_line_map[1044]=1366;_chi_line_map[1045]=1367;_chi_line_map[1046]=1368;_chi_line_map[1047]=1359;_chi_line_map[1048]=1357;_chi_line_map[1049]=1356;_chi_line_map[1050]=1386;_chi_line_map[1051]=1387;_chi_line_map[1052]=1388;_chi_line_map[1053]=1389;_chi_line_map[1054]=1390;_chi_line_map[1055]=1391;_chi_line_map[1056]=1392;_chi_line_map[1057]=1393;_chi_line_map[1058]=1394;_chi_line_map[1059]=1395;_chi_line_map[1060]=1396;_chi_line_map[1061]=1397;_chi_line_map[1062]=1398;_chi_line_map[1063]=1396;_chi_line_map[1064]=1400;_chi_line_map[1065]=1396;_chi_line_map[1066]=1395;_chi_line_map[1067]=1403;_chi_line_map[1068]=1404;_chi_line_map[1069]=1405;_chi_line_map[1070]=1406;_chi_line_map[1071]=1407;_chi_line_map[1072]=1408;_chi_line_map[1073]=1409;_chi_line_map[1074]=1406;_chi_line_map[1075]=1411;_chi_line_map[1076]=1412;_chi_line_map[1077]=1403;_chi_line_map[1078]=1386;_chi_line_map[1079]=1421;_chi_line_map[1080]=1422;_chi_line_map[1081]=1423;_chi_line_map[1082]=1424;_chi_line_map[1083]=1423;_chi_line_map[1084]=1426;_chi_line_map[1085]=1427;_chi_line_map[1086]=1426;_chi_line_map[1087]=1430;_chi_line_map[1088]=1431;_chi_line_map[1089]=1432;_chi_line_map[1090]=1433;_chi_line_map[1091]=1432;_chi_line_map[1092]=1431;_chi_line_map[1093]=1437;_chi_line_map[1094]=1438;_chi_line_map[1095]=1439;_chi_line_map[1096]=1440;_chi_line_map[1097]=1441;_chi_line_map[1098]=1442;_chi_line_map[1099]=1441;_chi_line_map[1100]=1444;_chi_line_map[1101]=1445;_chi_line_map[1102]=1446;_chi_line_map[1103]=1445;_chi_line_map[1104]=1448;_chi_line_map[1105]=1449;_chi_line_map[1106]=1450;_chi_line_map[1107]=1449;_chi_line_map[1108]=1448;_chi_line_map[1109]=1445;_chi_line_map[1110]=1457;_chi_line_map[1111]=1458;_chi_line_map[1112]=1459;_chi_line_map[1113]=1460;_chi_line_map[1114]=1461;_chi_line_map[1115]=1460;_chi_line_map[1116]=1458;_chi_line_map[1117]=1464;_chi_line_map[1118]=1465;_chi_line_map[1119]=1466;_chi_line_map[1120]=1467;_chi_line_map[1121]=1439;_chi_line_map[1122]=1470;_chi_line_map[1123]=1471;_chi_line_map[1124]=1472;_chi_line_map[1125]=1473;_chi_line_map[1126]=1472;_chi_line_map[1127]=1475;_chi_line_map[1128]=1471;_chi_line_map[1129]=1478;_chi_line_map[1130]=1479;_chi_line_map[1131]=1480;_chi_line_map[1132]=1481;_chi_line_map[1133]=1482;_chi_line_map[1134]=1483;_chi_line_map[1135]=1484;_chi_line_map[1136]=1482;_chi_line_map[1137]=1486;_chi_line_map[1138]=1487;_chi_line_map[1139]=1486;_chi_line_map[1140]=1480;_chi_line_map[1141]=1490;_chi_line_map[1142]=1421;local function _chi_error(err) local _chi_message=tostring(err); for _chi_generated,_chi_source_line in pairs(_chi_line_map) do local _chi_token=_chi_short_source..':'.._chi_generated..':'; local _chi_start,_chi_end=string.find(_chi_message,_chi_token,1,true); if _chi_start then return string.sub(_chi_message,1,_chi_start-1).._chi_source..':'.._chi_source_line..':'..string.sub(_chi_message,_chi_end+1) end end; return _chi_message end;local _chi_ok,_chi_result=xpcall(_chi_run,_chi_error);if not _chi_ok then error(_chi_result,0) end;return _chi_result end;m15();function m16() local _chi_line_map={};local function _chi_run()local __P_ = package.loaded['chicc/checks'] or {_package={},_types={}};package.loaded['chicc/checks'] = __P_;local __S_ = __P_._package;local __T_ = __P_._types;__S_.plainName={public=false,mutable=false,type='{tag="typeref",ids={{"chicc","checks","ScopeName"}}}'};__S_.cnDefinedNames={public=false,mutable=true,type='{tag="record",ids={{"std","lang.map","Map"}},fields={{"class",{tag="string"}},{"map",{tag="any"}}},typeParams={"K","V"}}'};__S_.cnMessages={public=false,mutable=true,type='{tag="any"}'};__S_.cnCtRef={public=false,mutable=true,type='{tag="any"}'};__S_.cnWeaveDepth={public=false,mutable=true,type='{tag="int"}'};__S_.cnInit={public=false,mutable=false,type='{tag="fn",types={{tag="any"},{tag="any"},{tag="unit"}},typeParams={},defaults=0}'};__S_.cnHasName={public=false,mutable=false,type='{tag="fn",types={{tag="string"},{tag="bool"}},typeParams={},defaults=0}'};__S_.cnAddName={public=false,mutable=false,type='{tag="fn",types={{tag="string"},{tag="unit"}},typeParams={},defaults=0}'};__S_.cnWithNewScope={public=false,mutable=false,type='{tag="fn",types={{tag="fn",types={{tag="unit"}},typeParams={},defaults=0},{tag="unit"}},typeParams={},defaults=0}'};__S_.cnAddMessage={public=false,mutable=false,type='{tag="fn",types={{tag="any"},{tag="unit"}},typeParams={},defaults=0}'};__S_.cnSectionToCp={public=false,mutable=false,type='{tag="fn",types={{tag="any"},{tag="sum",ids={},lhs={tag="record",ids={},fields={{"line",{tag="int"}},{"column",{tag="int"}}},typeParams={}},rhs={tag="unit"},typeParams={}}},typeParams={},defaults=0}'};__S_.cnInTables={public=false,mutable=false,type='{tag="fn",types={{tag="string"},{tag="bool"}},typeParams={},defaults=0}'};__S_.cnResolvesOutsideGroup={public=false,mutable=false,type='{tag="fn",types={{tag="string"},{tag="bool"},{tag="bool"}},typeParams={},defaults=0}'};__S_.cnCheckName={public=false,mutable=false,type='{tag="fn",types={{tag="string"},{tag="any"},{tag="unit"}},typeParams={},defaults=0}'};__S_.cnWalkStatements={public=false,mutable=true,type='{tag="fn",types={{tag="array",elem={tag="any"},typeParams={},ids={{"std","lang.array","array"}}},{tag="bool"},{tag="unit"}},typeParams={},defaults=0}'};__S_.cnWalkParseAst={public=false,mutable=false,type='{tag="fn",types={{tag="any"},{tag="unit"}},typeParams={},defaults=0}'};__S_.cnWalkGroup={public=false,mutable=false,type='{tag="fn",types={{tag="array",elem={tag="any"},typeParams={},ids={{"std","lang.array","array"}}},{tag="int"},{tag="int"},{tag="bool"},{tag="unit"}},typeParams={},defaults=0}'};__S_.cnWalkStatementsImpl={public=false,mutable=false,type='{tag="fn",types={{tag="array",elem={tag="any"},typeParams={},ids={{"std","lang.array","array"}}},{tag="bool"},{tag="unit"}},typeParams={},defaults=0}'};__S_.importConflictCheck={public=true,mutable=false,type='{tag="fn",types={{tag="any"},{tag="any"},{tag="unit"}},typeParams={},defaults=0}'};__S_.checkNames={public=true,mutable=false,type='{tag="fn",types={{tag="any"},{tag="any"},{tag="any"},{tag="unit"}},typeParams={},defaults=0}'};__S_.walkExpr={public=false,mutable=false,type='{tag="fn",types={{tag="any"},{tag="fn",types={{tag="any"},{tag="bool"}},typeParams={},defaults=0},{tag="unit"}},typeParams={},defaults=0}'};__S_.walkExprList={public=false,mutable=false,type='{tag="fn",types={{tag="any"},{tag="fn",types={{tag="any"},{tag="bool"}},typeParams={},defaults=0},{tag="unit"}},typeParams={},defaults=0}'};__S_.exprSectionToCp={public=false,mutable=false,type='{tag="fn",types={{tag="any"},{tag="sum",ids={},lhs={tag="record",ids={},fields={{"line",{tag="int"}},{"column",{tag="int"}}},typeParams={}},rhs={tag="unit"},typeParams={}}},typeParams={},defaults=0}'};__S_.visibilityCheck={public=true,mutable=false,type='{tag="fn",types={{tag="any"},{tag="string"},{tag="any"},{tag="any"},{tag="unit"}},typeParams={},defaults=0}'};__S_.fnCallCheck={public=true,mutable=false,type='{tag="fn",types={{tag="any"},{tag="any"},{tag="unit"}},typeParams={},defaults=0}'};__S_.immutabilityCheck={public=true,mutable=false,type='{tag="fn",types={{tag="any"},{tag="string"},{tag="string"},{tag="any"},{tag="any"},{tag="any"},{tag="unit"}},typeParams={},defaults=0}'};__S_.rtExpectedReturnType={public=false,mutable=true,type='{tag="any"}'};__S_.rtSectionToCp={public=false,mutable=false,type='{tag="fn",types={{tag="any"},{tag="sum",ids={},lhs={tag="record",ids={},fields={{"line",{tag="int"}},{"column",{tag="int"}}},typeParams={}},rhs={tag="unit"},typeParams={}}},typeParams={},defaults=0}'};__S_.rtWalkExpr={public=false,mutable=true,type='{tag="fn",types={{tag="any"},{tag="any"},{tag="unit"}},typeParams={},defaults=0}'};__S_.returnTypeCheck={public=true,mutable=false,type='{tag="fn",types={{tag="any"},{tag="any"},{tag="unit"}},typeParams={},defaults=0}'};__S_.rtWalkExprImpl={public=false,mutable=false,type='{tag="fn",types={{tag="any"},{tag="any"},{tag="unit"}},typeParams={},defaults=0}'};__T_.ScopeName='{tag="record",ids={{"chicc","checks","ScopeName"}},fields={{"group",{tag="record",ids={},fields={{"current",{tag="int"}}},typeParams={}}},{"index",{tag="int"}},{"resolvesOutside",{tag="bool"}}},typeParams={}}';local __std__lang_map = require("std/lang.map");local __std__lang_array = require("std/lang.array");local __std__lang = require("std/lang");local __chicc__symbols = require("chicc/symbols");local __chicc__messages = require("chicc/messages");local __chicc__parse_ast = require("chicc/parse_ast");local __chicc__ast = require("chicc/ast");local __chicc__types = require("chicc/types");local __chicc__unification = require("chicc/unification");
 do local _chi_tmp0={current=(0)};setmetatable(_chi_tmp0, record_meta_table);local _chi_tmp1={group=_chi_tmp0,index=(0),resolvesOutside=(false)};setmetatable(_chi_tmp1, record_meta_table);__P_.plainName=_chi_tmp1; end;
 do local _chi_tmp2=__std__lang_map.emptyMap();__P_.cnDefinedNames=_chi_tmp2; end;
 do __P_.cnMessages=(nil); end;
@@ -8284,689 +8287,693 @@ i=(i + (1)); end ::__continue_12:: end;
  end;
 local _chi_tmp420={};setmetatable(_chi_tmp420, array_meta_table);local _chi_tmp421={};setmetatable(_chi_tmp421, array_meta_table);local _chi_tmp422=__chicc__types.recordType(_chi_tmp420,newFields,_chi_tmp421);_chi_tmp405=_chi_tmp422
  else local _chi_tmp423;local _chi_tmp424 = 'create_array';if (kind == (_chi_tmp424)) then
-local _chi_tmp425;do local _chi_tmp426=__chicc__inference_context.icFreshVariable(level);_chi_tmp425=_chi_tmp426 end;local elementType=_chi_tmp425;
-do local _chi_tmp427=term.arrayValues;_chi_tmp425=_chi_tmp427 end;local values=_chi_tmp425;
-do local _chi_tmp428=__P_.typeTerms(values,constraints,level);_chi_tmp425=_chi_tmp428 end;local valueTypes=_chi_tmp425;
-do local _chi_tmp429=__std__lang_array.size(valueTypes);_chi_tmp425=_chi_tmp429 end;local vtCount=_chi_tmp425;
+local _chi_tmp425;do _chi_tmp425=term.expectedType end;local declaredArray=_chi_tmp425;
+do local _chi_tmp426;if (declaredArray ~= (nil)) then _chi_tmp426=declaredArray.elementType else local _chi_tmp427=__chicc__inference_context.icFreshVariable(level);_chi_tmp426=_chi_tmp427 end;_chi_tmp425=_chi_tmp426 end;local elementType=_chi_tmp425;
+do local _chi_tmp428=term.arrayValues;_chi_tmp425=_chi_tmp428 end;local values=_chi_tmp425;
+do local _chi_tmp429=__P_.typeTerms(values,constraints,level);_chi_tmp425=_chi_tmp429 end;local valueTypes=_chi_tmp425;
+do local _chi_tmp430=__std__lang_array.size(valueTypes);_chi_tmp425=_chi_tmp430 end;local vtCount=_chi_tmp425;
 do _chi_tmp425=(1) end;local i=_chi_tmp425;
-do local function _chi_tmp430() return i end;local function _chi_tmp431() return vtCount end;while (_chi_tmp430() <= _chi_tmp431()) do do
-local _chi_tmp432;do local _chi_tmp433=valueTypes[i];_chi_tmp432=_chi_tmp433 end;local vt=_chi_tmp432;
-do local _chi_tmp434=values[i];_chi_tmp432=_chi_tmp434 end;local value=_chi_tmp432;
-do local _chi_tmp435=__P_.addConstraint(constraints,elementType,vt,value.section); end;
+do local function _chi_tmp431() return i end;local function _chi_tmp432() return vtCount end;while (_chi_tmp431() <= _chi_tmp432()) do do
+local _chi_tmp433;do local _chi_tmp434=valueTypes[i];_chi_tmp433=_chi_tmp434 end;local vt=_chi_tmp433;
+do local _chi_tmp435=values[i];_chi_tmp433=_chi_tmp435 end;local value=_chi_tmp433;
+do local _chi_tmp436=__P_.addConstraint(constraints,elementType,vt,value.section); end;
 i=(i + (1)); end ::__continue_13:: end;
  end;
-local _chi_tmp436={};setmetatable(_chi_tmp436, array_meta_table);local _chi_tmp437=__chicc__types.arrayType(elementType,_chi_tmp436);_chi_tmp423=_chi_tmp437
- else local _chi_tmp438;local _chi_tmp439 = 'fn';if (kind == (_chi_tmp439)) then
-local _chi_tmp440;do local function _chi_tmp441()
-local _chi_tmp442;do _chi_tmp442=term.expectedType end;local expectedType=_chi_tmp442;
-do local _chi_tmp444=(expectedType ~= (nil));if _chi_tmp444 then local _chi_tmp443 = 'fn';_chi_tmp444=(expectedType.tag == (_chi_tmp443)) end;_chi_tmp442=_chi_tmp444 end;local hasExpectedFnType=_chi_tmp442;
-do local _chi_tmp445;if hasExpectedFnType then _chi_tmp445=expectedType.types else local _chi_tmp446={};setmetatable(_chi_tmp446, array_meta_table);_chi_tmp445=_chi_tmp446 end;_chi_tmp442=_chi_tmp445 end;local expectedFnTypes=_chi_tmp442;
-do local _chi_tmp447=__std__lang_array.size(expectedFnTypes);_chi_tmp442=_chi_tmp447 end;local expectedTypeCount=_chi_tmp442;
-do _chi_tmp442=(expectedTypeCount - (1)) end;local expectedParamCount=_chi_tmp442;
-do local _chi_tmp448;if hasExpectedFnType then
-local _chi_tmp449=expectedFnTypes[expectedTypeCount];_chi_tmp448=_chi_tmp449
+local _chi_tmp437={};setmetatable(_chi_tmp437, array_meta_table);local _chi_tmp438=__chicc__types.arrayType(elementType,_chi_tmp437);_chi_tmp423=_chi_tmp438
+ else local _chi_tmp439;local _chi_tmp440 = 'fn';if (kind == (_chi_tmp440)) then
+local _chi_tmp441;do local function _chi_tmp442()
+local _chi_tmp443;do _chi_tmp443=term.expectedType end;local expectedType=_chi_tmp443;
+do local _chi_tmp445=(expectedType ~= (nil));if _chi_tmp445 then local _chi_tmp444 = 'fn';_chi_tmp445=(expectedType.tag == (_chi_tmp444)) end;_chi_tmp443=_chi_tmp445 end;local hasExpectedFnType=_chi_tmp443;
+do local _chi_tmp446;if hasExpectedFnType then _chi_tmp446=expectedType.types else local _chi_tmp447={};setmetatable(_chi_tmp447, array_meta_table);_chi_tmp446=_chi_tmp447 end;_chi_tmp443=_chi_tmp446 end;local expectedFnTypes=_chi_tmp443;
+do local _chi_tmp448=__std__lang_array.size(expectedFnTypes);_chi_tmp443=_chi_tmp448 end;local expectedTypeCount=_chi_tmp443;
+do _chi_tmp443=(expectedTypeCount - (1)) end;local expectedParamCount=_chi_tmp443;
+do local _chi_tmp449;if hasExpectedFnType then
+local _chi_tmp450=expectedFnTypes[expectedTypeCount];_chi_tmp449=_chi_tmp450
  else
-local _chi_tmp450=__chicc__inference_context.icFreshVariable(level);_chi_tmp448=_chi_tmp450
- end;_chi_tmp442=_chi_tmp448 end;local returnType=_chi_tmp442;
-do _chi_tmp442=term.parameters end;local params=_chi_tmp442;
-do local _chi_tmp451=__std__lang_array.size(params);_chi_tmp442=_chi_tmp451 end;local paramCount=_chi_tmp442;
-do local _chi_tmp452={};setmetatable(_chi_tmp452, array_meta_table);_chi_tmp442=_chi_tmp452 end;local paramTypes=_chi_tmp442;
-do _chi_tmp442=(1) end;local i=_chi_tmp442;
-do local function _chi_tmp453() return i end;local function _chi_tmp454() return paramCount end;while (_chi_tmp453() <= _chi_tmp454()) do do
-local _chi_tmp455;do local _chi_tmp456=params[i];_chi_tmp455=_chi_tmp456 end;local p=_chi_tmp455;
-do _chi_tmp455=p.name end;local pName=_chi_tmp455;
-do _chi_tmp455=p.paramType end;local pType=_chi_tmp455;
-do local _chi_tmp457;if (pType ~= (nil)) then
-_chi_tmp457=pType
- else local _chi_tmp458;if (hasExpectedFnType and (i <= expectedParamCount)) then
-local _chi_tmp459=expectedFnTypes[i];_chi_tmp458=_chi_tmp459
+local _chi_tmp451=__chicc__inference_context.icFreshVariable(level);_chi_tmp449=_chi_tmp451
+ end;_chi_tmp443=_chi_tmp449 end;local returnType=_chi_tmp443;
+do _chi_tmp443=term.parameters end;local params=_chi_tmp443;
+do local _chi_tmp452=__std__lang_array.size(params);_chi_tmp443=_chi_tmp452 end;local paramCount=_chi_tmp443;
+do local _chi_tmp453={};setmetatable(_chi_tmp453, array_meta_table);_chi_tmp443=_chi_tmp453 end;local paramTypes=_chi_tmp443;
+do _chi_tmp443=(1) end;local i=_chi_tmp443;
+do local function _chi_tmp454() return i end;local function _chi_tmp455() return paramCount end;while (_chi_tmp454() <= _chi_tmp455()) do do
+local _chi_tmp456;do local _chi_tmp457=params[i];_chi_tmp456=_chi_tmp457 end;local p=_chi_tmp456;
+do _chi_tmp456=p.name end;local pName=_chi_tmp456;
+do _chi_tmp456=p.paramType end;local pType=_chi_tmp456;
+do local _chi_tmp458;if (pType ~= (nil)) then
+_chi_tmp458=pType
+ else local _chi_tmp459;if (hasExpectedFnType and (i <= expectedParamCount)) then
+local _chi_tmp460=expectedFnTypes[i];_chi_tmp459=_chi_tmp460
  else
-local _chi_tmp460=__chicc__inference_context.icFreshVariable(level);_chi_tmp458=_chi_tmp460
- end;_chi_tmp457=_chi_tmp458 end;_chi_tmp455=_chi_tmp457 end;local paramType=_chi_tmp455;
-do _chi_tmp455=term.defaultValues end;local defaultValues=_chi_tmp455;
-do local _chi_tmp461;if (defaultValues ~= (nil)) then
-local _chi_tmp462;do local _chi_tmp463=__std__lang_map.get(defaultValues,pName);_chi_tmp462=_chi_tmp463 end;local defaultVal=_chi_tmp462;
-local _chi_tmp464;if (defaultVal ~= (nil)) then
-local _chi_tmp465;do local _chi_tmp466=__P_.typeTerm(defaultVal,level,constraints);_chi_tmp465=_chi_tmp466 end;local dvType=_chi_tmp465;
-do _chi_tmp465=defaultVal.section end;local dvSection=_chi_tmp465;
-local _chi_tmp467=__P_.addConstraint(constraints,paramType,dvType,dvSection);_chi_tmp464=_chi_tmp467
- end;_chi_tmp461=_chi_tmp464
+local _chi_tmp461=__chicc__inference_context.icFreshVariable(level);_chi_tmp459=_chi_tmp461
+ end;_chi_tmp458=_chi_tmp459 end;_chi_tmp456=_chi_tmp458 end;local paramType=_chi_tmp456;
+do _chi_tmp456=term.defaultValues end;local defaultValues=_chi_tmp456;
+do local _chi_tmp462;if (defaultValues ~= (nil)) then
+local _chi_tmp463;do local _chi_tmp464=__std__lang_map.get(defaultValues,pName);_chi_tmp463=_chi_tmp464 end;local defaultVal=_chi_tmp463;
+local _chi_tmp465;if (defaultVal ~= (nil)) then
+local _chi_tmp466;do local _chi_tmp467=__P_.typeTerm(defaultVal,level,constraints);_chi_tmp466=_chi_tmp467 end;local dvType=_chi_tmp466;
+do _chi_tmp466=defaultVal.section end;local dvSection=_chi_tmp466;
+local _chi_tmp468=__P_.addConstraint(constraints,paramType,dvType,dvSection);_chi_tmp465=_chi_tmp468
+ end;_chi_tmp462=_chi_tmp465
  end; end;
-do local _chi_tmp468=__chicc__inference_context.icDefineLocalSymbol(pName,paramType); end;
-do local _chi_tmp469=__std__lang_array.push(paramTypes,paramType); end;
+do local _chi_tmp469=__chicc__inference_context.icDefineLocalSymbol(pName,paramType); end;
+do local _chi_tmp470=__std__lang_array.push(paramTypes,paramType); end;
 i=(i + (1)); end ::__continue_14:: end;
  end;
-do _chi_tmp442=term.body end;local body=_chi_tmp442;
-do local _chi_tmp470=__P_.typeTerm(body,level,constraints);_chi_tmp442=_chi_tmp470 end;local bodyType=_chi_tmp442;
-do local _chi_tmp471=__std__lang_array.push(paramTypes,returnType); end;
-do local _chi_tmp472={};setmetatable(_chi_tmp472, array_meta_table);local _chi_tmp473=__chicc__types.functionType(paramTypes,_chi_tmp472,(0));_chi_tmp442=_chi_tmp473 end;local fnType=_chi_tmp442;
-do local _chi_tmp474;local _chi_tmp478=(hasExpectedFnType == (false));if not _chi_tmp478 then local _chi_tmp475=__chicc__types.typeEquals(returnType,__chicc__types.tUnit);local _chi_tmp477=(_chi_tmp475 == (false));if _chi_tmp477 then local _chi_tmp476=__P_.branchTerminates(body);_chi_tmp477=(_chi_tmp476 == (false)) end;_chi_tmp478=_chi_tmp477 end;if _chi_tmp478 then
-local _chi_tmp479;do _chi_tmp479=body.section end;local bodySection=_chi_tmp479;
-local _chi_tmp480=__P_.addConstraint(constraints,returnType,bodyType,bodySection);_chi_tmp474=_chi_tmp480
+do _chi_tmp443=term.body end;local body=_chi_tmp443;
+do local _chi_tmp471=__P_.typeTerm(body,level,constraints);_chi_tmp443=_chi_tmp471 end;local bodyType=_chi_tmp443;
+do local _chi_tmp472=__std__lang_array.push(paramTypes,returnType); end;
+do local _chi_tmp473={};setmetatable(_chi_tmp473, array_meta_table);local _chi_tmp474=__chicc__types.functionType(paramTypes,_chi_tmp473,(0));_chi_tmp443=_chi_tmp474 end;local fnType=_chi_tmp443;
+do local _chi_tmp475;local _chi_tmp479=(hasExpectedFnType == (false));if not _chi_tmp479 then local _chi_tmp476=__chicc__types.typeEquals(returnType,__chicc__types.tUnit);local _chi_tmp478=(_chi_tmp476 == (false));if _chi_tmp478 then local _chi_tmp477=__P_.branchTerminates(body);_chi_tmp478=(_chi_tmp477 == (false)) end;_chi_tmp479=_chi_tmp478 end;if _chi_tmp479 then
+local _chi_tmp480;do _chi_tmp480=body.section end;local bodySection=_chi_tmp480;
+local _chi_tmp481=__P_.addConstraint(constraints,returnType,bodyType,bodySection);_chi_tmp475=_chi_tmp481
  end; end;
 return fnType end;
-local _chi_tmp481=__chicc__inference_context.icWithNewLocalScope(_chi_tmp441);_chi_tmp440=_chi_tmp481 end;local fnResult=_chi_tmp440;
-_chi_tmp438=fnResult
- else local _chi_tmp482;local _chi_tmp483 = 'block';if (kind == (_chi_tmp483)) then
-local _chi_tmp484;do local _chi_tmp485=term.blockBody;_chi_tmp484=_chi_tmp485 end;local bodyExprs=_chi_tmp484;
-do local _chi_tmp486=#bodyExprs;_chi_tmp484=_chi_tmp486 end;local bodyCount=_chi_tmp484;
-local _chi_tmp487;if (bodyCount == (0)) then
-_chi_tmp487=__chicc__types.tUnit
+local _chi_tmp482=__chicc__inference_context.icWithNewLocalScope(_chi_tmp442);_chi_tmp441=_chi_tmp482 end;local fnResult=_chi_tmp441;
+_chi_tmp439=fnResult
+ else local _chi_tmp483;local _chi_tmp484 = 'block';if (kind == (_chi_tmp484)) then
+local _chi_tmp485;do local _chi_tmp486=term.blockBody;_chi_tmp485=_chi_tmp486 end;local bodyExprs=_chi_tmp485;
+do local _chi_tmp487=#bodyExprs;_chi_tmp485=_chi_tmp487 end;local bodyCount=_chi_tmp485;
+local _chi_tmp488;if (bodyCount == (0)) then
+_chi_tmp488=__chicc__types.tUnit
  else
-local _chi_tmp488;do local function _chi_tmp489()
-local _chi_tmp490;do _chi_tmp490=bodyExprs end;local items=_chi_tmp490;
-do _chi_tmp490=__chicc__types.tUnit end;local lastItemType=_chi_tmp490;
-do _chi_tmp490=(1) end;local i=_chi_tmp490;
-do local function _chi_tmp491() return i end;local function _chi_tmp492() return bodyCount end;while (_chi_tmp491() <= _chi_tmp492()) do do
-local _chi_tmp493;do local _chi_tmp494=__chicc__ast.localFnRunEnd(items,i);_chi_tmp493=_chi_tmp494 end;local last=_chi_tmp493;
-do local _chi_tmp495={};setmetatable(_chi_tmp495, array_meta_table);_chi_tmp493=_chi_tmp495 end;local memberSchemes=_chi_tmp493;
-do local _chi_tmp496;if (last > i) then
-local _chi_tmp497;do _chi_tmp497=i end;local m=_chi_tmp497;
-local function _chi_tmp498() return m end;local function _chi_tmp499() return last end;while (_chi_tmp498() <= _chi_tmp499()) do do
-local _chi_tmp500;do local _chi_tmp501=items[m];_chi_tmp500=_chi_tmp501 end;local member=_chi_tmp500;
-do local _chi_tmp502=__chicc__types.polyType((level + (1)),member.expectedType);_chi_tmp500=_chi_tmp502 end;local scheme=_chi_tmp500;
-do local _chi_tmp503=__chicc__inference_context.icDefineLocalSymbol(member.declName,scheme); end;
-do local _chi_tmp504=__std__lang_map.put(__P_.pendingGroupMembers,scheme,(true)); end;
-do local _chi_tmp505=__std__lang_array.push(memberSchemes,scheme); end;
+local _chi_tmp489;do local function _chi_tmp490()
+local _chi_tmp491;do _chi_tmp491=bodyExprs end;local items=_chi_tmp491;
+do _chi_tmp491=__chicc__types.tUnit end;local lastItemType=_chi_tmp491;
+do _chi_tmp491=(1) end;local i=_chi_tmp491;
+do local function _chi_tmp492() return i end;local function _chi_tmp493() return bodyCount end;while (_chi_tmp492() <= _chi_tmp493()) do do
+local _chi_tmp494;do local _chi_tmp495=__chicc__ast.localFnRunEnd(items,i);_chi_tmp494=_chi_tmp495 end;local last=_chi_tmp494;
+do local _chi_tmp496={};setmetatable(_chi_tmp496, array_meta_table);_chi_tmp494=_chi_tmp496 end;local memberSchemes=_chi_tmp494;
+do local _chi_tmp497;if (last > i) then
+local _chi_tmp498;do _chi_tmp498=i end;local m=_chi_tmp498;
+local function _chi_tmp499() return m end;local function _chi_tmp500() return last end;while (_chi_tmp499() <= _chi_tmp500()) do do
+local _chi_tmp501;do local _chi_tmp502=items[m];_chi_tmp501=_chi_tmp502 end;local member=_chi_tmp501;
+do local _chi_tmp503=__chicc__types.polyType((level + (1)),member.expectedType);_chi_tmp501=_chi_tmp503 end;local scheme=_chi_tmp501;
+do local _chi_tmp504=__chicc__inference_context.icDefineLocalSymbol(member.declName,scheme); end;
+do local _chi_tmp505=__std__lang_map.put(__P_.pendingGroupMembers,scheme,(true)); end;
+do local _chi_tmp506=__std__lang_array.push(memberSchemes,scheme); end;
 m=(m + (1)); end ::__continue_16:: end;
-_chi_tmp496=nil
+_chi_tmp497=nil
  end; end;
-do _chi_tmp493=i end;local k=_chi_tmp493;
-do local function _chi_tmp506() return k end;local function _chi_tmp507() return last end;while (_chi_tmp506() <= _chi_tmp507()) do do
-do local _chi_tmp508=items[k];local _chi_tmp509=__P_.typeTerm(_chi_tmp508,(level + (1)),constraints);lastItemType=_chi_tmp509; end;
+do _chi_tmp494=i end;local k=_chi_tmp494;
+do local function _chi_tmp507() return k end;local function _chi_tmp508() return last end;while (_chi_tmp507() <= _chi_tmp508()) do do
+do local _chi_tmp509=items[k];local _chi_tmp510=__P_.typeTerm(_chi_tmp509,(level + (1)),constraints);lastItemType=_chi_tmp510; end;
 k=(k + (1)); end ::__continue_17:: end;
  end;
-do for _,scheme in ipairs(memberSchemes) do do local _chi_tmp510=__std__lang_map.remove(__P_.pendingGroupMembers,scheme); end ::__continue_18:: end; end;
+do for _,scheme in ipairs(memberSchemes) do do local _chi_tmp511=__std__lang_map.remove(__P_.pendingGroupMembers,scheme); end ::__continue_18:: end; end;
 i=(last + (1)); end ::__continue_15:: end;
  end;
 return lastItemType end;
-local _chi_tmp511=__chicc__inference_context.icWithNewLocalScope(_chi_tmp489);_chi_tmp488=_chi_tmp511 end;local lastType=_chi_tmp488;
-_chi_tmp487=lastType
- end;_chi_tmp482=_chi_tmp487
- else local _chi_tmp512;local _chi_tmp513 = 'fn_call';if (kind == (_chi_tmp513)) then
-local _chi_tmp514;do local _chi_tmp515=term.callee;_chi_tmp514=_chi_tmp515 end;local callee=_chi_tmp514;
-do local _chi_tmp516;local _chi_tmp517 = 'variable_access';if (callee.kind == (_chi_tmp517)) then
-local _chi_tmp518;do local _chi_tmp519=__chicc__inference_context.icGetTargetType(callee.target,level,callee.section);_chi_tmp518=_chi_tmp519 end;local t=_chi_tmp518;
-do local _chi_tmp520=__chicc__ast.setExprType(callee,t); end;
-_chi_tmp516=t
- else local _chi_tmp521;local _chi_tmp522 = 'field_access';if (callee.kind == (_chi_tmp522)) then
-do local _chi_tmp523=__std__lang_map.put(__P_.ufcsCallees,callee,(true)); end;
-local _chi_tmp524;do local _chi_tmp525=__P_.typeTerm(callee,level,constraints);_chi_tmp524=_chi_tmp525 end;local t=_chi_tmp524;
-do local _chi_tmp526=__std__lang_map.remove(__P_.ufcsCallees,callee); end;
-_chi_tmp521=t
+local _chi_tmp512=__chicc__inference_context.icWithNewLocalScope(_chi_tmp490);_chi_tmp489=_chi_tmp512 end;local lastType=_chi_tmp489;
+_chi_tmp488=lastType
+ end;_chi_tmp483=_chi_tmp488
+ else local _chi_tmp513;local _chi_tmp514 = 'fn_call';if (kind == (_chi_tmp514)) then
+local _chi_tmp515;do local _chi_tmp516=term.callee;_chi_tmp515=_chi_tmp516 end;local callee=_chi_tmp515;
+do local _chi_tmp517;local _chi_tmp518 = 'variable_access';if (callee.kind == (_chi_tmp518)) then
+local _chi_tmp519;do local _chi_tmp520=__chicc__inference_context.icGetTargetType(callee.target,level,callee.section);_chi_tmp519=_chi_tmp520 end;local t=_chi_tmp519;
+do local _chi_tmp521=__chicc__ast.setExprType(callee,t); end;
+_chi_tmp517=t
+ else local _chi_tmp522;local _chi_tmp523 = 'field_access';if (callee.kind == (_chi_tmp523)) then
+do local _chi_tmp524=__std__lang_map.put(__P_.ufcsCallees,callee,(true)); end;
+local _chi_tmp525;do local _chi_tmp526=__P_.typeTerm(callee,level,constraints);_chi_tmp525=_chi_tmp526 end;local t=_chi_tmp525;
+do local _chi_tmp527=__std__lang_map.remove(__P_.ufcsCallees,callee); end;
+_chi_tmp522=t
  else
-local _chi_tmp527=__P_.typeTerm(callee,level,constraints);_chi_tmp521=_chi_tmp527
- end;_chi_tmp516=_chi_tmp521 end;_chi_tmp514=_chi_tmp516 end;local definedFunctionType=_chi_tmp514;
-do _chi_tmp514=definedFunctionType.tag end;local calleeTag=_chi_tmp514;
-do _chi_tmp514=definedFunctionType end;local calleeType=_chi_tmp514;
-do _chi_tmp514=calleeType.ids end;local calleeIds=_chi_tmp514;
-do local _chi_tmp528 = 'primitive';local _chi_tmp530=(calleeTag == (_chi_tmp528));if _chi_tmp530 then local _chi_tmp529=__std__lang_array.size(calleeIds);_chi_tmp530=(_chi_tmp529 > (0)) end;local _chi_tmp533=_chi_tmp530;if _chi_tmp533 then local _chi_tmp531=calleeIds[(1)];local _chi_tmp532 = 'any';_chi_tmp533=(_chi_tmp531.name == (_chi_tmp532)) end;_chi_tmp514=_chi_tmp533 end;local isAnyCallee=_chi_tmp514;
-local _chi_tmp534;local _chi_tmp535 = 'fn';local _chi_tmp537=(calleeTag ~= (_chi_tmp535));if _chi_tmp537 then local _chi_tmp536 = 'var';_chi_tmp537=(calleeTag ~= (_chi_tmp536)) end;local _chi_tmp539=_chi_tmp537;if _chi_tmp539 then local _chi_tmp538 = 'sum';_chi_tmp539=(calleeTag ~= (_chi_tmp538)) end;if (_chi_tmp539 and (isAnyCallee == (false))) then
-local _chi_tmp540;do _chi_tmp540=term.callee.section end;local calleeSection=_chi_tmp540;
-do local _chi_tmp541;if (calleeSection ~= (nil)) then local _chi_tmp542=__chicc__source.toCodePoint(calleeSection);_chi_tmp541=_chi_tmp542 else _chi_tmp541=(nil) end;_chi_tmp540=_chi_tmp541 end;local cp=_chi_tmp540;
-do local _chi_tmp543=__chicc__messages.notAFunction(cp);_chi_tmp540=_chi_tmp543 end;local msg=_chi_tmp540;
-error(msg);_chi_tmp534=nil
+local _chi_tmp528=__P_.typeTerm(callee,level,constraints);_chi_tmp522=_chi_tmp528
+ end;_chi_tmp517=_chi_tmp522 end;_chi_tmp515=_chi_tmp517 end;local definedFunctionType=_chi_tmp515;
+do _chi_tmp515=definedFunctionType.tag end;local calleeTag=_chi_tmp515;
+do _chi_tmp515=definedFunctionType end;local calleeType=_chi_tmp515;
+do _chi_tmp515=calleeType.ids end;local calleeIds=_chi_tmp515;
+do local _chi_tmp529 = 'primitive';local _chi_tmp531=(calleeTag == (_chi_tmp529));if _chi_tmp531 then local _chi_tmp530=__std__lang_array.size(calleeIds);_chi_tmp531=(_chi_tmp530 > (0)) end;local _chi_tmp534=_chi_tmp531;if _chi_tmp534 then local _chi_tmp532=calleeIds[(1)];local _chi_tmp533 = 'any';_chi_tmp534=(_chi_tmp532.name == (_chi_tmp533)) end;_chi_tmp515=_chi_tmp534 end;local isAnyCallee=_chi_tmp515;
+local _chi_tmp535;local _chi_tmp536 = 'fn';local _chi_tmp538=(calleeTag ~= (_chi_tmp536));if _chi_tmp538 then local _chi_tmp537 = 'var';_chi_tmp538=(calleeTag ~= (_chi_tmp537)) end;local _chi_tmp540=_chi_tmp538;if _chi_tmp540 then local _chi_tmp539 = 'sum';_chi_tmp540=(calleeTag ~= (_chi_tmp539)) end;if (_chi_tmp540 and (isAnyCallee == (false))) then
+local _chi_tmp541;do _chi_tmp541=term.callee.section end;local calleeSection=_chi_tmp541;
+do local _chi_tmp542;if (calleeSection ~= (nil)) then local _chi_tmp543=__chicc__source.toCodePoint(calleeSection);_chi_tmp542=_chi_tmp543 else _chi_tmp542=(nil) end;_chi_tmp541=_chi_tmp542 end;local cp=_chi_tmp541;
+do local _chi_tmp544=__chicc__messages.notAFunction(cp);_chi_tmp541=_chi_tmp544 end;local msg=_chi_tmp541;
+error(msg);_chi_tmp535=nil
  end;
-do local _chi_tmp544=__chicc__inference_context.icFreshVariable(level);_chi_tmp514=_chi_tmp544 end;local fnCallResult=_chi_tmp514;
-do local _chi_tmp545=term.callee.kind;_chi_tmp514=_chi_tmp545 end;local calleeKind=_chi_tmp514;
-do local _chi_tmp546;local _chi_tmp547 = 'field_access';if (calleeKind == (_chi_tmp547)) then
-local _chi_tmp548;do local _chi_tmp549=term.callee;_chi_tmp548=_chi_tmp549 end;local dotOp=_chi_tmp548;
-do local _chi_tmp550=dotOp.dotTarget;_chi_tmp548=_chi_tmp550 end;local dotTarget=_chi_tmp548;
-local _chi_tmp551;if (dotTarget ~= (nil)) then
-local _chi_tmp552;do local _chi_tmp553=dotTarget.tag;_chi_tmp552=_chi_tmp553 end;local dtTag=_chi_tmp552;
-local _chi_tmp554;local _chi_tmp555 = 'field';if (dtTag == (_chi_tmp555)) then _chi_tmp554=nil else local _chi_tmp556;local _chi_tmp557 = 'local_binding';if (dtTag == (_chi_tmp557)) then
-do local _chi_tmp558=__std__lang_array.insertAt(term.callParams,(1),dotOp.receiver); end;
-local _chi_tmp559;do local _chi_tmp560=__chicc__ast.variableAccessExpr;local _chi_tmp561=__chicc__ast.localTarget(dotTarget.name);local _chi_tmp562=_chi_tmp560(_chi_tmp561,dotOp.memberSection);_chi_tmp559=_chi_tmp562 end;local newCallee=_chi_tmp559;
-do local _chi_tmp563=__chicc__ast.setExprType(newCallee,dotOp.exprType); end;
-term.callee=newCallee;_chi_tmp556=newCallee
- else local _chi_tmp564;local _chi_tmp565 = 'local_fn';if (dtTag == (_chi_tmp565)) then
-local _chi_tmp566;do local _chi_tmp567=dotOp.receiver;_chi_tmp566=_chi_tmp567 end;local dotOp_receiver=_chi_tmp566;
-do local _chi_tmp568=__std__lang_array.insertAt;local _chi_tmp569=term.callParams;local _chi_tmp570=_chi_tmp568(_chi_tmp569,(1),dotOp_receiver); end;
-do local _chi_tmp571=dotTarget.name;_chi_tmp566=_chi_tmp571 end;local dtName=_chi_tmp566;
-do local _chi_tmp572=dotOp.memberSection;_chi_tmp566=_chi_tmp572 end;local memberSec=_chi_tmp566;
-do local _chi_tmp573=require('chicc/inference_context').icPkg.moduleName;_chi_tmp566=_chi_tmp573 end;local curMod=_chi_tmp566;
-do local _chi_tmp574=require('chicc/inference_context').icPkg.packageName;_chi_tmp566=_chi_tmp574 end;local curPkg=_chi_tmp566;
-do local _chi_tmp575=__chicc__ast.variableAccessExpr;local _chi_tmp576=__chicc__ast.packageTarget(curMod,curPkg,dtName);local _chi_tmp577=_chi_tmp575(_chi_tmp576,memberSec);_chi_tmp566=_chi_tmp577 end;local newCallee=_chi_tmp566;
-do local _chi_tmp578=dotOp.exprType;_chi_tmp566=_chi_tmp578 end;local calleeType=_chi_tmp566;
-do local _chi_tmp579=__chicc__ast.setExprType(newCallee,calleeType); end;
-term.callee=newCallee;_chi_tmp564=newCallee
- else local _chi_tmp580;local _chi_tmp581 = 'package_fn';if (dtTag == (_chi_tmp581)) then
-local _chi_tmp582;do local _chi_tmp583=dotOp.receiver;_chi_tmp582=_chi_tmp583 end;local dotOp_receiver=_chi_tmp582;
-do local _chi_tmp584=__std__lang_array.insertAt;local _chi_tmp585=term.callParams;local _chi_tmp586=_chi_tmp584(_chi_tmp585,(1),dotOp_receiver); end;
-do local _chi_tmp587=dotTarget.moduleName;_chi_tmp582=_chi_tmp587 end;local dtMod=_chi_tmp582;
-do local _chi_tmp588=dotTarget.packageName;_chi_tmp582=_chi_tmp588 end;local dtPkg=_chi_tmp582;
-do local _chi_tmp589=dotTarget.name;_chi_tmp582=_chi_tmp589 end;local dtName=_chi_tmp582;
-do local _chi_tmp590=__chicc__ast.packageTarget(dtMod,dtPkg,dtName);_chi_tmp582=_chi_tmp590 end;local tgt=_chi_tmp582;
-do local _chi_tmp591=dotOp.memberSection;_chi_tmp582=_chi_tmp591 end;local memberSec=_chi_tmp582;
-do local _chi_tmp592=__chicc__ast.variableAccessExpr(tgt,memberSec);_chi_tmp582=_chi_tmp592 end;local newCallee=_chi_tmp582;
-do local _chi_tmp593=dotOp.exprType;_chi_tmp582=_chi_tmp593 end;local calleeType=_chi_tmp582;
-do local _chi_tmp594=__chicc__ast.setExprType(newCallee,calleeType); end;
-term.callee=newCallee;_chi_tmp580=newCallee
- end;_chi_tmp564=_chi_tmp580 end;_chi_tmp556=_chi_tmp564 end;_chi_tmp554=_chi_tmp556 end;_chi_tmp551=_chi_tmp554
- end;_chi_tmp546=_chi_tmp551
+do local _chi_tmp545=__chicc__inference_context.icFreshVariable(level);_chi_tmp515=_chi_tmp545 end;local fnCallResult=_chi_tmp515;
+do local _chi_tmp546=term.callee.kind;_chi_tmp515=_chi_tmp546 end;local calleeKind=_chi_tmp515;
+do local _chi_tmp547;local _chi_tmp548 = 'field_access';if (calleeKind == (_chi_tmp548)) then
+local _chi_tmp549;do local _chi_tmp550=term.callee;_chi_tmp549=_chi_tmp550 end;local dotOp=_chi_tmp549;
+do local _chi_tmp551=dotOp.dotTarget;_chi_tmp549=_chi_tmp551 end;local dotTarget=_chi_tmp549;
+local _chi_tmp552;if (dotTarget ~= (nil)) then
+local _chi_tmp553;do local _chi_tmp554=dotTarget.tag;_chi_tmp553=_chi_tmp554 end;local dtTag=_chi_tmp553;
+local _chi_tmp555;local _chi_tmp556 = 'field';if (dtTag == (_chi_tmp556)) then _chi_tmp555=nil else local _chi_tmp557;local _chi_tmp558 = 'local_binding';if (dtTag == (_chi_tmp558)) then
+do local _chi_tmp559=__std__lang_array.insertAt(term.callParams,(1),dotOp.receiver); end;
+local _chi_tmp560;do local _chi_tmp561=__chicc__ast.variableAccessExpr;local _chi_tmp562=__chicc__ast.localTarget(dotTarget.name);local _chi_tmp563=_chi_tmp561(_chi_tmp562,dotOp.memberSection);_chi_tmp560=_chi_tmp563 end;local newCallee=_chi_tmp560;
+do local _chi_tmp564=__chicc__ast.setExprType(newCallee,dotOp.exprType); end;
+term.callee=newCallee;_chi_tmp557=newCallee
+ else local _chi_tmp565;local _chi_tmp566 = 'local_fn';if (dtTag == (_chi_tmp566)) then
+local _chi_tmp567;do local _chi_tmp568=dotOp.receiver;_chi_tmp567=_chi_tmp568 end;local dotOp_receiver=_chi_tmp567;
+do local _chi_tmp569=__std__lang_array.insertAt;local _chi_tmp570=term.callParams;local _chi_tmp571=_chi_tmp569(_chi_tmp570,(1),dotOp_receiver); end;
+do local _chi_tmp572=dotTarget.name;_chi_tmp567=_chi_tmp572 end;local dtName=_chi_tmp567;
+do local _chi_tmp573=dotOp.memberSection;_chi_tmp567=_chi_tmp573 end;local memberSec=_chi_tmp567;
+do local _chi_tmp574=require('chicc/inference_context').icPkg.moduleName;_chi_tmp567=_chi_tmp574 end;local curMod=_chi_tmp567;
+do local _chi_tmp575=require('chicc/inference_context').icPkg.packageName;_chi_tmp567=_chi_tmp575 end;local curPkg=_chi_tmp567;
+do local _chi_tmp576=__chicc__ast.variableAccessExpr;local _chi_tmp577=__chicc__ast.packageTarget(curMod,curPkg,dtName);local _chi_tmp578=_chi_tmp576(_chi_tmp577,memberSec);_chi_tmp567=_chi_tmp578 end;local newCallee=_chi_tmp567;
+do local _chi_tmp579=dotOp.exprType;_chi_tmp567=_chi_tmp579 end;local calleeType=_chi_tmp567;
+do local _chi_tmp580=__chicc__ast.setExprType(newCallee,calleeType); end;
+term.callee=newCallee;_chi_tmp565=newCallee
+ else local _chi_tmp581;local _chi_tmp582 = 'package_fn';if (dtTag == (_chi_tmp582)) then
+local _chi_tmp583;do local _chi_tmp584=dotOp.receiver;_chi_tmp583=_chi_tmp584 end;local dotOp_receiver=_chi_tmp583;
+do local _chi_tmp585=__std__lang_array.insertAt;local _chi_tmp586=term.callParams;local _chi_tmp587=_chi_tmp585(_chi_tmp586,(1),dotOp_receiver); end;
+do local _chi_tmp588=dotTarget.moduleName;_chi_tmp583=_chi_tmp588 end;local dtMod=_chi_tmp583;
+do local _chi_tmp589=dotTarget.packageName;_chi_tmp583=_chi_tmp589 end;local dtPkg=_chi_tmp583;
+do local _chi_tmp590=dotTarget.name;_chi_tmp583=_chi_tmp590 end;local dtName=_chi_tmp583;
+do local _chi_tmp591=__chicc__ast.packageTarget(dtMod,dtPkg,dtName);_chi_tmp583=_chi_tmp591 end;local tgt=_chi_tmp583;
+do local _chi_tmp592=dotOp.memberSection;_chi_tmp583=_chi_tmp592 end;local memberSec=_chi_tmp583;
+do local _chi_tmp593=__chicc__ast.variableAccessExpr(tgt,memberSec);_chi_tmp583=_chi_tmp593 end;local newCallee=_chi_tmp583;
+do local _chi_tmp594=dotOp.exprType;_chi_tmp583=_chi_tmp594 end;local calleeType=_chi_tmp583;
+do local _chi_tmp595=__chicc__ast.setExprType(newCallee,calleeType); end;
+term.callee=newCallee;_chi_tmp581=newCallee
+ end;_chi_tmp565=_chi_tmp581 end;_chi_tmp557=_chi_tmp565 end;_chi_tmp555=_chi_tmp557 end;_chi_tmp552=_chi_tmp555
+ end;_chi_tmp547=_chi_tmp552
  end; end;
-do _chi_tmp514=term.callParams end;local callParams=_chi_tmp514;
-do local _chi_tmp595=__std__lang_array.size(callParams);_chi_tmp514=_chi_tmp595 end;local callParamCount=_chi_tmp514;
-do local _chi_tmp596;local _chi_tmp597 = 'fn';if (calleeTag == (_chi_tmp597)) then _chi_tmp596=calleeType.types else local _chi_tmp598={};setmetatable(_chi_tmp598, array_meta_table);_chi_tmp596=_chi_tmp598 end;_chi_tmp514=_chi_tmp596 end;local expectedParamTypes=_chi_tmp514;
-do local _chi_tmp599=__std__lang_array.size(expectedParamTypes);_chi_tmp514=(_chi_tmp599 - (1)) end;local expectedParamCount=_chi_tmp514;
-do local _chi_tmp600={};setmetatable(_chi_tmp600, array_meta_table);_chi_tmp514=_chi_tmp600 end;local callParamTypes=_chi_tmp514;
-do local _chi_tmp601=term.section;_chi_tmp514=_chi_tmp601 end;local termSection=_chi_tmp514;
-do _chi_tmp514=(0) end;local constrainedCount=_chi_tmp514;
-do _chi_tmp514=(1) end;local cpi=_chi_tmp514;
-do local function _chi_tmp602() return cpi end;local function _chi_tmp603() return callParamCount end;while (_chi_tmp602() <= _chi_tmp603()) do do
-local _chi_tmp604;do local _chi_tmp605=callParams[cpi];_chi_tmp604=_chi_tmp605 end;local callParam=_chi_tmp604;
-do local _chi_tmp606;local _chi_tmp607 = 'fn';local _chi_tmp609=((calleeTag == (_chi_tmp607)) and (cpi <= expectedParamCount));if _chi_tmp609 then local _chi_tmp608 = 'fn';_chi_tmp609=(callParam.kind == (_chi_tmp608)) end;if _chi_tmp609 then
-do local _chi_tmp610=expectedParamTypes[cpi];callParam.expectedType=_chi_tmp610; end;
-local function _chi_tmp611() return constrainedCount end;local function _chi_tmp612() return cpi end;local function _chi_tmp613() return (1) end;while (_chi_tmp611() < (_chi_tmp612() - _chi_tmp613())) do do
+do _chi_tmp515=term.callParams end;local callParams=_chi_tmp515;
+do local _chi_tmp596=__std__lang_array.size(callParams);_chi_tmp515=_chi_tmp596 end;local callParamCount=_chi_tmp515;
+do local _chi_tmp597;local _chi_tmp598 = 'fn';if (calleeTag == (_chi_tmp598)) then _chi_tmp597=calleeType.types else local _chi_tmp599={};setmetatable(_chi_tmp599, array_meta_table);_chi_tmp597=_chi_tmp599 end;_chi_tmp515=_chi_tmp597 end;local expectedParamTypes=_chi_tmp515;
+do local _chi_tmp600=__std__lang_array.size(expectedParamTypes);_chi_tmp515=(_chi_tmp600 - (1)) end;local expectedParamCount=_chi_tmp515;
+do local _chi_tmp601={};setmetatable(_chi_tmp601, array_meta_table);_chi_tmp515=_chi_tmp601 end;local callParamTypes=_chi_tmp515;
+do local _chi_tmp602=term.section;_chi_tmp515=_chi_tmp602 end;local termSection=_chi_tmp515;
+do _chi_tmp515=(0) end;local constrainedCount=_chi_tmp515;
+do _chi_tmp515=(1) end;local cpi=_chi_tmp515;
+do local function _chi_tmp603() return cpi end;local function _chi_tmp604() return callParamCount end;while (_chi_tmp603() <= _chi_tmp604()) do do
+local _chi_tmp605;do local _chi_tmp606=callParams[cpi];_chi_tmp605=_chi_tmp606 end;local callParam=_chi_tmp605;
+do local _chi_tmp607;local _chi_tmp608 = 'fn';local _chi_tmp610=((calleeTag == (_chi_tmp608)) and (cpi <= expectedParamCount));if _chi_tmp610 then local _chi_tmp609 = 'fn';_chi_tmp610=(callParam.kind == (_chi_tmp609)) end;if _chi_tmp610 then
+do local _chi_tmp611=expectedParamTypes[cpi];callParam.expectedType=_chi_tmp611; end;
+local function _chi_tmp612() return constrainedCount end;local function _chi_tmp613() return cpi end;local function _chi_tmp614() return (1) end;while (_chi_tmp612() < (_chi_tmp613() - _chi_tmp614())) do do
 do constrainedCount=(constrainedCount + (1)); end;
-local _chi_tmp614=expectedParamTypes[constrainedCount];local _chi_tmp615=callParamTypes[constrainedCount];local _chi_tmp616=__P_.addConstraint(constraints,_chi_tmp614,_chi_tmp615,termSection); end ::__continue_20:: end;
-_chi_tmp606=nil
+local _chi_tmp615=expectedParamTypes[constrainedCount];local _chi_tmp616=callParamTypes[constrainedCount];local _chi_tmp617=__P_.addConstraint(constraints,_chi_tmp615,_chi_tmp616,termSection); end ::__continue_20:: end;
+_chi_tmp607=nil
  end; end;
-do local _chi_tmp617=__P_.typeTerm(callParam,level,constraints);_chi_tmp604=_chi_tmp617 end;local callParamType=_chi_tmp604;
-do local _chi_tmp618=__std__lang_array.push(callParamTypes,callParamType); end;
+do local _chi_tmp618=__P_.typeTerm(callParam,level,constraints);_chi_tmp605=_chi_tmp618 end;local callParamType=_chi_tmp605;
+do local _chi_tmp619=__std__lang_array.push(callParamTypes,callParamType); end;
 cpi=(cpi + (1)); end ::__continue_19:: end;
  end;
-do local _chi_tmp619=__P_.defaultArgTypes;local _chi_tmp620=definedFunctionType;local _chi_tmp621=__std__lang_array.size(callParamTypes);local _chi_tmp622=_chi_tmp619(_chi_tmp620,_chi_tmp621);for _,t in ipairs(_chi_tmp622) do do local _chi_tmp623=__std__lang_array.push(callParamTypes,t); end ::__continue_21:: end; end;
-do local _chi_tmp624=__std__lang_array.push(callParamTypes,fnCallResult); end;
-do local _chi_tmp625={};setmetatable(_chi_tmp625, array_meta_table);local _chi_tmp626=__chicc__types.functionType(callParamTypes,_chi_tmp625,(0));_chi_tmp514=_chi_tmp626 end;local callType=_chi_tmp514;
-do local _chi_tmp627=__P_.addConstraint(constraints,callType,definedFunctionType,termSection); end;
-_chi_tmp512=fnCallResult
- else local _chi_tmp628;local _chi_tmp629 = 'field_access';if (kind == (_chi_tmp629)) then
-local _chi_tmp630;do local _chi_tmp631=term.receiver;_chi_tmp630=_chi_tmp631 end;local receiver=_chi_tmp630;
-do local _chi_tmp632=__P_.typeTerm(receiver,level,constraints);_chi_tmp630=_chi_tmp632 end;local receiverType=_chi_tmp630;
-do local _chi_tmp633;if (__P_.typerUf ~= (nil)) then
-do local _chi_tmp634=__chicc__unification.unifyWithUf(constraints,__P_.typerUf); end;
-do local _chi_tmp635=__P_.clearConstraints(constraints); end;
-local _chi_tmp636=__chicc__unification.ufResolve(__P_.typerUf,receiverType);_chi_tmp633=_chi_tmp636
+do local _chi_tmp620=__P_.defaultArgTypes;local _chi_tmp621=definedFunctionType;local _chi_tmp622=__std__lang_array.size(callParamTypes);local _chi_tmp623=_chi_tmp620(_chi_tmp621,_chi_tmp622);for _,t in ipairs(_chi_tmp623) do do local _chi_tmp624=__std__lang_array.push(callParamTypes,t); end ::__continue_21:: end; end;
+do local _chi_tmp625=__std__lang_array.push(callParamTypes,fnCallResult); end;
+do local _chi_tmp626={};setmetatable(_chi_tmp626, array_meta_table);local _chi_tmp627=__chicc__types.functionType(callParamTypes,_chi_tmp626,(0));_chi_tmp515=_chi_tmp627 end;local callType=_chi_tmp515;
+do local _chi_tmp628=__P_.addConstraint(constraints,callType,definedFunctionType,termSection); end;
+_chi_tmp513=fnCallResult
+ else local _chi_tmp629;local _chi_tmp630 = 'field_access';if (kind == (_chi_tmp630)) then
+local _chi_tmp631;do local _chi_tmp632=term.receiver;_chi_tmp631=_chi_tmp632 end;local receiver=_chi_tmp631;
+do local _chi_tmp633=__P_.typeTerm(receiver,level,constraints);_chi_tmp631=_chi_tmp633 end;local receiverType=_chi_tmp631;
+do local _chi_tmp634;if (__P_.typerUf ~= (nil)) then
+do local _chi_tmp635=__chicc__unification.unifyWithUf(constraints,__P_.typerUf); end;
+do local _chi_tmp636=__P_.clearConstraints(constraints); end;
+local _chi_tmp637=__chicc__unification.ufResolve(__P_.typerUf,receiverType);_chi_tmp634=_chi_tmp637
  else
-local _chi_tmp637;do local _chi_tmp638=__chicc__unification.unify(constraints);_chi_tmp637=_chi_tmp638 end;local solutions=_chi_tmp637;
-local _chi_tmp639=__chicc__types.mapType(receiverType,solutions);_chi_tmp633=_chi_tmp639
- end;_chi_tmp630=_chi_tmp633 end;local finalReceiverType=_chi_tmp630;
-do local _chi_tmp640=term.fieldName;_chi_tmp630=_chi_tmp640 end;local fieldName=_chi_tmp630;
-do local _chi_tmp641=term.memberSection;_chi_tmp630=_chi_tmp641 end;local memberSection=_chi_tmp630;
-do local _chi_tmp642=__std__lang_map.has(__P_.ufcsCallees,term);_chi_tmp630=_chi_tmp642 end;local isCallee=_chi_tmp630;
-do local _chi_tmp643;local _chi_tmp644=finalReceiverType.tag == 'recursive';if _chi_tmp644 then
-local _chi_tmp645=__chicc__types.unfoldRecursive(finalReceiverType);_chi_tmp643=_chi_tmp645
+local _chi_tmp638;do local _chi_tmp639=__chicc__unification.unify(constraints);_chi_tmp638=_chi_tmp639 end;local solutions=_chi_tmp638;
+local _chi_tmp640=__chicc__types.mapType(receiverType,solutions);_chi_tmp634=_chi_tmp640
+ end;_chi_tmp631=_chi_tmp634 end;local finalReceiverType=_chi_tmp631;
+do local _chi_tmp641=term.fieldName;_chi_tmp631=_chi_tmp641 end;local fieldName=_chi_tmp631;
+do local _chi_tmp642=term.memberSection;_chi_tmp631=_chi_tmp642 end;local memberSection=_chi_tmp631;
+do local _chi_tmp643=__std__lang_map.has(__P_.ufcsCallees,term);_chi_tmp631=_chi_tmp643 end;local isCallee=_chi_tmp631;
+do local _chi_tmp644;local _chi_tmp645=finalReceiverType.tag == 'recursive';if _chi_tmp645 then
+local _chi_tmp646=__chicc__types.unfoldRecursive(finalReceiverType);_chi_tmp644=_chi_tmp646
  else
-_chi_tmp643=finalReceiverType
- end;_chi_tmp630=_chi_tmp643 end;local effectiveReceiverType=_chi_tmp630;
-do local _chi_tmp646;local _chi_tmp647=effectiveReceiverType.tag == 'sum';if _chi_tmp647 then
-local _chi_tmp648;do local _chi_tmp649=__P_.sumFieldType(effectiveReceiverType,fieldName);_chi_tmp648=_chi_tmp649 end;local sumFt=_chi_tmp648;
-local _chi_tmp650;if (sumFt ~= (nil)) then
-do local _chi_tmp651=__chicc__ast.setExprDotTarget;local _chi_tmp652=term;local _chi_tmp653=__chicc__ast.fieldDotTarget(fieldName);local _chi_tmp654=_chi_tmp651(_chi_tmp652,_chi_tmp653); end;
-local _chi_tmp655=__chicc__types.instantiate(sumFt,level,__chicc__inference_context.icFreshVariable);return _chi_tmp655;
- end;_chi_tmp646=_chi_tmp650
+_chi_tmp644=finalReceiverType
+ end;_chi_tmp631=_chi_tmp644 end;local effectiveReceiverType=_chi_tmp631;
+do local _chi_tmp647;local _chi_tmp648=effectiveReceiverType.tag == 'sum';if _chi_tmp648 then
+local _chi_tmp649;do local _chi_tmp650=__P_.sumFieldType(effectiveReceiverType,fieldName);_chi_tmp649=_chi_tmp650 end;local sumFt=_chi_tmp649;
+local _chi_tmp651;if (sumFt ~= (nil)) then
+do local _chi_tmp652=__chicc__ast.setExprDotTarget;local _chi_tmp653=term;local _chi_tmp654=__chicc__ast.fieldDotTarget(fieldName);local _chi_tmp655=_chi_tmp652(_chi_tmp653,_chi_tmp654); end;
+local _chi_tmp656=__chicc__types.instantiate(sumFt,level,__chicc__inference_context.icFreshVariable);return _chi_tmp656;
+ end;_chi_tmp647=_chi_tmp651
  end; end;
-do local _chi_tmp656=effectiveReceiverType.tag == 'record';_chi_tmp630=_chi_tmp656 end;local isRec=_chi_tmp630;
-do _chi_tmp630=(false) end;local foundField=_chi_tmp630;
-do local _chi_tmp657;if isRec then
-local _chi_tmp658;do local _chi_tmp659=effectiveReceiverType.fields;_chi_tmp658=_chi_tmp659 end;local recFields=_chi_tmp658;
-do local _chi_tmp660=#recFields;_chi_tmp658=_chi_tmp660 end;local recFieldCount=_chi_tmp658;
-do _chi_tmp658=(1) end;local fi=_chi_tmp658;
-local function _chi_tmp661() return fi end;local function _chi_tmp662() return recFieldCount end;while (_chi_tmp661() <= _chi_tmp662()) do do
-local _chi_tmp663;do local _chi_tmp664=recFields[fi];_chi_tmp663=_chi_tmp664 end;local f=_chi_tmp663;
-do local _chi_tmp665=f.name;_chi_tmp663=_chi_tmp665 end;local fName=_chi_tmp663;
-do local _chi_tmp666;if (fName == fieldName) then
-foundField=(true);_chi_tmp666=foundField
+do local _chi_tmp657=effectiveReceiverType.tag == 'record';_chi_tmp631=_chi_tmp657 end;local isRec=_chi_tmp631;
+do _chi_tmp631=(false) end;local foundField=_chi_tmp631;
+do local _chi_tmp658;if isRec then
+local _chi_tmp659;do local _chi_tmp660=effectiveReceiverType.fields;_chi_tmp659=_chi_tmp660 end;local recFields=_chi_tmp659;
+do local _chi_tmp661=#recFields;_chi_tmp659=_chi_tmp661 end;local recFieldCount=_chi_tmp659;
+do _chi_tmp659=(1) end;local fi=_chi_tmp659;
+local function _chi_tmp662() return fi end;local function _chi_tmp663() return recFieldCount end;while (_chi_tmp662() <= _chi_tmp663()) do do
+local _chi_tmp664;do local _chi_tmp665=recFields[fi];_chi_tmp664=_chi_tmp665 end;local f=_chi_tmp664;
+do local _chi_tmp666=f.name;_chi_tmp664=_chi_tmp666 end;local fName=_chi_tmp664;
+do local _chi_tmp667;if (fName == fieldName) then
+foundField=(true);_chi_tmp667=foundField
  end; end;
 fi=(fi + (1)); end ::__continue_22:: end;
-_chi_tmp657=nil
+_chi_tmp658=nil
  end; end;
-local _chi_tmp667;if foundField then
-local _chi_tmp668;do local _chi_tmp669=__chicc__inference_context.icFreshVariable(level);_chi_tmp668=_chi_tmp669 end;local faResult=_chi_tmp668;
-do local _chi_tmp670=__chicc__ast.setExprDotTarget;local _chi_tmp671=term;local _chi_tmp672=__chicc__ast.fieldDotTarget(fieldName);local _chi_tmp673=_chi_tmp670(_chi_tmp671,_chi_tmp672); end;
-do local _chi_tmp674={name=fieldName,fieldType=faResult};setmetatable(_chi_tmp674, record_meta_table);_chi_tmp668=_chi_tmp674 end;local rf=_chi_tmp668;
-do local _chi_tmp675={};setmetatable(_chi_tmp675, array_meta_table);_chi_tmp668=_chi_tmp675 end;local rfields=_chi_tmp668;
-do local _chi_tmp676=__std__lang_array.push(rfields,rf); end;
-do local _chi_tmp677={};setmetatable(_chi_tmp677, array_meta_table);local _chi_tmp678={};setmetatable(_chi_tmp678, array_meta_table);local _chi_tmp679=__chicc__types.recordType(_chi_tmp677,rfields,_chi_tmp678);_chi_tmp668=_chi_tmp679 end;local expectedRecType=_chi_tmp668;
-do local _chi_tmp680=__P_.addConstraint(constraints,expectedRecType,receiverType,memberSection); end;
-_chi_tmp667=faResult
+local _chi_tmp668;if foundField then
+local _chi_tmp669;do local _chi_tmp670=__chicc__inference_context.icFreshVariable(level);_chi_tmp669=_chi_tmp670 end;local faResult=_chi_tmp669;
+do local _chi_tmp671=__chicc__ast.setExprDotTarget;local _chi_tmp672=term;local _chi_tmp673=__chicc__ast.fieldDotTarget(fieldName);local _chi_tmp674=_chi_tmp671(_chi_tmp672,_chi_tmp673); end;
+do local _chi_tmp675={name=fieldName,fieldType=faResult};setmetatable(_chi_tmp675, record_meta_table);_chi_tmp669=_chi_tmp675 end;local rf=_chi_tmp669;
+do local _chi_tmp676={};setmetatable(_chi_tmp676, array_meta_table);_chi_tmp669=_chi_tmp676 end;local rfields=_chi_tmp669;
+do local _chi_tmp677=__std__lang_array.push(rfields,rf); end;
+do local _chi_tmp678={};setmetatable(_chi_tmp678, array_meta_table);local _chi_tmp679={};setmetatable(_chi_tmp679, array_meta_table);local _chi_tmp680=__chicc__types.recordType(_chi_tmp678,rfields,_chi_tmp679);_chi_tmp669=_chi_tmp680 end;local expectedRecType=_chi_tmp669;
+do local _chi_tmp681=__P_.addConstraint(constraints,expectedRecType,receiverType,memberSection); end;
+_chi_tmp668=faResult
  else
-local _chi_tmp681;local _chi_tmp683=isCallee;if _chi_tmp683 then local _chi_tmp682=__chicc__inference_context.icFittingLocalShadowed(fieldName,effectiveReceiverType,(nil));_chi_tmp683=_chi_tmp682 end;if _chi_tmp683 then
-local _chi_tmp684;do local _chi_tmp685=__chicc__messages.ufcsTargetShadowed;local _chi_tmp686=fieldName;local _chi_tmp687=__chicc__source.sectionCodePoint(memberSection);local _chi_tmp688=_chi_tmp685(_chi_tmp686,_chi_tmp687);_chi_tmp684=_chi_tmp688 end;local msg=_chi_tmp684;
-error(msg);_chi_tmp681=nil
+local _chi_tmp682;local _chi_tmp684=isCallee;if _chi_tmp684 then local _chi_tmp683=__chicc__inference_context.icFittingLocalShadowed(fieldName,effectiveReceiverType,(nil));_chi_tmp684=_chi_tmp683 end;if _chi_tmp684 then
+local _chi_tmp685;do local _chi_tmp686=__chicc__messages.ufcsTargetShadowed;local _chi_tmp687=fieldName;local _chi_tmp688=__chicc__source.sectionCodePoint(memberSection);local _chi_tmp689=_chi_tmp686(_chi_tmp687,_chi_tmp688);_chi_tmp685=_chi_tmp689 end;local msg=_chi_tmp685;
+error(msg);_chi_tmp682=nil
  end;
-local _chi_tmp689;do local _chi_tmp690;if isCallee then local _chi_tmp691=__P_.resolveUfcs(fieldName,effectiveReceiverType,(nil));_chi_tmp690=_chi_tmp691 else _chi_tmp690=(nil) end;_chi_tmp689=_chi_tmp690 end;local fn_=_chi_tmp689;
-local _chi_tmp692;local _chi_tmp694=(fn_ ~= (nil));if _chi_tmp694 then local _chi_tmp693=__std__lang_map.has(__P_.pendingGroupMembers,fn_.typeScheme);_chi_tmp694=_chi_tmp693 end;local _chi_tmp696=_chi_tmp694;if _chi_tmp696 then local _chi_tmp695=__P_.resolveUfcs(fieldName,effectiveReceiverType,fn_.typeScheme);_chi_tmp696=(_chi_tmp695 ~= (nil)) end;if _chi_tmp696 then
-local _chi_tmp697;do local _chi_tmp698=__chicc__messages.groupMemberShadowsName;local _chi_tmp699=fieldName;local _chi_tmp700=__chicc__source.sectionCodePoint(memberSection);local _chi_tmp701=_chi_tmp698(_chi_tmp699,_chi_tmp700);_chi_tmp697=_chi_tmp701 end;local msg=_chi_tmp697;
-error(msg);_chi_tmp692=nil
+local _chi_tmp690;do local _chi_tmp691;if isCallee then local _chi_tmp692=__P_.resolveUfcs(fieldName,effectiveReceiverType,(nil));_chi_tmp691=_chi_tmp692 else _chi_tmp691=(nil) end;_chi_tmp690=_chi_tmp691 end;local fn_=_chi_tmp690;
+local _chi_tmp693;local _chi_tmp695=(fn_ ~= (nil));if _chi_tmp695 then local _chi_tmp694=__std__lang_map.has(__P_.pendingGroupMembers,fn_.typeScheme);_chi_tmp695=_chi_tmp694 end;local _chi_tmp697=_chi_tmp695;if _chi_tmp697 then local _chi_tmp696=__P_.resolveUfcs(fieldName,effectiveReceiverType,fn_.typeScheme);_chi_tmp697=(_chi_tmp696 ~= (nil)) end;if _chi_tmp697 then
+local _chi_tmp698;do local _chi_tmp699=__chicc__messages.groupMemberShadowsName;local _chi_tmp700=fieldName;local _chi_tmp701=__chicc__source.sectionCodePoint(memberSection);local _chi_tmp702=_chi_tmp699(_chi_tmp700,_chi_tmp701);_chi_tmp698=_chi_tmp702 end;local msg=_chi_tmp698;
+error(msg);_chi_tmp693=nil
  end;
-local _chi_tmp702;if (fn_ ~= (nil)) then
-local _chi_tmp703;do local _chi_tmp704=fn_.dotTarget;_chi_tmp703=_chi_tmp704 end;local dotTarget=_chi_tmp703;
-do local _chi_tmp705=fn_.typeScheme;_chi_tmp703=_chi_tmp705 end;local fnType=_chi_tmp703;
-do local _chi_tmp706=__chicc__ast.setExprDotTarget(term,dotTarget); end;
-local _chi_tmp707=__chicc__types.instantiate(fnType,level,__chicc__inference_context.icFreshVariable);_chi_tmp702=_chi_tmp707
+local _chi_tmp703;if (fn_ ~= (nil)) then
+local _chi_tmp704;do local _chi_tmp705=fn_.dotTarget;_chi_tmp704=_chi_tmp705 end;local dotTarget=_chi_tmp704;
+do local _chi_tmp706=fn_.typeScheme;_chi_tmp704=_chi_tmp706 end;local fnType=_chi_tmp704;
+do local _chi_tmp707=__chicc__ast.setExprDotTarget(term,dotTarget); end;
+local _chi_tmp708=__chicc__types.instantiate(fnType,level,__chicc__inference_context.icFreshVariable);_chi_tmp703=_chi_tmp708
  else
-local _chi_tmp708;do local _chi_tmp709=effectiveReceiverType.tag;_chi_tmp708=_chi_tmp709 end;local rTag=_chi_tmp708;
-do local _chi_tmp710 = 'primitive';local _chi_tmp712=(rTag == (_chi_tmp710));if _chi_tmp712 then local _chi_tmp711=(function() local ids = effectiveReceiverType.ids; return ids and #ids > 0 and ids[1] and ids[1].name == 'any' end)();_chi_tmp712=_chi_tmp711 end;_chi_tmp708=_chi_tmp712 end;local isAnyReceiver=_chi_tmp708;
-local _chi_tmp713;local _chi_tmp714 = 'var';if ((rTag == (_chi_tmp714)) or isAnyReceiver) then
-local _chi_tmp715;do local _chi_tmp716;if isCallee then local _chi_tmp717=__chicc__inference_context.icListAllLoadedFunctionsForType(fieldName,effectiveReceiverType);_chi_tmp716=_chi_tmp717 else local _chi_tmp718={};setmetatable(_chi_tmp718, array_meta_table);_chi_tmp716=_chi_tmp718 end;_chi_tmp715=_chi_tmp716 end;local loadedCandidates=_chi_tmp715;
-do local _chi_tmp719=__P_.ufcsCandidateQualifiers(loadedCandidates);_chi_tmp715=_chi_tmp719 end;local quals=_chi_tmp715;
-do local _chi_tmp720=__std__lang_array.size(quals);_chi_tmp715=_chi_tmp720 end;local qcount=_chi_tmp715;
-local _chi_tmp721;if (qcount > (1)) then
-local _chi_tmp722;do local _chi_tmp723=memberSection and require('chicc/source').toCodePoint(memberSection) or nil;_chi_tmp722=_chi_tmp723 end;local cp=_chi_tmp722;
-do local _chi_tmp724=table.concat(quals, ', ');_chi_tmp722=_chi_tmp724 end;local joined=_chi_tmp722;
+local _chi_tmp709;do local _chi_tmp710=effectiveReceiverType.tag;_chi_tmp709=_chi_tmp710 end;local rTag=_chi_tmp709;
+do local _chi_tmp711 = 'primitive';local _chi_tmp713=(rTag == (_chi_tmp711));if _chi_tmp713 then local _chi_tmp712=(function() local ids = effectiveReceiverType.ids; return ids and #ids > 0 and ids[1] and ids[1].name == 'any' end)();_chi_tmp713=_chi_tmp712 end;_chi_tmp709=_chi_tmp713 end;local isAnyReceiver=_chi_tmp709;
+local _chi_tmp714;local _chi_tmp715 = 'var';if ((rTag == (_chi_tmp715)) or isAnyReceiver) then
+local _chi_tmp716;do local _chi_tmp717;if isCallee then local _chi_tmp718=__chicc__inference_context.icListAllLoadedFunctionsForType(fieldName,effectiveReceiverType);_chi_tmp717=_chi_tmp718 else local _chi_tmp719={};setmetatable(_chi_tmp719, array_meta_table);_chi_tmp717=_chi_tmp719 end;_chi_tmp716=_chi_tmp717 end;local loadedCandidates=_chi_tmp716;
+do local _chi_tmp720=__P_.ufcsCandidateQualifiers(loadedCandidates);_chi_tmp716=_chi_tmp720 end;local quals=_chi_tmp716;
+do local _chi_tmp721=__std__lang_array.size(quals);_chi_tmp716=_chi_tmp721 end;local qcount=_chi_tmp716;
+local _chi_tmp722;if (qcount > (1)) then
+local _chi_tmp723;do local _chi_tmp724=memberSection and require('chicc/source').toCodePoint(memberSection) or nil;_chi_tmp723=_chi_tmp724 end;local cp=_chi_tmp723;
+do local _chi_tmp725=table.concat(quals, ', ');_chi_tmp723=_chi_tmp725 end;local joined=_chi_tmp723;
 error(require('chicc/messages').ambiguousMethod(fieldName, joined, cp));
-_chi_tmp721=__chicc__types.tAny
- else local _chi_tmp725;if (qcount == (1)) then
-local _chi_tmp726;do local _chi_tmp727=__P_.pickDeterministicUfcs(loadedCandidates);_chi_tmp726=_chi_tmp727 end;local ufcsCandidate=_chi_tmp726;
-do local _chi_tmp728=ufcsCandidate.dotTarget;_chi_tmp726=_chi_tmp728 end;local dotTarget2=_chi_tmp726;
-do local _chi_tmp729=ufcsCandidate.typeScheme;_chi_tmp726=_chi_tmp729 end;local fnType2=_chi_tmp726;
-do local _chi_tmp730=__chicc__ast.setExprDotTarget(term,dotTarget2); end;
-local _chi_tmp731=__chicc__types.instantiate(fnType2,level,__chicc__inference_context.icFreshVariable);_chi_tmp725=_chi_tmp731
+_chi_tmp722=__chicc__types.tAny
+ else local _chi_tmp726;if (qcount == (1)) then
+local _chi_tmp727;do local _chi_tmp728=__P_.pickDeterministicUfcs(loadedCandidates);_chi_tmp727=_chi_tmp728 end;local ufcsCandidate=_chi_tmp727;
+do local _chi_tmp729=ufcsCandidate.dotTarget;_chi_tmp727=_chi_tmp729 end;local dotTarget2=_chi_tmp727;
+do local _chi_tmp730=ufcsCandidate.typeScheme;_chi_tmp727=_chi_tmp730 end;local fnType2=_chi_tmp727;
+do local _chi_tmp731=__chicc__ast.setExprDotTarget(term,dotTarget2); end;
+local _chi_tmp732=__chicc__types.instantiate(fnType2,level,__chicc__inference_context.icFreshVariable);_chi_tmp726=_chi_tmp732
  else
-do local _chi_tmp732=__chicc__ast.setExprDotTarget;local _chi_tmp733=term;local _chi_tmp734=__chicc__ast.fieldDotTarget(fieldName);local _chi_tmp735=_chi_tmp732(_chi_tmp733,_chi_tmp734); end;
-_chi_tmp725=__chicc__types.tAny
- end;_chi_tmp721=_chi_tmp725 end;_chi_tmp713=_chi_tmp721
+do local _chi_tmp733=__chicc__ast.setExprDotTarget;local _chi_tmp734=term;local _chi_tmp735=__chicc__ast.fieldDotTarget(fieldName);local _chi_tmp736=_chi_tmp733(_chi_tmp734,_chi_tmp735); end;
+_chi_tmp726=__chicc__types.tAny
+ end;_chi_tmp722=_chi_tmp726 end;_chi_tmp714=_chi_tmp722
  else
-local _chi_tmp736;do local _chi_tmp737=memberSection and require('chicc/source').toCodePoint(memberSection) or nil;_chi_tmp736=_chi_tmp737 end;local cp=_chi_tmp736;
-do local _chi_tmp738=__chicc__types.typeToString(finalReceiverType);_chi_tmp736=_chi_tmp738 end;local receiverDesc=_chi_tmp736;
+local _chi_tmp737;do local _chi_tmp738=memberSection and require('chicc/source').toCodePoint(memberSection) or nil;_chi_tmp737=_chi_tmp738 end;local cp=_chi_tmp737;
+do local _chi_tmp739=__chicc__types.typeToString(finalReceiverType);_chi_tmp737=_chi_tmp739 end;local receiverDesc=_chi_tmp737;
 error(require('chicc/messages').memberDoesNotExist(receiverDesc, fieldName, cp));
-_chi_tmp713=__chicc__types.tAny
- end;_chi_tmp702=_chi_tmp713
- end;_chi_tmp667=_chi_tmp702
- end;_chi_tmp628=_chi_tmp667
- else local _chi_tmp739;local _chi_tmp740 = 'name_declaration';if (kind == (_chi_tmp740)) then
-local _chi_tmp741;do _chi_tmp741=term.expectedType end;local expType=_chi_tmp741;
-do local _chi_tmp742;if (expType ~= (nil)) then
-_chi_tmp742=expType
+_chi_tmp714=__chicc__types.tAny
+ end;_chi_tmp703=_chi_tmp714
+ end;_chi_tmp668=_chi_tmp703
+ end;_chi_tmp629=_chi_tmp668
+ else local _chi_tmp740;local _chi_tmp741 = 'name_declaration';if (kind == (_chi_tmp741)) then
+local _chi_tmp742;do _chi_tmp742=term.expectedType end;local expType=_chi_tmp742;
+do local _chi_tmp743;if (expType ~= (nil)) then
+_chi_tmp743=expType
  else
-local _chi_tmp743=__chicc__inference_context.icFreshVariable((level + (1)));_chi_tmp742=_chi_tmp743
- end;_chi_tmp741=_chi_tmp742 end;local expectedType=_chi_tmp741;
-do local _chi_tmp744;local _chi_tmp746=term.isNamedFn;if _chi_tmp746 then local _chi_tmp745 = 'local';_chi_tmp746=(term.target.tag == (_chi_tmp745)) end;if _chi_tmp746 then
-local _chi_tmp747=__chicc__inference_context.icDefineLocalSymbol;local _chi_tmp748=term.declName;local _chi_tmp749=__chicc__types.polyType(level,expectedType);local _chi_tmp750=_chi_tmp747(_chi_tmp748,_chi_tmp749);_chi_tmp744=_chi_tmp750
+local _chi_tmp744=__chicc__inference_context.icFreshVariable((level + (1)));_chi_tmp743=_chi_tmp744
+ end;_chi_tmp742=_chi_tmp743 end;local expectedType=_chi_tmp742;
+do local _chi_tmp745;local _chi_tmp747=term.isNamedFn;if _chi_tmp747 then local _chi_tmp746 = 'local';_chi_tmp747=(term.target.tag == (_chi_tmp746)) end;if _chi_tmp747 then
+local _chi_tmp748=__chicc__inference_context.icDefineLocalSymbol;local _chi_tmp749=term.declName;local _chi_tmp750=__chicc__types.polyType(level,expectedType);local _chi_tmp751=_chi_tmp748(_chi_tmp749,_chi_tmp750);_chi_tmp745=_chi_tmp751
  end; end;
-do _chi_tmp741=term.value end;local value=_chi_tmp741;
-do local _chi_tmp751;local _chi_tmp752 = 'fn';local _chi_tmp754=(value.kind == (_chi_tmp752));if _chi_tmp754 then local _chi_tmp753 = 'fn';_chi_tmp754=(expectedType.tag == (_chi_tmp753)) end;if _chi_tmp754 then
-value.expectedType=expectedType;_chi_tmp751=expectedType
+do _chi_tmp742=term.value end;local value=_chi_tmp742;
+do local _chi_tmp752;local _chi_tmp753 = 'fn';local _chi_tmp755=(value.kind == (_chi_tmp753));if _chi_tmp755 then local _chi_tmp754 = 'fn';_chi_tmp755=(expectedType.tag == (_chi_tmp754)) end;if _chi_tmp755 then
+value.expectedType=expectedType;_chi_tmp752=expectedType
  end; end;
-do local _chi_tmp755=__P_.typeTerm(value,(level + (1)),constraints);_chi_tmp741=_chi_tmp755 end;local valueType=_chi_tmp741;
-do _chi_tmp741=value.section end;local valueSection=_chi_tmp741;
-do local _chi_tmp756=__P_.addConstraint(constraints,expectedType,valueType,valueSection); end;
-do local _chi_tmp758=(term.isMutable == (false));if _chi_tmp758 then local _chi_tmp757=__P_.isSyntacticValue(value);_chi_tmp758=_chi_tmp757 end;_chi_tmp741=_chi_tmp758 end;local generalizes=_chi_tmp741;
-do local _chi_tmp759;if (__P_.typerUf ~= (nil)) then
-do local _chi_tmp760=__chicc__unification.unifyWithUf(constraints,__P_.typerUf); end;
-do local _chi_tmp761=__P_.clearConstraints(constraints); end;
-local _chi_tmp762;do local _chi_tmp763=__chicc__unification.ufResolve(__P_.typerUf,expectedType);_chi_tmp762=_chi_tmp763 end;local solved=_chi_tmp762;
-local _chi_tmp764;if generalizes then
-_chi_tmp764=solved
- else local _chi_tmp765;local _chi_tmp766=__chicc__unification.ufLowerAbove(__P_.typerUf,solved,level);if _chi_tmp766 then
-local _chi_tmp767=__chicc__unification.ufResolve(__P_.typerUf,solved);_chi_tmp765=_chi_tmp767
- else
-_chi_tmp765=solved
- end;_chi_tmp764=_chi_tmp765 end;_chi_tmp759=_chi_tmp764
- else
-local _chi_tmp768;do local _chi_tmp769=__chicc__unification.unify(constraints);_chi_tmp768=_chi_tmp769 end;local solution=_chi_tmp768;
-do local _chi_tmp770=__chicc__types.mapType(expectedType,solution);_chi_tmp768=_chi_tmp770 end;local solved=_chi_tmp768;
-local _chi_tmp771;if generalizes then
-_chi_tmp771=solved
- else
-local _chi_tmp772;do local _chi_tmp773=__chicc__unification.ufNew();_chi_tmp772=_chi_tmp773 end;local lowering=_chi_tmp772;
-do local _chi_tmp774=__chicc__unification.ufLowerAbove(lowering,solved,level); end;
-do local _chi_tmp775=__chicc__unification.ufAllBindings(lowering);_chi_tmp772=_chi_tmp775 end;local bindings=_chi_tmp772;
-do local function _chi_tmp776(b) local _chi_tmp777=__P_.addConstraint(constraints,b.replacement,b.variable,valueSection);local _chi_tmp778=_chi_tmp777;return; end;local _chi_tmp779=__std__lang_array.forEach(bindings,_chi_tmp776); end;
-local _chi_tmp780=__chicc__types.mapType(solved,bindings);_chi_tmp771=_chi_tmp780
- end;_chi_tmp759=_chi_tmp771
- end;_chi_tmp741=_chi_tmp759 end;local mappedType=_chi_tmp741;
-do local _chi_tmp781=__chicc__types.polyType(level,mappedType);_chi_tmp741=_chi_tmp781 end;local polymorphicType=_chi_tmp741;
-do local _chi_tmp782=__chicc__inference_context.icUpdateSymbolType(term.target,polymorphicType); end;
-_chi_tmp739=expectedType
- else local _chi_tmp783;local _chi_tmp784 = 'assignment';if (kind == (_chi_tmp784)) then
-local _chi_tmp785;do local _chi_tmp786=term.target;_chi_tmp785=_chi_tmp786 end;local target=_chi_tmp785;
-do local _chi_tmp787=term.section;_chi_tmp785=_chi_tmp787 end;local section=_chi_tmp785;
-do local _chi_tmp788=__chicc__inference_context.icGetTargetType(target,level,section);_chi_tmp785=_chi_tmp788 end;local variableT=_chi_tmp785;
-do local _chi_tmp789=term.value;_chi_tmp785=_chi_tmp789 end;local value=_chi_tmp785;
-do local _chi_tmp790=__P_.typeTerm(value,level,constraints);_chi_tmp785=_chi_tmp790 end;local valueType=_chi_tmp785;
-do local _chi_tmp791=value.section;_chi_tmp785=_chi_tmp791 end;local valueSection=_chi_tmp785;
-do local _chi_tmp792=__P_.addConstraint(constraints,variableT,valueType,valueSection); end;
-_chi_tmp783=variableT
- else local _chi_tmp793;local _chi_tmp794 = 'if_else';if (kind == (_chi_tmp794)) then
-local _chi_tmp795;do local _chi_tmp796=term.condition;_chi_tmp795=_chi_tmp796 end;local condition=_chi_tmp795;
-do local _chi_tmp797=__P_.typeTerm(condition,level,constraints);_chi_tmp795=_chi_tmp797 end;local conditionType=_chi_tmp795;
-do local _chi_tmp798=condition.section;_chi_tmp795=_chi_tmp798 end;local condSection=_chi_tmp795;
-do local _chi_tmp799=__P_.addConstraint(constraints,__chicc__types.tBool,conditionType,condSection); end;
-do local _chi_tmp800=term.thenBranch;_chi_tmp795=_chi_tmp800 end;local thenBranch=_chi_tmp795;
-do local _chi_tmp801=__P_.flowRefinementForBranch(condition,(true),constraints);_chi_tmp795=_chi_tmp801 end;local thenRefinement=_chi_tmp795;
-do local function _chi_tmp802()
-do local _chi_tmp803;if (thenRefinement ~= (nil)) then
-local _chi_tmp804=__P_.defineFlowRefinement(thenRefinement);_chi_tmp803=_chi_tmp804
+do local _chi_tmp756;local _chi_tmp757 = 'create_array';local _chi_tmp759=(value.kind == (_chi_tmp757));if _chi_tmp759 then local _chi_tmp758 = 'array';_chi_tmp759=(expectedType.tag == (_chi_tmp758)) end;if _chi_tmp759 then
+value.expectedType=expectedType;_chi_tmp756=expectedType
  end; end;
-local _chi_tmp805=__P_.typeTerm(thenBranch,level,constraints);return _chi_tmp805 end;
-local _chi_tmp806=__chicc__inference_context.icWithNewLocalScope(_chi_tmp802);_chi_tmp795=_chi_tmp806 end;local thenBranchType=_chi_tmp795;
-do local _chi_tmp807=term.elseBranch;_chi_tmp795=_chi_tmp807 end;local elseBranch=_chi_tmp795;
-do local _chi_tmp808=__P_.branchTerminates(thenBranch);_chi_tmp795=_chi_tmp808 end;local thenTerminates=_chi_tmp795;
-local _chi_tmp809;if (elseBranch ~= (nil)) then
-local _chi_tmp810;do local _chi_tmp811=__P_.flowRefinementForBranch(condition,(false),constraints);_chi_tmp810=_chi_tmp811 end;local elseRefinement=_chi_tmp810;
-do local function _chi_tmp812()
-do local _chi_tmp813;if (elseRefinement ~= (nil)) then
-local _chi_tmp814=__P_.defineFlowRefinement(elseRefinement);_chi_tmp813=_chi_tmp814
+do local _chi_tmp760=__P_.typeTerm(value,(level + (1)),constraints);_chi_tmp742=_chi_tmp760 end;local valueType=_chi_tmp742;
+do _chi_tmp742=value.section end;local valueSection=_chi_tmp742;
+do local _chi_tmp761=__P_.addConstraint(constraints,expectedType,valueType,valueSection); end;
+do local _chi_tmp763=(term.isMutable == (false));if _chi_tmp763 then local _chi_tmp762=__P_.isSyntacticValue(value);_chi_tmp763=_chi_tmp762 end;_chi_tmp742=_chi_tmp763 end;local generalizes=_chi_tmp742;
+do local _chi_tmp764;if (__P_.typerUf ~= (nil)) then
+do local _chi_tmp765=__chicc__unification.unifyWithUf(constraints,__P_.typerUf); end;
+do local _chi_tmp766=__P_.clearConstraints(constraints); end;
+local _chi_tmp767;do local _chi_tmp768=__chicc__unification.ufResolve(__P_.typerUf,expectedType);_chi_tmp767=_chi_tmp768 end;local solved=_chi_tmp767;
+local _chi_tmp769;if generalizes then
+_chi_tmp769=solved
+ else local _chi_tmp770;local _chi_tmp771=__chicc__unification.ufLowerAbove(__P_.typerUf,solved,level);if _chi_tmp771 then
+local _chi_tmp772=__chicc__unification.ufResolve(__P_.typerUf,solved);_chi_tmp770=_chi_tmp772
+ else
+_chi_tmp770=solved
+ end;_chi_tmp769=_chi_tmp770 end;_chi_tmp764=_chi_tmp769
+ else
+local _chi_tmp773;do local _chi_tmp774=__chicc__unification.unify(constraints);_chi_tmp773=_chi_tmp774 end;local solution=_chi_tmp773;
+do local _chi_tmp775=__chicc__types.mapType(expectedType,solution);_chi_tmp773=_chi_tmp775 end;local solved=_chi_tmp773;
+local _chi_tmp776;if generalizes then
+_chi_tmp776=solved
+ else
+local _chi_tmp777;do local _chi_tmp778=__chicc__unification.ufNew();_chi_tmp777=_chi_tmp778 end;local lowering=_chi_tmp777;
+do local _chi_tmp779=__chicc__unification.ufLowerAbove(lowering,solved,level); end;
+do local _chi_tmp780=__chicc__unification.ufAllBindings(lowering);_chi_tmp777=_chi_tmp780 end;local bindings=_chi_tmp777;
+do local function _chi_tmp781(b) local _chi_tmp782=__P_.addConstraint(constraints,b.replacement,b.variable,valueSection);local _chi_tmp783=_chi_tmp782;return; end;local _chi_tmp784=__std__lang_array.forEach(bindings,_chi_tmp781); end;
+local _chi_tmp785=__chicc__types.mapType(solved,bindings);_chi_tmp776=_chi_tmp785
+ end;_chi_tmp764=_chi_tmp776
+ end;_chi_tmp742=_chi_tmp764 end;local mappedType=_chi_tmp742;
+do local _chi_tmp786=__chicc__types.polyType(level,mappedType);_chi_tmp742=_chi_tmp786 end;local polymorphicType=_chi_tmp742;
+do local _chi_tmp787=__chicc__inference_context.icUpdateSymbolType(term.target,polymorphicType); end;
+_chi_tmp740=expectedType
+ else local _chi_tmp788;local _chi_tmp789 = 'assignment';if (kind == (_chi_tmp789)) then
+local _chi_tmp790;do local _chi_tmp791=term.target;_chi_tmp790=_chi_tmp791 end;local target=_chi_tmp790;
+do local _chi_tmp792=term.section;_chi_tmp790=_chi_tmp792 end;local section=_chi_tmp790;
+do local _chi_tmp793=__chicc__inference_context.icGetTargetType(target,level,section);_chi_tmp790=_chi_tmp793 end;local variableT=_chi_tmp790;
+do local _chi_tmp794=term.value;_chi_tmp790=_chi_tmp794 end;local value=_chi_tmp790;
+do local _chi_tmp795=__P_.typeTerm(value,level,constraints);_chi_tmp790=_chi_tmp795 end;local valueType=_chi_tmp790;
+do local _chi_tmp796=value.section;_chi_tmp790=_chi_tmp796 end;local valueSection=_chi_tmp790;
+do local _chi_tmp797=__P_.addConstraint(constraints,variableT,valueType,valueSection); end;
+_chi_tmp788=variableT
+ else local _chi_tmp798;local _chi_tmp799 = 'if_else';if (kind == (_chi_tmp799)) then
+local _chi_tmp800;do local _chi_tmp801=term.condition;_chi_tmp800=_chi_tmp801 end;local condition=_chi_tmp800;
+do local _chi_tmp802=__P_.typeTerm(condition,level,constraints);_chi_tmp800=_chi_tmp802 end;local conditionType=_chi_tmp800;
+do local _chi_tmp803=condition.section;_chi_tmp800=_chi_tmp803 end;local condSection=_chi_tmp800;
+do local _chi_tmp804=__P_.addConstraint(constraints,__chicc__types.tBool,conditionType,condSection); end;
+do local _chi_tmp805=term.thenBranch;_chi_tmp800=_chi_tmp805 end;local thenBranch=_chi_tmp800;
+do local _chi_tmp806=__P_.flowRefinementForBranch(condition,(true),constraints);_chi_tmp800=_chi_tmp806 end;local thenRefinement=_chi_tmp800;
+do local function _chi_tmp807()
+do local _chi_tmp808;if (thenRefinement ~= (nil)) then
+local _chi_tmp809=__P_.defineFlowRefinement(thenRefinement);_chi_tmp808=_chi_tmp809
  end; end;
-local _chi_tmp815=__P_.typeTerm(elseBranch,level,constraints);return _chi_tmp815 end;
-local _chi_tmp816=__chicc__inference_context.icWithNewLocalScope(_chi_tmp812);_chi_tmp810=_chi_tmp816 end;local elseBranchType=_chi_tmp810;
-do local _chi_tmp817=__P_.branchTerminates(elseBranch);_chi_tmp810=_chi_tmp817 end;local elseTerminates=_chi_tmp810;
-local _chi_tmp818;if (thenTerminates and elseTerminates) then
-_chi_tmp818=__chicc__types.tUnit
- else local _chi_tmp819;if thenTerminates then
-_chi_tmp819=elseBranchType
- else local _chi_tmp820;if elseTerminates then
-_chi_tmp820=thenBranchType
- else
-local _chi_tmp821={};setmetatable(_chi_tmp821, array_meta_table);local _chi_tmp822={};setmetatable(_chi_tmp822, array_meta_table);local _chi_tmp823=__chicc__types.sumCreate(_chi_tmp821,thenBranchType,elseBranchType,_chi_tmp822);_chi_tmp820=_chi_tmp823
- end;_chi_tmp819=_chi_tmp820 end;_chi_tmp818=_chi_tmp819 end;_chi_tmp809=_chi_tmp818
- else
-local _chi_tmp824;if thenTerminates then
-_chi_tmp824=__chicc__types.tUnit
- else
-local _chi_tmp825={};setmetatable(_chi_tmp825, array_meta_table);local _chi_tmp826={};setmetatable(_chi_tmp826, array_meta_table);local _chi_tmp827=__chicc__types.sumCreate(_chi_tmp825,thenBranchType,__chicc__types.tUnit,_chi_tmp826);_chi_tmp824=_chi_tmp827
- end;_chi_tmp809=_chi_tmp824
- end;_chi_tmp793=_chi_tmp809
- else local _chi_tmp828;local _chi_tmp829 = 'interpolated_string';if (kind == (_chi_tmp829)) then
-local _chi_tmp830;do local _chi_tmp831=term.parts;_chi_tmp830=_chi_tmp831 end;local parts=_chi_tmp830;
-do local _chi_tmp832=__P_.typeTerms(parts,constraints,level); end;
-_chi_tmp828=__chicc__types.tString
- else local _chi_tmp833;local _chi_tmp834 = 'cast';if (kind == (_chi_tmp834)) then
-local _chi_tmp835;do local _chi_tmp836=term.castExpr;_chi_tmp835=_chi_tmp836 end;local castExpr_=_chi_tmp835;
-do local _chi_tmp837=__P_.typeTerm(castExpr_,level,constraints); end;
-do local _chi_tmp838=term.targetType;_chi_tmp835=_chi_tmp838 end;local targetType=_chi_tmp835;
-_chi_tmp833=targetType
- else local _chi_tmp839;local _chi_tmp840 = 'break';if (kind == (_chi_tmp840)) then
-_chi_tmp839=__chicc__types.tUnit
- else local _chi_tmp841;local _chi_tmp842 = 'continue';if (kind == (_chi_tmp842)) then
-_chi_tmp841=__chicc__types.tUnit
- else local _chi_tmp843;local _chi_tmp844 = 'while_loop';if (kind == (_chi_tmp844)) then
-local _chi_tmp845;do local _chi_tmp846=term.loopCondition;_chi_tmp845=_chi_tmp846 end;local condition=_chi_tmp845;
-do local _chi_tmp847=__P_.typeTerm(condition,level,constraints);_chi_tmp845=_chi_tmp847 end;local conditionType=_chi_tmp845;
-do local _chi_tmp848=condition.section;_chi_tmp845=_chi_tmp848 end;local condSection=_chi_tmp845;
-do local _chi_tmp849=__P_.addConstraint(constraints,__chicc__types.tBool,conditionType,condSection); end;
-do local _chi_tmp850=term.loopBody;_chi_tmp845=_chi_tmp850 end;local loopBody=_chi_tmp845;
-do local _chi_tmp851=__P_.typeTerm(loopBody,level,constraints); end;
-_chi_tmp843=__chicc__types.tUnit
- else local _chi_tmp852;local _chi_tmp853 = 'for_loop';if (kind == (_chi_tmp853)) then
-local _chi_tmp854;do local _chi_tmp855=term.iterable;_chi_tmp854=_chi_tmp855 end;local iterable=_chi_tmp854;
-do local _chi_tmp856=__P_.typeTerm(iterable,level,constraints);_chi_tmp854=_chi_tmp856 end;local iterableType=_chi_tmp854;
-do local _chi_tmp857=term.forState;_chi_tmp854=_chi_tmp857 end;local forState=_chi_tmp854;
-do local _chi_tmp858=term.forInit;_chi_tmp854=_chi_tmp858 end;local forInit=_chi_tmp854;
-do _chi_tmp854=(nil) end;local stateType=_chi_tmp854;
-do _chi_tmp854=(nil) end;local initType=_chi_tmp854;
-do local _chi_tmp859;if (forState ~= (nil)) then
-local _chi_tmp860=__P_.typeTerm(forState,level,constraints);stateType=_chi_tmp860;_chi_tmp859=stateType
+local _chi_tmp810=__P_.typeTerm(thenBranch,level,constraints);return _chi_tmp810 end;
+local _chi_tmp811=__chicc__inference_context.icWithNewLocalScope(_chi_tmp807);_chi_tmp800=_chi_tmp811 end;local thenBranchType=_chi_tmp800;
+do local _chi_tmp812=term.elseBranch;_chi_tmp800=_chi_tmp812 end;local elseBranch=_chi_tmp800;
+do local _chi_tmp813=__P_.branchTerminates(thenBranch);_chi_tmp800=_chi_tmp813 end;local thenTerminates=_chi_tmp800;
+local _chi_tmp814;if (elseBranch ~= (nil)) then
+local _chi_tmp815;do local _chi_tmp816=__P_.flowRefinementForBranch(condition,(false),constraints);_chi_tmp815=_chi_tmp816 end;local elseRefinement=_chi_tmp815;
+do local function _chi_tmp817()
+do local _chi_tmp818;if (elseRefinement ~= (nil)) then
+local _chi_tmp819=__P_.defineFlowRefinement(elseRefinement);_chi_tmp818=_chi_tmp819
  end; end;
-do local _chi_tmp861;if (forInit ~= (nil)) then
-local _chi_tmp862=__P_.typeTerm(forInit,level,constraints);initType=_chi_tmp862;_chi_tmp861=initType
- end; end;
-do local _chi_tmp863;if (__P_.typerUf ~= (nil)) then
-do local _chi_tmp864=__chicc__unification.unifyWithUf(constraints,__P_.typerUf); end;
-do local _chi_tmp865=__P_.clearConstraints(constraints); end;
-local _chi_tmp866=__chicc__unification.ufResolve(__P_.typerUf,iterableType);_chi_tmp863=_chi_tmp866
+local _chi_tmp820=__P_.typeTerm(elseBranch,level,constraints);return _chi_tmp820 end;
+local _chi_tmp821=__chicc__inference_context.icWithNewLocalScope(_chi_tmp817);_chi_tmp815=_chi_tmp821 end;local elseBranchType=_chi_tmp815;
+do local _chi_tmp822=__P_.branchTerminates(elseBranch);_chi_tmp815=_chi_tmp822 end;local elseTerminates=_chi_tmp815;
+local _chi_tmp823;if (thenTerminates and elseTerminates) then
+_chi_tmp823=__chicc__types.tUnit
+ else local _chi_tmp824;if thenTerminates then
+_chi_tmp824=elseBranchType
+ else local _chi_tmp825;if elseTerminates then
+_chi_tmp825=thenBranchType
  else
-local _chi_tmp867;do local _chi_tmp868=__chicc__unification.unify(constraints);_chi_tmp867=_chi_tmp868 end;local solution=_chi_tmp867;
-local _chi_tmp869=__chicc__types.mapType(iterableType,solution);_chi_tmp863=_chi_tmp869
- end;_chi_tmp854=_chi_tmp863 end;local finalIterableType=_chi_tmp854;
-do local _chi_tmp870=term.forVars;_chi_tmp854=_chi_tmp870 end;local forVars=_chi_tmp854;
-do local _chi_tmp871=#forVars;_chi_tmp854=_chi_tmp871 end;local varCount=_chi_tmp854;
-do local _chi_tmp872={};setmetatable(_chi_tmp872, array_meta_table);_chi_tmp854=_chi_tmp872 end;local varTypes=_chi_tmp854;
-do _chi_tmp854=(1) end;local vi=_chi_tmp854;
-do local function _chi_tmp873() return vi end;local function _chi_tmp874() return varCount end;while (_chi_tmp873() <= _chi_tmp874()) do do
-local _chi_tmp875;do local _chi_tmp876=forVars[vi];_chi_tmp875=_chi_tmp876 end;local varName=_chi_tmp875;
-do local _chi_tmp877=__chicc__inference_context.icFreshVariable(level);_chi_tmp875=_chi_tmp877 end;local varType=_chi_tmp875;
-do local _chi_tmp878={ name = varName, varType = varType };_chi_tmp875=_chi_tmp878 end;local entry=_chi_tmp875;
-do local _chi_tmp879=__std__lang_array.push(varTypes,entry); end;
+local _chi_tmp826={};setmetatable(_chi_tmp826, array_meta_table);local _chi_tmp827={};setmetatable(_chi_tmp827, array_meta_table);local _chi_tmp828=__chicc__types.sumCreate(_chi_tmp826,thenBranchType,elseBranchType,_chi_tmp827);_chi_tmp825=_chi_tmp828
+ end;_chi_tmp824=_chi_tmp825 end;_chi_tmp823=_chi_tmp824 end;_chi_tmp814=_chi_tmp823
+ else
+local _chi_tmp829;if thenTerminates then
+_chi_tmp829=__chicc__types.tUnit
+ else
+local _chi_tmp830={};setmetatable(_chi_tmp830, array_meta_table);local _chi_tmp831={};setmetatable(_chi_tmp831, array_meta_table);local _chi_tmp832=__chicc__types.sumCreate(_chi_tmp830,thenBranchType,__chicc__types.tUnit,_chi_tmp831);_chi_tmp829=_chi_tmp832
+ end;_chi_tmp814=_chi_tmp829
+ end;_chi_tmp798=_chi_tmp814
+ else local _chi_tmp833;local _chi_tmp834 = 'interpolated_string';if (kind == (_chi_tmp834)) then
+local _chi_tmp835;do local _chi_tmp836=term.parts;_chi_tmp835=_chi_tmp836 end;local parts=_chi_tmp835;
+do local _chi_tmp837=__P_.typeTerms(parts,constraints,level); end;
+_chi_tmp833=__chicc__types.tString
+ else local _chi_tmp838;local _chi_tmp839 = 'cast';if (kind == (_chi_tmp839)) then
+local _chi_tmp840;do local _chi_tmp841=term.castExpr;_chi_tmp840=_chi_tmp841 end;local castExpr_=_chi_tmp840;
+do local _chi_tmp842=__P_.typeTerm(castExpr_,level,constraints); end;
+do local _chi_tmp843=term.targetType;_chi_tmp840=_chi_tmp843 end;local targetType=_chi_tmp840;
+_chi_tmp838=targetType
+ else local _chi_tmp844;local _chi_tmp845 = 'break';if (kind == (_chi_tmp845)) then
+_chi_tmp844=__chicc__types.tUnit
+ else local _chi_tmp846;local _chi_tmp847 = 'continue';if (kind == (_chi_tmp847)) then
+_chi_tmp846=__chicc__types.tUnit
+ else local _chi_tmp848;local _chi_tmp849 = 'while_loop';if (kind == (_chi_tmp849)) then
+local _chi_tmp850;do local _chi_tmp851=term.loopCondition;_chi_tmp850=_chi_tmp851 end;local condition=_chi_tmp850;
+do local _chi_tmp852=__P_.typeTerm(condition,level,constraints);_chi_tmp850=_chi_tmp852 end;local conditionType=_chi_tmp850;
+do local _chi_tmp853=condition.section;_chi_tmp850=_chi_tmp853 end;local condSection=_chi_tmp850;
+do local _chi_tmp854=__P_.addConstraint(constraints,__chicc__types.tBool,conditionType,condSection); end;
+do local _chi_tmp855=term.loopBody;_chi_tmp850=_chi_tmp855 end;local loopBody=_chi_tmp850;
+do local _chi_tmp856=__P_.typeTerm(loopBody,level,constraints); end;
+_chi_tmp848=__chicc__types.tUnit
+ else local _chi_tmp857;local _chi_tmp858 = 'for_loop';if (kind == (_chi_tmp858)) then
+local _chi_tmp859;do local _chi_tmp860=term.iterable;_chi_tmp859=_chi_tmp860 end;local iterable=_chi_tmp859;
+do local _chi_tmp861=__P_.typeTerm(iterable,level,constraints);_chi_tmp859=_chi_tmp861 end;local iterableType=_chi_tmp859;
+do local _chi_tmp862=term.forState;_chi_tmp859=_chi_tmp862 end;local forState=_chi_tmp859;
+do local _chi_tmp863=term.forInit;_chi_tmp859=_chi_tmp863 end;local forInit=_chi_tmp859;
+do _chi_tmp859=(nil) end;local stateType=_chi_tmp859;
+do _chi_tmp859=(nil) end;local initType=_chi_tmp859;
+do local _chi_tmp864;if (forState ~= (nil)) then
+local _chi_tmp865=__P_.typeTerm(forState,level,constraints);stateType=_chi_tmp865;_chi_tmp864=stateType
+ end; end;
+do local _chi_tmp866;if (forInit ~= (nil)) then
+local _chi_tmp867=__P_.typeTerm(forInit,level,constraints);initType=_chi_tmp867;_chi_tmp866=initType
+ end; end;
+do local _chi_tmp868;if (__P_.typerUf ~= (nil)) then
+do local _chi_tmp869=__chicc__unification.unifyWithUf(constraints,__P_.typerUf); end;
+do local _chi_tmp870=__P_.clearConstraints(constraints); end;
+local _chi_tmp871=__chicc__unification.ufResolve(__P_.typerUf,iterableType);_chi_tmp868=_chi_tmp871
+ else
+local _chi_tmp872;do local _chi_tmp873=__chicc__unification.unify(constraints);_chi_tmp872=_chi_tmp873 end;local solution=_chi_tmp872;
+local _chi_tmp874=__chicc__types.mapType(iterableType,solution);_chi_tmp868=_chi_tmp874
+ end;_chi_tmp859=_chi_tmp868 end;local finalIterableType=_chi_tmp859;
+do local _chi_tmp875=term.forVars;_chi_tmp859=_chi_tmp875 end;local forVars=_chi_tmp859;
+do local _chi_tmp876=#forVars;_chi_tmp859=_chi_tmp876 end;local varCount=_chi_tmp859;
+do local _chi_tmp877={};setmetatable(_chi_tmp877, array_meta_table);_chi_tmp859=_chi_tmp877 end;local varTypes=_chi_tmp859;
+do _chi_tmp859=(1) end;local vi=_chi_tmp859;
+do local function _chi_tmp878() return vi end;local function _chi_tmp879() return varCount end;while (_chi_tmp878() <= _chi_tmp879()) do do
+local _chi_tmp880;do local _chi_tmp881=forVars[vi];_chi_tmp880=_chi_tmp881 end;local varName=_chi_tmp880;
+do local _chi_tmp882=__chicc__inference_context.icFreshVariable(level);_chi_tmp880=_chi_tmp882 end;local varType=_chi_tmp880;
+do local _chi_tmp883={ name = varName, varType = varType };_chi_tmp880=_chi_tmp883 end;local entry=_chi_tmp880;
+do local _chi_tmp884=__std__lang_array.push(varTypes,entry); end;
 vi=(vi + (1)); end ::__continue_23:: end;
  end;
-do local _chi_tmp880=finalIterableType.tag;_chi_tmp854=_chi_tmp880 end;local fitTag=_chi_tmp854;
-do local _chi_tmp881=term.section;_chi_tmp854=_chi_tmp881 end;local termSection=_chi_tmp854;
-do local _chi_tmp882;local _chi_tmp883 = 'array';if (fitTag == (_chi_tmp883)) then
-local _chi_tmp884;do local _chi_tmp885=finalIterableType.elementType;_chi_tmp884=_chi_tmp885 end;local elemType=_chi_tmp884;
-local _chi_tmp886;if (varCount == (1)) then
-local _chi_tmp887;do local _chi_tmp888=varTypes[1].varType;_chi_tmp887=_chi_tmp888 end;local vt1=_chi_tmp887;
-local _chi_tmp889=__P_.addConstraint(constraints,elemType,vt1,termSection);_chi_tmp886=_chi_tmp889
- else local _chi_tmp890;if (varCount == (2)) then
-local _chi_tmp891;do local _chi_tmp892=varTypes[1].varType;_chi_tmp891=_chi_tmp892 end;local vt1=_chi_tmp891;
-do local _chi_tmp893=varTypes[2].varType;_chi_tmp891=_chi_tmp893 end;local vt2=_chi_tmp891;
-do local _chi_tmp894=__P_.addConstraint(constraints,__chicc__types.tInt,vt1,termSection); end;
-local _chi_tmp895=__P_.addConstraint(constraints,elemType,vt2,termSection);_chi_tmp890=_chi_tmp895
+do local _chi_tmp885=finalIterableType.tag;_chi_tmp859=_chi_tmp885 end;local fitTag=_chi_tmp859;
+do local _chi_tmp886=term.section;_chi_tmp859=_chi_tmp886 end;local termSection=_chi_tmp859;
+do local _chi_tmp887;local _chi_tmp888 = 'array';if (fitTag == (_chi_tmp888)) then
+local _chi_tmp889;do local _chi_tmp890=finalIterableType.elementType;_chi_tmp889=_chi_tmp890 end;local elemType=_chi_tmp889;
+local _chi_tmp891;if (varCount == (1)) then
+local _chi_tmp892;do local _chi_tmp893=varTypes[1].varType;_chi_tmp892=_chi_tmp893 end;local vt1=_chi_tmp892;
+local _chi_tmp894=__P_.addConstraint(constraints,elemType,vt1,termSection);_chi_tmp891=_chi_tmp894
+ else local _chi_tmp895;if (varCount == (2)) then
+local _chi_tmp896;do local _chi_tmp897=varTypes[1].varType;_chi_tmp896=_chi_tmp897 end;local vt1=_chi_tmp896;
+do local _chi_tmp898=varTypes[2].varType;_chi_tmp896=_chi_tmp898 end;local vt2=_chi_tmp896;
+do local _chi_tmp899=__P_.addConstraint(constraints,__chicc__types.tInt,vt1,termSection); end;
+local _chi_tmp900=__P_.addConstraint(constraints,elemType,vt2,termSection);_chi_tmp895=_chi_tmp900
  else
-local _chi_tmp896 = 'Too many variable names!';local _chi_tmp897=__P_.typerErr((_chi_tmp896),termSection);_chi_tmp890=_chi_tmp897
- end;_chi_tmp886=_chi_tmp890 end;_chi_tmp882=_chi_tmp886
- else local _chi_tmp898;local _chi_tmp899 = 'record';if (fitTag == (_chi_tmp899)) then
-do local _chi_tmp900;if (varCount ~= (2)) then
-local _chi_tmp901 = 'Iteration through record should have two variables';local _chi_tmp902=__P_.typerErr((_chi_tmp901),termSection);_chi_tmp900=_chi_tmp902
+local _chi_tmp901 = 'Too many variable names!';local _chi_tmp902=__P_.typerErr((_chi_tmp901),termSection);_chi_tmp895=_chi_tmp902
+ end;_chi_tmp891=_chi_tmp895 end;_chi_tmp887=_chi_tmp891
+ else local _chi_tmp903;local _chi_tmp904 = 'record';if (fitTag == (_chi_tmp904)) then
+do local _chi_tmp905;if (varCount ~= (2)) then
+local _chi_tmp906 = 'Iteration through record should have two variables';local _chi_tmp907=__P_.typerErr((_chi_tmp906),termSection);_chi_tmp905=_chi_tmp907
  end; end;
-local _chi_tmp903;do local _chi_tmp904=varTypes[1].varType;_chi_tmp903=_chi_tmp904 end;local vt1=_chi_tmp903;
-do local _chi_tmp905=varTypes[2].varType;_chi_tmp903=_chi_tmp905 end;local vt2=_chi_tmp903;
-do local _chi_tmp906=__P_.addConstraint(constraints,__chicc__types.tString,vt1,termSection); end;
-local _chi_tmp907=__P_.addConstraint(constraints,__chicc__types.tAny,vt2,termSection);_chi_tmp898=_chi_tmp907
- else local _chi_tmp908;local _chi_tmp909 = 'fn';if (fitTag == (_chi_tmp909)) then
-do local _chi_tmp910;if (varCount ~= (1)) then
-local _chi_tmp911 = 'Generator function requires only one variable';local _chi_tmp912=__P_.typerErr((_chi_tmp911),termSection);_chi_tmp910=_chi_tmp912
+local _chi_tmp908;do local _chi_tmp909=varTypes[1].varType;_chi_tmp908=_chi_tmp909 end;local vt1=_chi_tmp908;
+do local _chi_tmp910=varTypes[2].varType;_chi_tmp908=_chi_tmp910 end;local vt2=_chi_tmp908;
+do local _chi_tmp911=__P_.addConstraint(constraints,__chicc__types.tString,vt1,termSection); end;
+local _chi_tmp912=__P_.addConstraint(constraints,__chicc__types.tAny,vt2,termSection);_chi_tmp903=_chi_tmp912
+ else local _chi_tmp913;local _chi_tmp914 = 'fn';if (fitTag == (_chi_tmp914)) then
+do local _chi_tmp915;if (varCount ~= (1)) then
+local _chi_tmp916 = 'Generator function requires only one variable';local _chi_tmp917=__P_.typerErr((_chi_tmp916),termSection);_chi_tmp915=_chi_tmp917
  end; end;
-local _chi_tmp913;do local _chi_tmp914=finalIterableType.types;_chi_tmp913=_chi_tmp914 end;local fnTypes=_chi_tmp913;
-do local _chi_tmp915=#fnTypes;_chi_tmp913=_chi_tmp915 end;local fnTypesCount=_chi_tmp913;
-do local _chi_tmp916;if ((stateType ~= (nil)) and (initType ~= (nil))) then
-do local _chi_tmp917;if (fnTypesCount ~= (3)) then
-local _chi_tmp918 = 'Stateful generator function should have two arguments';local _chi_tmp919=__P_.typerErr((_chi_tmp918),termSection);_chi_tmp917=_chi_tmp919
+local _chi_tmp918;do local _chi_tmp919=finalIterableType.types;_chi_tmp918=_chi_tmp919 end;local fnTypes=_chi_tmp918;
+do local _chi_tmp920=#fnTypes;_chi_tmp918=_chi_tmp920 end;local fnTypesCount=_chi_tmp918;
+do local _chi_tmp921;if ((stateType ~= (nil)) and (initType ~= (nil))) then
+do local _chi_tmp922;if (fnTypesCount ~= (3)) then
+local _chi_tmp923 = 'Stateful generator function should have two arguments';local _chi_tmp924=__P_.typerErr((_chi_tmp923),termSection);_chi_tmp922=_chi_tmp924
  end; end;
-local _chi_tmp920;do local _chi_tmp921=fnTypes[1];_chi_tmp920=_chi_tmp921 end;local stateArgType=_chi_tmp920;
-do local _chi_tmp922=fnTypes[2];_chi_tmp920=_chi_tmp922 end;local lastArgType=_chi_tmp920;
-do local _chi_tmp923=varTypes[1].varType;_chi_tmp920=_chi_tmp923 end;local vt1=_chi_tmp920;
-do local _chi_tmp924=__P_.addConstraint(constraints,lastArgType,vt1,termSection); end;
-do local _chi_tmp925=__P_.addConstraint(constraints,initType,lastArgType,termSection); end;
-local _chi_tmp926=__P_.addConstraint(constraints,stateType,stateArgType,termSection);_chi_tmp916=_chi_tmp926
+local _chi_tmp925;do local _chi_tmp926=fnTypes[1];_chi_tmp925=_chi_tmp926 end;local stateArgType=_chi_tmp925;
+do local _chi_tmp927=fnTypes[2];_chi_tmp925=_chi_tmp927 end;local lastArgType=_chi_tmp925;
+do local _chi_tmp928=varTypes[1].varType;_chi_tmp925=_chi_tmp928 end;local vt1=_chi_tmp925;
+do local _chi_tmp929=__P_.addConstraint(constraints,lastArgType,vt1,termSection); end;
+do local _chi_tmp930=__P_.addConstraint(constraints,initType,lastArgType,termSection); end;
+local _chi_tmp931=__P_.addConstraint(constraints,stateType,stateArgType,termSection);_chi_tmp921=_chi_tmp931
  else
-local _chi_tmp927;if (fnTypesCount ~= (1)) then
-local _chi_tmp928 = 'Generator function should have no arguments';local _chi_tmp929=__P_.typerErr((_chi_tmp928),termSection);_chi_tmp927=_chi_tmp929
- end;_chi_tmp916=_chi_tmp927
+local _chi_tmp932;if (fnTypesCount ~= (1)) then
+local _chi_tmp933 = 'Generator function should have no arguments';local _chi_tmp934=__P_.typerErr((_chi_tmp933),termSection);_chi_tmp932=_chi_tmp934
+ end;_chi_tmp921=_chi_tmp932
  end; end;
-do local _chi_tmp930=fnTypes[fnTypesCount];_chi_tmp913=_chi_tmp930 end;local returnValue=_chi_tmp913;
-do local _chi_tmp931 = 'sum';local _chi_tmp938=(returnValue.tag == (_chi_tmp931));if _chi_tmp938 then local _chi_tmp932=__std__lang_array.any;local _chi_tmp933=__chicc__types.sumListTypes(returnValue);local function _chi_tmp934(t)
-local _chi_tmp935;do _chi_tmp935=t end;local variant=_chi_tmp935;
-local _chi_tmp936=__chicc__types.typeEquals(variant,__chicc__types.tUnit);return _chi_tmp936 end;
-local _chi_tmp937=_chi_tmp932(_chi_tmp933,_chi_tmp934);_chi_tmp938=_chi_tmp937 end;_chi_tmp913=_chi_tmp938 end;local hasUnitVariant=_chi_tmp913;
-local _chi_tmp939;if hasUnitVariant then
-local _chi_tmp940;do local _chi_tmp941=__P_.sumRemoveType(returnValue,__chicc__types.tUnit);_chi_tmp940=_chi_tmp941 end;local optionalType=_chi_tmp940;
-do local _chi_tmp942=varTypes[1].varType;_chi_tmp940=_chi_tmp942 end;local vt1=_chi_tmp940;
-local _chi_tmp943=__P_.addConstraint(constraints,optionalType,vt1,termSection);_chi_tmp939=_chi_tmp943
+do local _chi_tmp935=fnTypes[fnTypesCount];_chi_tmp918=_chi_tmp935 end;local returnValue=_chi_tmp918;
+do local _chi_tmp936 = 'sum';local _chi_tmp943=(returnValue.tag == (_chi_tmp936));if _chi_tmp943 then local _chi_tmp937=__std__lang_array.any;local _chi_tmp938=__chicc__types.sumListTypes(returnValue);local function _chi_tmp939(t)
+local _chi_tmp940;do _chi_tmp940=t end;local variant=_chi_tmp940;
+local _chi_tmp941=__chicc__types.typeEquals(variant,__chicc__types.tUnit);return _chi_tmp941 end;
+local _chi_tmp942=_chi_tmp937(_chi_tmp938,_chi_tmp939);_chi_tmp943=_chi_tmp942 end;_chi_tmp918=_chi_tmp943 end;local hasUnitVariant=_chi_tmp918;
+local _chi_tmp944;if hasUnitVariant then
+local _chi_tmp945;do local _chi_tmp946=__P_.sumRemoveType(returnValue,__chicc__types.tUnit);_chi_tmp945=_chi_tmp946 end;local optionalType=_chi_tmp945;
+do local _chi_tmp947=varTypes[1].varType;_chi_tmp945=_chi_tmp947 end;local vt1=_chi_tmp945;
+local _chi_tmp948=__P_.addConstraint(constraints,optionalType,vt1,termSection);_chi_tmp944=_chi_tmp948
  else
-local _chi_tmp944 = 'Generator function should return optional value (value or unit)';local _chi_tmp945=__P_.typerErr((_chi_tmp944),termSection);_chi_tmp939=_chi_tmp945
- end;_chi_tmp908=_chi_tmp939
+local _chi_tmp949 = 'Generator function should return optional value (value or unit)';local _chi_tmp950=__P_.typerErr((_chi_tmp949),termSection);_chi_tmp944=_chi_tmp950
+ end;_chi_tmp913=_chi_tmp944
  else
-local _chi_tmp946 = 'Unsupported iterable type in for loop';local _chi_tmp947=__P_.typerErr((_chi_tmp946),termSection);_chi_tmp908=_chi_tmp947
- end;_chi_tmp898=_chi_tmp908 end;_chi_tmp882=_chi_tmp898 end; end;
-do local function _chi_tmp948()
-local _chi_tmp949;do local _chi_tmp950=#varTypes;_chi_tmp949=_chi_tmp950 end;local vtCount=_chi_tmp949;
-do _chi_tmp949=(1) end;local vti=_chi_tmp949;
-do local function _chi_tmp951() return vti end;local function _chi_tmp952() return vtCount end;while (_chi_tmp951() <= _chi_tmp952()) do do
-local _chi_tmp953;do local _chi_tmp954=varTypes[vti];_chi_tmp953=_chi_tmp954 end;local vte=_chi_tmp953;
-do local _chi_tmp955=vte.name;_chi_tmp953=_chi_tmp955 end;local vteName=_chi_tmp953;
-do local _chi_tmp956=vte.varType;_chi_tmp953=_chi_tmp956 end;local vteType=_chi_tmp953;
-do local _chi_tmp957=__chicc__inference_context.icDefineLocalSymbol(vteName,vteType); end;
+local _chi_tmp951 = 'Unsupported iterable type in for loop';local _chi_tmp952=__P_.typerErr((_chi_tmp951),termSection);_chi_tmp913=_chi_tmp952
+ end;_chi_tmp903=_chi_tmp913 end;_chi_tmp887=_chi_tmp903 end; end;
+do local function _chi_tmp953()
+local _chi_tmp954;do local _chi_tmp955=#varTypes;_chi_tmp954=_chi_tmp955 end;local vtCount=_chi_tmp954;
+do _chi_tmp954=(1) end;local vti=_chi_tmp954;
+do local function _chi_tmp956() return vti end;local function _chi_tmp957() return vtCount end;while (_chi_tmp956() <= _chi_tmp957()) do do
+local _chi_tmp958;do local _chi_tmp959=varTypes[vti];_chi_tmp958=_chi_tmp959 end;local vte=_chi_tmp958;
+do local _chi_tmp960=vte.name;_chi_tmp958=_chi_tmp960 end;local vteName=_chi_tmp958;
+do local _chi_tmp961=vte.varType;_chi_tmp958=_chi_tmp961 end;local vteType=_chi_tmp958;
+do local _chi_tmp962=__chicc__inference_context.icDefineLocalSymbol(vteName,vteType); end;
 vti=(vti + (1)); end ::__continue_24:: end;
  end;
-do local _chi_tmp958=term.forBody;_chi_tmp949=_chi_tmp958 end;local forBody=_chi_tmp949;
-do local _chi_tmp959=__P_.typeTerm(forBody,level,constraints); end;
+do local _chi_tmp963=term.forBody;_chi_tmp954=_chi_tmp963 end;local forBody=_chi_tmp954;
+do local _chi_tmp964=__P_.typeTerm(forBody,level,constraints); end;
 return (nil) end;
-local _chi_tmp960=__chicc__inference_context.icWithNewLocalScope(_chi_tmp948); end;
-_chi_tmp852=__chicc__types.tUnit
- else local _chi_tmp961;local _chi_tmp962 = 'field_assignment';if (kind == (_chi_tmp962)) then
-local _chi_tmp963;do _chi_tmp963=term.receiver end;local receiver=_chi_tmp963;
-do local _chi_tmp964=__P_.typeTerm(receiver,level,constraints);_chi_tmp963=_chi_tmp964 end;local receiverType=_chi_tmp963;
-do _chi_tmp963=term.value end;local value=_chi_tmp963;
-do local _chi_tmp965=__P_.typeTerm(value,level,constraints);_chi_tmp963=_chi_tmp965 end;local valueType=_chi_tmp963;
-do _chi_tmp963=term.fieldName end;local fieldName=_chi_tmp963;
-do local _chi_tmp966=__chicc__inference_context.icFreshVariable(level);_chi_tmp963=_chi_tmp966 end;local fieldExpectedType=_chi_tmp963;
-do local _chi_tmp967={name=fieldName,fieldType=fieldExpectedType};setmetatable(_chi_tmp967, record_meta_table);_chi_tmp963=_chi_tmp967 end;local rf=_chi_tmp963;
-do local _chi_tmp968={rf};setmetatable(_chi_tmp968, array_meta_table);_chi_tmp963=_chi_tmp968 end;local rfields=_chi_tmp963;
-do local _chi_tmp969={};setmetatable(_chi_tmp969, array_meta_table);local _chi_tmp970={};setmetatable(_chi_tmp970, array_meta_table);local _chi_tmp971=__chicc__types.recordType(_chi_tmp969,rfields,_chi_tmp970);_chi_tmp963=_chi_tmp971 end;local expectedRecType=_chi_tmp963;
-do local _chi_tmp972=__chicc__inference_context.icFreshVariable(level);_chi_tmp963=_chi_tmp972 end;local faResult=_chi_tmp963;
-do _chi_tmp963=value.section end;local valueSection=_chi_tmp963;
-do _chi_tmp963=receiver.section end;local receiverSection=_chi_tmp963;
-do local _chi_tmp973=__P_.addConstraint(constraints,expectedRecType,receiverType,receiverSection); end;
-do local _chi_tmp974=__P_.addConstraint(constraints,fieldExpectedType,valueType,valueSection); end;
-do local _chi_tmp975=__P_.addConstraint(constraints,faResult,valueType,valueSection); end;
-_chi_tmp961=faResult
- else local _chi_tmp976;local _chi_tmp977 = 'effect_definition';if (kind == (_chi_tmp977)) then
-local _chi_tmp978;do local _chi_tmp979=term.exprType;_chi_tmp978=_chi_tmp979 end;local t=_chi_tmp978;
-_chi_tmp976=t
- else local _chi_tmp980;local _chi_tmp981 = 'handle';if (kind == (_chi_tmp981)) then
-local _chi_tmp982;do local _chi_tmp983=__chicc__inference_context.icFreshVariable(level);_chi_tmp982=_chi_tmp983 end;local handleResult=_chi_tmp982;
-do local _chi_tmp984=term.handleBody;_chi_tmp982=_chi_tmp984 end;local handleBody=_chi_tmp982;
-do local _chi_tmp985=__P_.typeTerm(handleBody,level,constraints);_chi_tmp982=_chi_tmp985 end;local bodyType=_chi_tmp982;
-do local _chi_tmp986=handleBody.section;_chi_tmp982=_chi_tmp986 end;local bodySection=_chi_tmp982;
-do local _chi_tmp987=__P_.addConstraint(constraints,handleResult,bodyType,bodySection); end;
-do local _chi_tmp988=term.handleCases;_chi_tmp982=_chi_tmp988 end;local cases=_chi_tmp982;
-do local _chi_tmp989=#cases;_chi_tmp982=_chi_tmp989 end;local caseCount=_chi_tmp982;
-do _chi_tmp982=(1) end;local ci=_chi_tmp982;
-do local function _chi_tmp990() return ci end;local function _chi_tmp991() return caseCount end;while (_chi_tmp990() <= _chi_tmp991()) do do
-local _chi_tmp992;do local _chi_tmp993=cases[ci];_chi_tmp992=_chi_tmp993 end;local case_=_chi_tmp992;
-do local _chi_tmp994=case_.moduleName;_chi_tmp992=_chi_tmp994 end;local caseMod=_chi_tmp992;
-do local _chi_tmp995=case_.packageName;_chi_tmp992=_chi_tmp995 end;local casePkg=_chi_tmp992;
-do local _chi_tmp996=case_.effectName;_chi_tmp992=_chi_tmp996 end;local caseEffName=_chi_tmp992;
-do local _chi_tmp997=__chicc__ast.packageTarget(caseMod,casePkg,caseEffName);_chi_tmp992=_chi_tmp997 end;local caseTgt=_chi_tmp992;
-do local _chi_tmp998=term.section;_chi_tmp992=_chi_tmp998 end;local termSection=_chi_tmp992;
-do local _chi_tmp999=__chicc__inference_context.icGetTargetType(caseTgt,level,termSection);_chi_tmp992=_chi_tmp999 end;local effectType=_chi_tmp992;
-do local _chi_tmp1000=effectType.tag;_chi_tmp992=_chi_tmp1000 end;local etTag=_chi_tmp992;
-do local _chi_tmp1001;local _chi_tmp1002 = 'fn';if (etTag == (_chi_tmp1002)) then
-local function _chi_tmp1003()
-local _chi_tmp1004;do local _chi_tmp1005=case_.argumentNames;_chi_tmp1004=_chi_tmp1005 end;local argNames=_chi_tmp1004;
-do local _chi_tmp1006=effectType.types;_chi_tmp1004=_chi_tmp1006 end;local etTypes=_chi_tmp1004;
-do local _chi_tmp1007=#etTypes;_chi_tmp1004=_chi_tmp1007 end;local etTypesCount=_chi_tmp1004;
-do local _chi_tmp1008=#argNames;_chi_tmp1004=_chi_tmp1008 end;local argCount=_chi_tmp1004;
-do _chi_tmp1004=(1) end;local ai=_chi_tmp1004;
-do local function _chi_tmp1009() return ai end;local function _chi_tmp1010() return argCount end;while (_chi_tmp1009() <= _chi_tmp1010()) do do
-local _chi_tmp1011;do local _chi_tmp1012=argNames[ai];_chi_tmp1011=_chi_tmp1012 end;local argName=_chi_tmp1011;
-do local _chi_tmp1013=etTypes[ai];_chi_tmp1011=_chi_tmp1013 end;local argType=_chi_tmp1011;
-do local _chi_tmp1014=__chicc__inference_context.icDefineLocalSymbol(argName,argType); end;
+local _chi_tmp965=__chicc__inference_context.icWithNewLocalScope(_chi_tmp953); end;
+_chi_tmp857=__chicc__types.tUnit
+ else local _chi_tmp966;local _chi_tmp967 = 'field_assignment';if (kind == (_chi_tmp967)) then
+local _chi_tmp968;do _chi_tmp968=term.receiver end;local receiver=_chi_tmp968;
+do local _chi_tmp969=__P_.typeTerm(receiver,level,constraints);_chi_tmp968=_chi_tmp969 end;local receiverType=_chi_tmp968;
+do _chi_tmp968=term.value end;local value=_chi_tmp968;
+do local _chi_tmp970=__P_.typeTerm(value,level,constraints);_chi_tmp968=_chi_tmp970 end;local valueType=_chi_tmp968;
+do _chi_tmp968=term.fieldName end;local fieldName=_chi_tmp968;
+do local _chi_tmp971=__chicc__inference_context.icFreshVariable(level);_chi_tmp968=_chi_tmp971 end;local fieldExpectedType=_chi_tmp968;
+do local _chi_tmp972={name=fieldName,fieldType=fieldExpectedType};setmetatable(_chi_tmp972, record_meta_table);_chi_tmp968=_chi_tmp972 end;local rf=_chi_tmp968;
+do local _chi_tmp973={rf};setmetatable(_chi_tmp973, array_meta_table);_chi_tmp968=_chi_tmp973 end;local rfields=_chi_tmp968;
+do local _chi_tmp974={};setmetatable(_chi_tmp974, array_meta_table);local _chi_tmp975={};setmetatable(_chi_tmp975, array_meta_table);local _chi_tmp976=__chicc__types.recordType(_chi_tmp974,rfields,_chi_tmp975);_chi_tmp968=_chi_tmp976 end;local expectedRecType=_chi_tmp968;
+do local _chi_tmp977=__chicc__inference_context.icFreshVariable(level);_chi_tmp968=_chi_tmp977 end;local faResult=_chi_tmp968;
+do _chi_tmp968=value.section end;local valueSection=_chi_tmp968;
+do _chi_tmp968=receiver.section end;local receiverSection=_chi_tmp968;
+do local _chi_tmp978=__P_.addConstraint(constraints,expectedRecType,receiverType,receiverSection); end;
+do local _chi_tmp979=__P_.addConstraint(constraints,fieldExpectedType,valueType,valueSection); end;
+do local _chi_tmp980=__P_.addConstraint(constraints,faResult,valueType,valueSection); end;
+_chi_tmp966=faResult
+ else local _chi_tmp981;local _chi_tmp982 = 'effect_definition';if (kind == (_chi_tmp982)) then
+local _chi_tmp983;do local _chi_tmp984=term.exprType;_chi_tmp983=_chi_tmp984 end;local t=_chi_tmp983;
+_chi_tmp981=t
+ else local _chi_tmp985;local _chi_tmp986 = 'handle';if (kind == (_chi_tmp986)) then
+local _chi_tmp987;do local _chi_tmp988=__chicc__inference_context.icFreshVariable(level);_chi_tmp987=_chi_tmp988 end;local handleResult=_chi_tmp987;
+do local _chi_tmp989=term.handleBody;_chi_tmp987=_chi_tmp989 end;local handleBody=_chi_tmp987;
+do local _chi_tmp990=__P_.typeTerm(handleBody,level,constraints);_chi_tmp987=_chi_tmp990 end;local bodyType=_chi_tmp987;
+do local _chi_tmp991=handleBody.section;_chi_tmp987=_chi_tmp991 end;local bodySection=_chi_tmp987;
+do local _chi_tmp992=__P_.addConstraint(constraints,handleResult,bodyType,bodySection); end;
+do local _chi_tmp993=term.handleCases;_chi_tmp987=_chi_tmp993 end;local cases=_chi_tmp987;
+do local _chi_tmp994=#cases;_chi_tmp987=_chi_tmp994 end;local caseCount=_chi_tmp987;
+do _chi_tmp987=(1) end;local ci=_chi_tmp987;
+do local function _chi_tmp995() return ci end;local function _chi_tmp996() return caseCount end;while (_chi_tmp995() <= _chi_tmp996()) do do
+local _chi_tmp997;do local _chi_tmp998=cases[ci];_chi_tmp997=_chi_tmp998 end;local case_=_chi_tmp997;
+do local _chi_tmp999=case_.moduleName;_chi_tmp997=_chi_tmp999 end;local caseMod=_chi_tmp997;
+do local _chi_tmp1000=case_.packageName;_chi_tmp997=_chi_tmp1000 end;local casePkg=_chi_tmp997;
+do local _chi_tmp1001=case_.effectName;_chi_tmp997=_chi_tmp1001 end;local caseEffName=_chi_tmp997;
+do local _chi_tmp1002=__chicc__ast.packageTarget(caseMod,casePkg,caseEffName);_chi_tmp997=_chi_tmp1002 end;local caseTgt=_chi_tmp997;
+do local _chi_tmp1003=term.section;_chi_tmp997=_chi_tmp1003 end;local termSection=_chi_tmp997;
+do local _chi_tmp1004=__chicc__inference_context.icGetTargetType(caseTgt,level,termSection);_chi_tmp997=_chi_tmp1004 end;local effectType=_chi_tmp997;
+do local _chi_tmp1005=effectType.tag;_chi_tmp997=_chi_tmp1005 end;local etTag=_chi_tmp997;
+do local _chi_tmp1006;local _chi_tmp1007 = 'fn';if (etTag == (_chi_tmp1007)) then
+local function _chi_tmp1008()
+local _chi_tmp1009;do local _chi_tmp1010=case_.argumentNames;_chi_tmp1009=_chi_tmp1010 end;local argNames=_chi_tmp1009;
+do local _chi_tmp1011=effectType.types;_chi_tmp1009=_chi_tmp1011 end;local etTypes=_chi_tmp1009;
+do local _chi_tmp1012=#etTypes;_chi_tmp1009=_chi_tmp1012 end;local etTypesCount=_chi_tmp1009;
+do local _chi_tmp1013=#argNames;_chi_tmp1009=_chi_tmp1013 end;local argCount=_chi_tmp1009;
+do _chi_tmp1009=(1) end;local ai=_chi_tmp1009;
+do local function _chi_tmp1014() return ai end;local function _chi_tmp1015() return argCount end;while (_chi_tmp1014() <= _chi_tmp1015()) do do
+local _chi_tmp1016;do local _chi_tmp1017=argNames[ai];_chi_tmp1016=_chi_tmp1017 end;local argName=_chi_tmp1016;
+do local _chi_tmp1018=etTypes[ai];_chi_tmp1016=_chi_tmp1018 end;local argType=_chi_tmp1016;
+do local _chi_tmp1019=__chicc__inference_context.icDefineLocalSymbol(argName,argType); end;
 ai=(ai + (1)); end ::__continue_26:: end;
  end;
-do local _chi_tmp1015=etTypes[#etTypes];_chi_tmp1004=_chi_tmp1015 end;local effectReturnType=_chi_tmp1004;
-do local _chi_tmp1016=__chicc__inference_context.icFreshVariable(level);_chi_tmp1004=_chi_tmp1016 end;local resumeRetType=_chi_tmp1004;
-do local _chi_tmp1017={};setmetatable(_chi_tmp1017, array_meta_table);_chi_tmp1004=_chi_tmp1017 end;local resumeTypes=_chi_tmp1004;
-do local _chi_tmp1018=__std__lang_array.push(resumeTypes,effectReturnType); end;
-do local _chi_tmp1019=__std__lang_array.push(resumeTypes,resumeRetType); end;
-do local _chi_tmp1020={};setmetatable(_chi_tmp1020, array_meta_table);local _chi_tmp1021=__chicc__types.functionType(resumeTypes,_chi_tmp1020,(0));_chi_tmp1004=_chi_tmp1021 end;local resumeType=_chi_tmp1004;
-do local _chi_tmp1022 = 'resume';local _chi_tmp1023=__chicc__inference_context.icDefineLocalSymbol((_chi_tmp1022),resumeType); end;
-do local _chi_tmp1024=case_.body;_chi_tmp1004=_chi_tmp1024 end;local caseBody=_chi_tmp1004;
-do local _chi_tmp1025=__P_.typeTerm(caseBody,level,constraints);_chi_tmp1004=_chi_tmp1025 end;local caseBodyType=_chi_tmp1004;
-do local _chi_tmp1026=case_.body.section;_chi_tmp1004=_chi_tmp1026 end;local caseBodySection=_chi_tmp1004;
-do local _chi_tmp1027=__P_.addConstraint(constraints,handleResult,caseBodyType,caseBodySection); end;
+do local _chi_tmp1020=etTypes[#etTypes];_chi_tmp1009=_chi_tmp1020 end;local effectReturnType=_chi_tmp1009;
+do local _chi_tmp1021=__chicc__inference_context.icFreshVariable(level);_chi_tmp1009=_chi_tmp1021 end;local resumeRetType=_chi_tmp1009;
+do local _chi_tmp1022={};setmetatable(_chi_tmp1022, array_meta_table);_chi_tmp1009=_chi_tmp1022 end;local resumeTypes=_chi_tmp1009;
+do local _chi_tmp1023=__std__lang_array.push(resumeTypes,effectReturnType); end;
+do local _chi_tmp1024=__std__lang_array.push(resumeTypes,resumeRetType); end;
+do local _chi_tmp1025={};setmetatable(_chi_tmp1025, array_meta_table);local _chi_tmp1026=__chicc__types.functionType(resumeTypes,_chi_tmp1025,(0));_chi_tmp1009=_chi_tmp1026 end;local resumeType=_chi_tmp1009;
+do local _chi_tmp1027 = 'resume';local _chi_tmp1028=__chicc__inference_context.icDefineLocalSymbol((_chi_tmp1027),resumeType); end;
+do local _chi_tmp1029=case_.body;_chi_tmp1009=_chi_tmp1029 end;local caseBody=_chi_tmp1009;
+do local _chi_tmp1030=__P_.typeTerm(caseBody,level,constraints);_chi_tmp1009=_chi_tmp1030 end;local caseBodyType=_chi_tmp1009;
+do local _chi_tmp1031=case_.body.section;_chi_tmp1009=_chi_tmp1031 end;local caseBodySection=_chi_tmp1009;
+do local _chi_tmp1032=__P_.addConstraint(constraints,handleResult,caseBodyType,caseBodySection); end;
 return (nil) end;
-local _chi_tmp1028=__chicc__inference_context.icWithNewLocalScope(_chi_tmp1003);_chi_tmp1001=_chi_tmp1028
+local _chi_tmp1033=__chicc__inference_context.icWithNewLocalScope(_chi_tmp1008);_chi_tmp1006=_chi_tmp1033
  else
-local _chi_tmp1029;do local _chi_tmp1030=case_.section;_chi_tmp1029=_chi_tmp1030 end;local caseSection=_chi_tmp1029;
-local _chi_tmp1031 = 'Effect has non-function type';local _chi_tmp1032=__P_.typerErr((_chi_tmp1031),caseSection);_chi_tmp1001=_chi_tmp1032
+local _chi_tmp1034;do local _chi_tmp1035=case_.section;_chi_tmp1034=_chi_tmp1035 end;local caseSection=_chi_tmp1034;
+local _chi_tmp1036 = 'Effect has non-function type';local _chi_tmp1037=__P_.typerErr((_chi_tmp1036),caseSection);_chi_tmp1006=_chi_tmp1037
  end; end;
 ci=(ci + (1)); end ::__continue_25:: end;
  end;
-_chi_tmp980=handleResult
- else local _chi_tmp1033;local _chi_tmp1034 = 'index_op';if (kind == (_chi_tmp1034)) then
-local _chi_tmp1035;do local _chi_tmp1036=__chicc__inference_context.icFreshVariable(level);_chi_tmp1035=_chi_tmp1036 end;local elementType=_chi_tmp1035;
-do local _chi_tmp1037=term.indexVariable;_chi_tmp1035=_chi_tmp1037 end;local variable=_chi_tmp1035;
-do local _chi_tmp1038=__P_.typeTerm(variable,level,constraints);_chi_tmp1035=_chi_tmp1038 end;local variableType_=_chi_tmp1035;
-do local _chi_tmp1039=term.indexExpr;_chi_tmp1035=_chi_tmp1039 end;local index=_chi_tmp1035;
-do local _chi_tmp1040=__P_.typeTerm(index,level,constraints);_chi_tmp1035=_chi_tmp1040 end;local indexType=_chi_tmp1035;
-do local _chi_tmp1041=variable.section;_chi_tmp1035=_chi_tmp1041 end;local variableSection=_chi_tmp1035;
-do local _chi_tmp1042=index.section;_chi_tmp1035=_chi_tmp1042 end;local indexSection=_chi_tmp1035;
-do local _chi_tmp1043=__P_.addConstraint;local _chi_tmp1044=constraints;local _chi_tmp1045=variableType_;local _chi_tmp1046=__chicc__types.arrayType;local _chi_tmp1047=elementType;local _chi_tmp1048={};local _chi_tmp1049=_chi_tmp1046(_chi_tmp1047,_chi_tmp1048);local _chi_tmp1050=_chi_tmp1043(_chi_tmp1044,_chi_tmp1045,_chi_tmp1049,variableSection); end;
-do local _chi_tmp1051=__P_.addConstraint(constraints,__chicc__types.tInt,indexType,indexSection); end;
-_chi_tmp1033=elementType
- else local _chi_tmp1052;local _chi_tmp1053 = 'indexed_assignment';if (kind == (_chi_tmp1053)) then
-local _chi_tmp1054;do local _chi_tmp1055=__chicc__inference_context.icFreshVariable(level);_chi_tmp1054=_chi_tmp1055 end;local elementType=_chi_tmp1054;
-do local _chi_tmp1056=term.indexVariable;_chi_tmp1054=_chi_tmp1056 end;local variable=_chi_tmp1054;
-do local _chi_tmp1057=__P_.typeTerm(variable,level,constraints);_chi_tmp1054=_chi_tmp1057 end;local variableType_=_chi_tmp1054;
-do local _chi_tmp1058=term.indexValue;_chi_tmp1054=_chi_tmp1058 end;local value=_chi_tmp1054;
-do local _chi_tmp1059=__P_.typeTerm(value,level,constraints);_chi_tmp1054=_chi_tmp1059 end;local valueType=_chi_tmp1054;
-do local _chi_tmp1060=term.indexExpr;_chi_tmp1054=_chi_tmp1060 end;local index=_chi_tmp1054;
-do local _chi_tmp1061=__P_.typeTerm(index,level,constraints);_chi_tmp1054=_chi_tmp1061 end;local indexType=_chi_tmp1054;
-do local _chi_tmp1062=value.section;_chi_tmp1054=_chi_tmp1062 end;local valueSection=_chi_tmp1054;
-do local _chi_tmp1063=variable.section;_chi_tmp1054=_chi_tmp1063 end;local variableSection=_chi_tmp1054;
-do local _chi_tmp1064=index.section;_chi_tmp1054=_chi_tmp1064 end;local indexSection=_chi_tmp1054;
-do local _chi_tmp1065=__P_.addConstraint(constraints,elementType,valueType,valueSection); end;
-do local _chi_tmp1066=__P_.addConstraint;local _chi_tmp1067=constraints;local _chi_tmp1068=variableType_;local _chi_tmp1069=__chicc__types.arrayType;local _chi_tmp1070=elementType;local _chi_tmp1071={};local _chi_tmp1072=_chi_tmp1069(_chi_tmp1070,_chi_tmp1071);local _chi_tmp1073=_chi_tmp1066(_chi_tmp1067,_chi_tmp1068,_chi_tmp1072,variableSection); end;
-do local _chi_tmp1074=__P_.addConstraint(constraints,__chicc__types.tInt,indexType,indexSection); end;
-_chi_tmp1052=elementType
- else local _chi_tmp1075;local _chi_tmp1076 = 'infix_op';if (kind == (_chi_tmp1076)) then
-local _chi_tmp1077;do local _chi_tmp1078=term.op;_chi_tmp1077=_chi_tmp1078 end;local op=_chi_tmp1077;
-do local _chi_tmp1079=term.left;_chi_tmp1077=_chi_tmp1079 end;local left=_chi_tmp1077;
-do local _chi_tmp1080=term.right;_chi_tmp1077=_chi_tmp1080 end;local right=_chi_tmp1077;
-do local _chi_tmp1081=__P_.typeTerm(left,level,constraints);_chi_tmp1077=_chi_tmp1081 end;local lhsType=_chi_tmp1077;
-do local _chi_tmp1082=__P_.typeTerm(right,level,constraints);_chi_tmp1077=_chi_tmp1082 end;local rhsType=_chi_tmp1077;
-do local _chi_tmp1083=left.section;_chi_tmp1077=_chi_tmp1083 end;local leftSection=_chi_tmp1077;
-do local _chi_tmp1084=right.section;_chi_tmp1077=_chi_tmp1084 end;local rightSection=_chi_tmp1077;
-local _chi_tmp1085;local _chi_tmp1086 = '&&';local _chi_tmp1088=(op == (_chi_tmp1086));if not _chi_tmp1088 then local _chi_tmp1087 = '||';_chi_tmp1088=(op == (_chi_tmp1087)) end;if _chi_tmp1088 then
-do local _chi_tmp1089=__P_.addConstraint(constraints,__chicc__types.tBool,lhsType,leftSection); end;
-do local _chi_tmp1090=__P_.addConstraint(constraints,__chicc__types.tBool,rhsType,rightSection); end;
-_chi_tmp1085=__chicc__types.tBool
- else local _chi_tmp1091;local _chi_tmp1092 = '<';local _chi_tmp1094=(op == (_chi_tmp1092));if not _chi_tmp1094 then local _chi_tmp1093 = '<=';_chi_tmp1094=(op == (_chi_tmp1093)) end;local _chi_tmp1096=_chi_tmp1094;if not _chi_tmp1096 then local _chi_tmp1095 = '>';_chi_tmp1096=(op == (_chi_tmp1095)) end;local _chi_tmp1098=_chi_tmp1096;if not _chi_tmp1098 then local _chi_tmp1097 = '>=';_chi_tmp1098=(op == (_chi_tmp1097)) end;local _chi_tmp1100=_chi_tmp1098;if not _chi_tmp1100 then local _chi_tmp1099 = '==';_chi_tmp1100=(op == (_chi_tmp1099)) end;local _chi_tmp1102=_chi_tmp1100;if not _chi_tmp1102 then local _chi_tmp1101 = '!=';_chi_tmp1102=(op == (_chi_tmp1101)) end;if _chi_tmp1102 then
-do local _chi_tmp1103=__P_.addConstraint(constraints,lhsType,rhsType,rightSection); end;
-_chi_tmp1091=__chicc__types.tBool
+_chi_tmp985=handleResult
+ else local _chi_tmp1038;local _chi_tmp1039 = 'index_op';if (kind == (_chi_tmp1039)) then
+local _chi_tmp1040;do local _chi_tmp1041=__chicc__inference_context.icFreshVariable(level);_chi_tmp1040=_chi_tmp1041 end;local elementType=_chi_tmp1040;
+do local _chi_tmp1042=term.indexVariable;_chi_tmp1040=_chi_tmp1042 end;local variable=_chi_tmp1040;
+do local _chi_tmp1043=__P_.typeTerm(variable,level,constraints);_chi_tmp1040=_chi_tmp1043 end;local variableType_=_chi_tmp1040;
+do local _chi_tmp1044=term.indexExpr;_chi_tmp1040=_chi_tmp1044 end;local index=_chi_tmp1040;
+do local _chi_tmp1045=__P_.typeTerm(index,level,constraints);_chi_tmp1040=_chi_tmp1045 end;local indexType=_chi_tmp1040;
+do local _chi_tmp1046=variable.section;_chi_tmp1040=_chi_tmp1046 end;local variableSection=_chi_tmp1040;
+do local _chi_tmp1047=index.section;_chi_tmp1040=_chi_tmp1047 end;local indexSection=_chi_tmp1040;
+do local _chi_tmp1048=__P_.addConstraint;local _chi_tmp1049=constraints;local _chi_tmp1050=variableType_;local _chi_tmp1051=__chicc__types.arrayType;local _chi_tmp1052=elementType;local _chi_tmp1053={};local _chi_tmp1054=_chi_tmp1051(_chi_tmp1052,_chi_tmp1053);local _chi_tmp1055=_chi_tmp1048(_chi_tmp1049,_chi_tmp1050,_chi_tmp1054,variableSection); end;
+do local _chi_tmp1056=__P_.addConstraint(constraints,__chicc__types.tInt,indexType,indexSection); end;
+_chi_tmp1038=elementType
+ else local _chi_tmp1057;local _chi_tmp1058 = 'indexed_assignment';if (kind == (_chi_tmp1058)) then
+local _chi_tmp1059;do local _chi_tmp1060=__chicc__inference_context.icFreshVariable(level);_chi_tmp1059=_chi_tmp1060 end;local elementType=_chi_tmp1059;
+do local _chi_tmp1061=term.indexVariable;_chi_tmp1059=_chi_tmp1061 end;local variable=_chi_tmp1059;
+do local _chi_tmp1062=__P_.typeTerm(variable,level,constraints);_chi_tmp1059=_chi_tmp1062 end;local variableType_=_chi_tmp1059;
+do local _chi_tmp1063=term.indexValue;_chi_tmp1059=_chi_tmp1063 end;local value=_chi_tmp1059;
+do local _chi_tmp1064=__P_.typeTerm(value,level,constraints);_chi_tmp1059=_chi_tmp1064 end;local valueType=_chi_tmp1059;
+do local _chi_tmp1065=term.indexExpr;_chi_tmp1059=_chi_tmp1065 end;local index=_chi_tmp1059;
+do local _chi_tmp1066=__P_.typeTerm(index,level,constraints);_chi_tmp1059=_chi_tmp1066 end;local indexType=_chi_tmp1059;
+do local _chi_tmp1067=value.section;_chi_tmp1059=_chi_tmp1067 end;local valueSection=_chi_tmp1059;
+do local _chi_tmp1068=variable.section;_chi_tmp1059=_chi_tmp1068 end;local variableSection=_chi_tmp1059;
+do local _chi_tmp1069=index.section;_chi_tmp1059=_chi_tmp1069 end;local indexSection=_chi_tmp1059;
+do local _chi_tmp1070=__P_.addConstraint(constraints,elementType,valueType,valueSection); end;
+do local _chi_tmp1071=__P_.addConstraint;local _chi_tmp1072=constraints;local _chi_tmp1073=variableType_;local _chi_tmp1074=__chicc__types.arrayType;local _chi_tmp1075=elementType;local _chi_tmp1076={};local _chi_tmp1077=_chi_tmp1074(_chi_tmp1075,_chi_tmp1076);local _chi_tmp1078=_chi_tmp1071(_chi_tmp1072,_chi_tmp1073,_chi_tmp1077,variableSection); end;
+do local _chi_tmp1079=__P_.addConstraint(constraints,__chicc__types.tInt,indexType,indexSection); end;
+_chi_tmp1057=elementType
+ else local _chi_tmp1080;local _chi_tmp1081 = 'infix_op';if (kind == (_chi_tmp1081)) then
+local _chi_tmp1082;do local _chi_tmp1083=term.op;_chi_tmp1082=_chi_tmp1083 end;local op=_chi_tmp1082;
+do local _chi_tmp1084=term.left;_chi_tmp1082=_chi_tmp1084 end;local left=_chi_tmp1082;
+do local _chi_tmp1085=term.right;_chi_tmp1082=_chi_tmp1085 end;local right=_chi_tmp1082;
+do local _chi_tmp1086=__P_.typeTerm(left,level,constraints);_chi_tmp1082=_chi_tmp1086 end;local lhsType=_chi_tmp1082;
+do local _chi_tmp1087=__P_.typeTerm(right,level,constraints);_chi_tmp1082=_chi_tmp1087 end;local rhsType=_chi_tmp1082;
+do local _chi_tmp1088=left.section;_chi_tmp1082=_chi_tmp1088 end;local leftSection=_chi_tmp1082;
+do local _chi_tmp1089=right.section;_chi_tmp1082=_chi_tmp1089 end;local rightSection=_chi_tmp1082;
+local _chi_tmp1090;local _chi_tmp1091 = '&&';local _chi_tmp1093=(op == (_chi_tmp1091));if not _chi_tmp1093 then local _chi_tmp1092 = '||';_chi_tmp1093=(op == (_chi_tmp1092)) end;if _chi_tmp1093 then
+do local _chi_tmp1094=__P_.addConstraint(constraints,__chicc__types.tBool,lhsType,leftSection); end;
+do local _chi_tmp1095=__P_.addConstraint(constraints,__chicc__types.tBool,rhsType,rightSection); end;
+_chi_tmp1090=__chicc__types.tBool
+ else local _chi_tmp1096;local _chi_tmp1097 = '<';local _chi_tmp1099=(op == (_chi_tmp1097));if not _chi_tmp1099 then local _chi_tmp1098 = '<=';_chi_tmp1099=(op == (_chi_tmp1098)) end;local _chi_tmp1101=_chi_tmp1099;if not _chi_tmp1101 then local _chi_tmp1100 = '>';_chi_tmp1101=(op == (_chi_tmp1100)) end;local _chi_tmp1103=_chi_tmp1101;if not _chi_tmp1103 then local _chi_tmp1102 = '>=';_chi_tmp1103=(op == (_chi_tmp1102)) end;local _chi_tmp1105=_chi_tmp1103;if not _chi_tmp1105 then local _chi_tmp1104 = '==';_chi_tmp1105=(op == (_chi_tmp1104)) end;local _chi_tmp1107=_chi_tmp1105;if not _chi_tmp1107 then local _chi_tmp1106 = '!=';_chi_tmp1107=(op == (_chi_tmp1106)) end;if _chi_tmp1107 then
+do local _chi_tmp1108=__P_.addConstraint(constraints,lhsType,rhsType,rightSection); end;
+_chi_tmp1096=__chicc__types.tBool
  else
-local _chi_tmp1104;do local _chi_tmp1105;if (__P_.typerUf ~= (nil)) then
-do local _chi_tmp1106=__chicc__unification.unifyWithUf(constraints,__P_.typerUf); end;
-do local _chi_tmp1107=__P_.clearConstraints(constraints); end;
-local _chi_tmp1108=__chicc__unification.ufResolve(__P_.typerUf,lhsType);_chi_tmp1105=_chi_tmp1108
+local _chi_tmp1109;do local _chi_tmp1110;if (__P_.typerUf ~= (nil)) then
+do local _chi_tmp1111=__chicc__unification.unifyWithUf(constraints,__P_.typerUf); end;
+do local _chi_tmp1112=__P_.clearConstraints(constraints); end;
+local _chi_tmp1113=__chicc__unification.ufResolve(__P_.typerUf,lhsType);_chi_tmp1110=_chi_tmp1113
  else
-_chi_tmp1105=lhsType
- end;_chi_tmp1104=_chi_tmp1105 end;local resolvedLhs=_chi_tmp1104;
-do local _chi_tmp1109;if (__P_.typerUf ~= (nil)) then
-local _chi_tmp1110=__chicc__unification.ufResolve(__P_.typerUf,rhsType);_chi_tmp1109=_chi_tmp1110
+_chi_tmp1110=lhsType
+ end;_chi_tmp1109=_chi_tmp1110 end;local resolvedLhs=_chi_tmp1109;
+do local _chi_tmp1114;if (__P_.typerUf ~= (nil)) then
+local _chi_tmp1115=__chicc__unification.ufResolve(__P_.typerUf,rhsType);_chi_tmp1114=_chi_tmp1115
  else
-_chi_tmp1109=rhsType
- end;_chi_tmp1104=_chi_tmp1109 end;local resolvedRhs=_chi_tmp1104;
-do local _chi_tmp1111=__P_.isIntType(resolvedLhs);_chi_tmp1104=_chi_tmp1111 end;local lhsIsInt=_chi_tmp1104;
-do local _chi_tmp1112=__P_.isFloatType(resolvedLhs);_chi_tmp1104=_chi_tmp1112 end;local lhsIsFloat=_chi_tmp1104;
-do local _chi_tmp1113=__P_.isIntType(resolvedRhs);_chi_tmp1104=_chi_tmp1113 end;local rhsIsInt=_chi_tmp1104;
-do local _chi_tmp1114=__P_.isFloatType(resolvedRhs);_chi_tmp1104=_chi_tmp1114 end;local rhsIsFloat=_chi_tmp1104;
-local _chi_tmp1115;if (lhsIsInt and rhsIsFloat) then
-_chi_tmp1115=__chicc__types.tFloat
- else local _chi_tmp1116;if (lhsIsFloat and rhsIsInt) then
-_chi_tmp1116=__chicc__types.tFloat
+_chi_tmp1114=rhsType
+ end;_chi_tmp1109=_chi_tmp1114 end;local resolvedRhs=_chi_tmp1109;
+do local _chi_tmp1116=__P_.isIntType(resolvedLhs);_chi_tmp1109=_chi_tmp1116 end;local lhsIsInt=_chi_tmp1109;
+do local _chi_tmp1117=__P_.isFloatType(resolvedLhs);_chi_tmp1109=_chi_tmp1117 end;local lhsIsFloat=_chi_tmp1109;
+do local _chi_tmp1118=__P_.isIntType(resolvedRhs);_chi_tmp1109=_chi_tmp1118 end;local rhsIsInt=_chi_tmp1109;
+do local _chi_tmp1119=__P_.isFloatType(resolvedRhs);_chi_tmp1109=_chi_tmp1119 end;local rhsIsFloat=_chi_tmp1109;
+local _chi_tmp1120;if (lhsIsInt and rhsIsFloat) then
+_chi_tmp1120=__chicc__types.tFloat
+ else local _chi_tmp1121;if (lhsIsFloat and rhsIsInt) then
+_chi_tmp1121=__chicc__types.tFloat
  else
-local _chi_tmp1117;do local _chi_tmp1118=__chicc__inference_context.icFreshVariable(level);_chi_tmp1117=_chi_tmp1118 end;local infixResult=_chi_tmp1117;
-do local _chi_tmp1119=__P_.addConstraint(constraints,infixResult,lhsType,leftSection); end;
-do local _chi_tmp1120=__P_.addConstraint(constraints,infixResult,rhsType,rightSection); end;
-_chi_tmp1116=infixResult
- end;_chi_tmp1115=_chi_tmp1116 end;_chi_tmp1091=_chi_tmp1115
- end;_chi_tmp1085=_chi_tmp1091 end;_chi_tmp1075=_chi_tmp1085
- else local _chi_tmp1121;local _chi_tmp1122 = 'is';if (kind == (_chi_tmp1122)) then
-local _chi_tmp1123;do local _chi_tmp1124=term.castExpr;_chi_tmp1123=_chi_tmp1124 end;local isExpr_=_chi_tmp1123;
-do local _chi_tmp1125=__P_.typeTerm(isExpr_,level,constraints); end;
-_chi_tmp1121=__chicc__types.tBool
- else local _chi_tmp1126;local _chi_tmp1127 = 'prefix_op';if (kind == (_chi_tmp1127)) then
-local _chi_tmp1128;do local _chi_tmp1129=term.op;_chi_tmp1128=_chi_tmp1129 end;local prefixOp=_chi_tmp1128;
-do local _chi_tmp1130=term.prefixExpr;_chi_tmp1128=_chi_tmp1130 end;local prefixExpr_=_chi_tmp1128;
-do local _chi_tmp1131=__P_.typeTerm(prefixExpr_,level,constraints);_chi_tmp1128=_chi_tmp1131 end;local valueType=_chi_tmp1128;
-do local _chi_tmp1132=prefixExpr_.section;_chi_tmp1128=_chi_tmp1132 end;local exprSection=_chi_tmp1128;
-local _chi_tmp1133;local _chi_tmp1134 = '-';if (prefixOp == (_chi_tmp1134)) then
-local _chi_tmp1135;do local _chi_tmp1136=__chicc__inference_context.icFreshVariable(level);_chi_tmp1135=_chi_tmp1136 end;local prefixResult=_chi_tmp1135;
-do local _chi_tmp1137=__P_.addConstraint(constraints,prefixResult,valueType,exprSection); end;
-_chi_tmp1133=prefixResult
+local _chi_tmp1122;do local _chi_tmp1123=__chicc__inference_context.icFreshVariable(level);_chi_tmp1122=_chi_tmp1123 end;local infixResult=_chi_tmp1122;
+do local _chi_tmp1124=__P_.addConstraint(constraints,infixResult,lhsType,leftSection); end;
+do local _chi_tmp1125=__P_.addConstraint(constraints,infixResult,rhsType,rightSection); end;
+_chi_tmp1121=infixResult
+ end;_chi_tmp1120=_chi_tmp1121 end;_chi_tmp1096=_chi_tmp1120
+ end;_chi_tmp1090=_chi_tmp1096 end;_chi_tmp1080=_chi_tmp1090
+ else local _chi_tmp1126;local _chi_tmp1127 = 'is';if (kind == (_chi_tmp1127)) then
+local _chi_tmp1128;do local _chi_tmp1129=term.castExpr;_chi_tmp1128=_chi_tmp1129 end;local isExpr_=_chi_tmp1128;
+do local _chi_tmp1130=__P_.typeTerm(isExpr_,level,constraints); end;
+_chi_tmp1126=__chicc__types.tBool
+ else local _chi_tmp1131;local _chi_tmp1132 = 'prefix_op';if (kind == (_chi_tmp1132)) then
+local _chi_tmp1133;do local _chi_tmp1134=term.op;_chi_tmp1133=_chi_tmp1134 end;local prefixOp=_chi_tmp1133;
+do local _chi_tmp1135=term.prefixExpr;_chi_tmp1133=_chi_tmp1135 end;local prefixExpr_=_chi_tmp1133;
+do local _chi_tmp1136=__P_.typeTerm(prefixExpr_,level,constraints);_chi_tmp1133=_chi_tmp1136 end;local valueType=_chi_tmp1133;
+do local _chi_tmp1137=prefixExpr_.section;_chi_tmp1133=_chi_tmp1137 end;local exprSection=_chi_tmp1133;
+local _chi_tmp1138;local _chi_tmp1139 = '-';if (prefixOp == (_chi_tmp1139)) then
+local _chi_tmp1140;do local _chi_tmp1141=__chicc__inference_context.icFreshVariable(level);_chi_tmp1140=_chi_tmp1141 end;local prefixResult=_chi_tmp1140;
+do local _chi_tmp1142=__P_.addConstraint(constraints,prefixResult,valueType,exprSection); end;
+_chi_tmp1138=prefixResult
  else
-do local _chi_tmp1138=__P_.addConstraint(constraints,__chicc__types.tBool,valueType,exprSection); end;
-_chi_tmp1133=__chicc__types.tBool
- end;_chi_tmp1126=_chi_tmp1133
- else local _chi_tmp1139;local _chi_tmp1140 = 'return';if (kind == (_chi_tmp1140)) then
-local _chi_tmp1141;do local _chi_tmp1142=term.returnValue;_chi_tmp1141=_chi_tmp1142 end;local returnValue=_chi_tmp1141;
-local _chi_tmp1143;if (returnValue ~= (nil)) then
-local _chi_tmp1144=__P_.typeTerm(returnValue,level,constraints);_chi_tmp1143=_chi_tmp1144
+do local _chi_tmp1143=__P_.addConstraint(constraints,__chicc__types.tBool,valueType,exprSection); end;
+_chi_tmp1138=__chicc__types.tBool
+ end;_chi_tmp1131=_chi_tmp1138
+ else local _chi_tmp1144;local _chi_tmp1145 = 'return';if (kind == (_chi_tmp1145)) then
+local _chi_tmp1146;do local _chi_tmp1147=term.returnValue;_chi_tmp1146=_chi_tmp1147 end;local returnValue=_chi_tmp1146;
+local _chi_tmp1148;if (returnValue ~= (nil)) then
+local _chi_tmp1149=__P_.typeTerm(returnValue,level,constraints);_chi_tmp1148=_chi_tmp1149
  else
-_chi_tmp1143=__chicc__types.tUnit
- end;_chi_tmp1139=_chi_tmp1143
+_chi_tmp1148=__chicc__types.tUnit
+ end;_chi_tmp1144=_chi_tmp1148
  else
-do local _chi_tmp1145=__P_.typerErr;local _chi_tmp1146 = 'Unknown expression kind: ';local _chi_tmp1147=chi_tostring((_chi_tmp1146)) .. chi_tostring(kind);local _chi_tmp1148=term.section;local _chi_tmp1149=_chi_tmp1145(_chi_tmp1147,_chi_tmp1148); end;
-_chi_tmp1139=__chicc__types.tUnit
- end;_chi_tmp1126=_chi_tmp1139 end;_chi_tmp1121=_chi_tmp1126 end;_chi_tmp1075=_chi_tmp1121 end;_chi_tmp1052=_chi_tmp1075 end;_chi_tmp1033=_chi_tmp1052 end;_chi_tmp980=_chi_tmp1033 end;_chi_tmp976=_chi_tmp980 end;_chi_tmp961=_chi_tmp976 end;_chi_tmp852=_chi_tmp961 end;_chi_tmp843=_chi_tmp852 end;_chi_tmp841=_chi_tmp843 end;_chi_tmp839=_chi_tmp841 end;_chi_tmp833=_chi_tmp839 end;_chi_tmp828=_chi_tmp833 end;_chi_tmp793=_chi_tmp828 end;_chi_tmp783=_chi_tmp793 end;_chi_tmp739=_chi_tmp783 end;_chi_tmp628=_chi_tmp739 end;_chi_tmp512=_chi_tmp628 end;_chi_tmp482=_chi_tmp512 end;_chi_tmp438=_chi_tmp482 end;_chi_tmp423=_chi_tmp438 end;_chi_tmp405=_chi_tmp423 end;_chi_tmp398=_chi_tmp405 end;_chi_tmp395=_chi_tmp398 end;local result=_chi_tmp395;
-do local _chi_tmp1150=__chicc__ast.setExprType(term,result); end;
+do local _chi_tmp1150=__P_.typerErr;local _chi_tmp1151 = 'Unknown expression kind: ';local _chi_tmp1152=chi_tostring((_chi_tmp1151)) .. chi_tostring(kind);local _chi_tmp1153=term.section;local _chi_tmp1154=_chi_tmp1150(_chi_tmp1152,_chi_tmp1153); end;
+_chi_tmp1144=__chicc__types.tUnit
+ end;_chi_tmp1131=_chi_tmp1144 end;_chi_tmp1126=_chi_tmp1131 end;_chi_tmp1080=_chi_tmp1126 end;_chi_tmp1057=_chi_tmp1080 end;_chi_tmp1038=_chi_tmp1057 end;_chi_tmp985=_chi_tmp1038 end;_chi_tmp981=_chi_tmp985 end;_chi_tmp966=_chi_tmp981 end;_chi_tmp857=_chi_tmp966 end;_chi_tmp848=_chi_tmp857 end;_chi_tmp846=_chi_tmp848 end;_chi_tmp844=_chi_tmp846 end;_chi_tmp838=_chi_tmp844 end;_chi_tmp833=_chi_tmp838 end;_chi_tmp798=_chi_tmp833 end;_chi_tmp788=_chi_tmp798 end;_chi_tmp740=_chi_tmp788 end;_chi_tmp629=_chi_tmp740 end;_chi_tmp513=_chi_tmp629 end;_chi_tmp483=_chi_tmp513 end;_chi_tmp439=_chi_tmp483 end;_chi_tmp423=_chi_tmp439 end;_chi_tmp405=_chi_tmp423 end;_chi_tmp398=_chi_tmp405 end;_chi_tmp395=_chi_tmp398 end;local result=_chi_tmp395;
+do local _chi_tmp1155=__chicc__ast.setExprType(term,result); end;
 return result end;
  end;
 __P_.typeTerm=__P_.typeTermImpl;return __P_
- end;local _chi_info=debug.getinfo(_chi_run,'S');local _chi_source=_chi_info.source;local _chi_short_source=_chi_info.short_src;if string.sub(_chi_source,1,1)=='@' then _chi_source=string.sub(_chi_source,2) end;_chi_line_map[2]=14;_chi_line_map[3]=15;_chi_line_map[4]=16;_chi_line_map[5]=17;_chi_line_map[6]=16;_chi_line_map[7]=19;_chi_line_map[8]=20;_chi_line_map[9]=16;_chi_line_map[10]=14;_chi_line_map[11]=29;_chi_line_map[12]=30;_chi_line_map[13]=31;_chi_line_map[14]=32;_chi_line_map[15]=31;_chi_line_map[16]=34;_chi_line_map[17]=35;_chi_line_map[18]=36;_chi_line_map[19]=37;_chi_line_map[20]=38;_chi_line_map[21]=39;_chi_line_map[22]=40;_chi_line_map[23]=41;_chi_line_map[24]=42;_chi_line_map[25]=40;_chi_line_map[26]=44;_chi_line_map[27]=37;_chi_line_map[28]=46;_chi_line_map[29]=29;_chi_line_map[30]=54;_chi_line_map[31]=55;_chi_line_map[32]=54;_chi_line_map[33]=63;_chi_line_map[34]=64;_chi_line_map[35]=65;_chi_line_map[36]=66;_chi_line_map[37]=67;_chi_line_map[38]=68;_chi_line_map[39]=69;_chi_line_map[40]=70;_chi_line_map[41]=71;_chi_line_map[42]=72;_chi_line_map[43]=73;_chi_line_map[44]=74;_chi_line_map[45]=75;_chi_line_map[46]=76;_chi_line_map[47]=77;_chi_line_map[48]=78;_chi_line_map[49]=77;_chi_line_map[50]=80;_chi_line_map[51]=75;_chi_line_map[52]=71;_chi_line_map[53]=83;_chi_line_map[54]=68;_chi_line_map[55]=85;_chi_line_map[56]=63;_chi_line_map[57]=91;_chi_line_map[58]=92;_chi_line_map[59]=93;_chi_line_map[60]=94;_chi_line_map[61]=95;_chi_line_map[62]=96;_chi_line_map[63]=97;_chi_line_map[64]=98;_chi_line_map[65]=99;_chi_line_map[66]=98;_chi_line_map[67]=101;_chi_line_map[68]=96;_chi_line_map[69]=103;_chi_line_map[70]=104;_chi_line_map[71]=105;_chi_line_map[72]=104;_chi_line_map[73]=107;_chi_line_map[74]=108;_chi_line_map[75]=109;_chi_line_map[76]=110;_chi_line_map[77]=111;_chi_line_map[78]=112;_chi_line_map[79]=113;_chi_line_map[80]=110;_chi_line_map[81]=115;_chi_line_map[82]=91;_chi_line_map[83]=122;_chi_line_map[84]=123;_chi_line_map[85]=124;_chi_line_map[86]=122;_chi_line_map[87]=127;_chi_line_map[88]=128;_chi_line_map[89]=129;_chi_line_map[90]=130;_chi_line_map[91]=131;_chi_line_map[92]=132;_chi_line_map[93]=133;_chi_line_map[94]=134;_chi_line_map[95]=135;_chi_line_map[96]=134;_chi_line_map[97]=137;_chi_line_map[98]=138;_chi_line_map[99]=132;_chi_line_map[100]=140;_chi_line_map[101]=127;_chi_line_map[102]=143;_chi_line_map[103]=144;_chi_line_map[104]=143;_chi_line_map[105]=147;_chi_line_map[106]=148;_chi_line_map[107]=147;_chi_line_map[108]=152;_chi_line_map[109]=153;_chi_line_map[110]=152;_chi_line_map[111]=156;_chi_line_map[112]=157;_chi_line_map[113]=156;_chi_line_map[114]=160;_chi_line_map[115]=161;_chi_line_map[116]=160;_chi_line_map[117]=167;_chi_line_map[118]=168;_chi_line_map[119]=169;_chi_line_map[120]=170;_chi_line_map[121]=171;_chi_line_map[122]=168;_chi_line_map[123]=174;_chi_line_map[124]=175;_chi_line_map[125]=176;_chi_line_map[126]=177;_chi_line_map[127]=178;_chi_line_map[128]=179;_chi_line_map[129]=180;_chi_line_map[130]=176;_chi_line_map[131]=182;_chi_line_map[132]=183;_chi_line_map[133]=175;_chi_line_map[134]=186;_chi_line_map[135]=187;_chi_line_map[136]=188;_chi_line_map[137]=189;_chi_line_map[138]=190;_chi_line_map[139]=191;_chi_line_map[140]=192;_chi_line_map[141]=193;_chi_line_map[142]=194;_chi_line_map[143]=191;_chi_line_map[144]=196;_chi_line_map[145]=186;_chi_line_map[146]=199;_chi_line_map[147]=200;_chi_line_map[148]=201;_chi_line_map[149]=200;_chi_line_map[150]=203;_chi_line_map[151]=204;_chi_line_map[152]=203;_chi_line_map[153]=206;_chi_line_map[154]=199;_chi_line_map[155]=209;_chi_line_map[156]=210;_chi_line_map[157]=211;_chi_line_map[158]=212;_chi_line_map[159]=209;_chi_line_map[160]=214;_chi_line_map[161]=167;_chi_line_map[162]=217;_chi_line_map[163]=218;_chi_line_map[164]=219;_chi_line_map[165]=220;_chi_line_map[166]=221;_chi_line_map[167]=222;_chi_line_map[168]=221;_chi_line_map[169]=227;_chi_line_map[170]=228;_chi_line_map[171]=227;_chi_line_map[172]=230;_chi_line_map[173]=231;_chi_line_map[174]=230;_chi_line_map[175]=233;_chi_line_map[176]=218;_chi_line_map[177]=236;_chi_line_map[178]=237;_chi_line_map[179]=238;_chi_line_map[180]=239;_chi_line_map[181]=238;_chi_line_map[182]=241;_chi_line_map[183]=238;_chi_line_map[184]=217;_chi_line_map[185]=245;_chi_line_map[186]=246;_chi_line_map[187]=249;_chi_line_map[188]=245;_chi_line_map[189]=252;_chi_line_map[190]=253;_chi_line_map[191]=254;_chi_line_map[192]=255;_chi_line_map[193]=256;_chi_line_map[194]=252;_chi_line_map[195]=259;_chi_line_map[196]=260;_chi_line_map[197]=259;_chi_line_map[198]=264;_chi_line_map[199]=265;_chi_line_map[200]=266;_chi_line_map[201]=267;_chi_line_map[202]=268;_chi_line_map[203]=269;_chi_line_map[204]=265;_chi_line_map[205]=276;_chi_line_map[206]=277;_chi_line_map[207]=278;_chi_line_map[208]=279;_chi_line_map[209]=280;_chi_line_map[210]=281;_chi_line_map[211]=282;_chi_line_map[212]=283;_chi_line_map[213]=284;_chi_line_map[214]=285;_chi_line_map[215]=286;_chi_line_map[216]=287;_chi_line_map[217]=285;_chi_line_map[218]=289;_chi_line_map[219]=290;_chi_line_map[220]=285;_chi_line_map[221]=292;_chi_line_map[222]=293;_chi_line_map[223]=264;_chi_line_map[224]=301;_chi_line_map[225]=302;_chi_line_map[226]=303;_chi_line_map[227]=304;_chi_line_map[228]=305;_chi_line_map[229]=302;_chi_line_map[230]=307;_chi_line_map[231]=302;_chi_line_map[232]=301;_chi_line_map[233]=311;_chi_line_map[234]=312;_chi_line_map[235]=313;_chi_line_map[236]=314;_chi_line_map[237]=315;_chi_line_map[238]=316;_chi_line_map[239]=317;_chi_line_map[240]=318;_chi_line_map[241]=311;_chi_line_map[242]=321;_chi_line_map[243]=322;_chi_line_map[244]=323;_chi_line_map[245]=324;_chi_line_map[246]=325;_chi_line_map[247]=324;_chi_line_map[248]=327;_chi_line_map[249]=324;_chi_line_map[250]=321;_chi_line_map[251]=337;_chi_line_map[252]=338;_chi_line_map[253]=339;_chi_line_map[254]=340;_chi_line_map[255]=341;_chi_line_map[256]=342;_chi_line_map[257]=343;_chi_line_map[258]=344;_chi_line_map[259]=345;_chi_line_map[260]=343;_chi_line_map[261]=347;_chi_line_map[262]=337;_chi_line_map[263]=352;_chi_line_map[264]=353;_chi_line_map[265]=352;_chi_line_map[266]=358;_chi_line_map[267]=359;_chi_line_map[268]=360;_chi_line_map[269]=358;_chi_line_map[270]=367;_chi_line_map[271]=368;_chi_line_map[272]=369;_chi_line_map[273]=370;_chi_line_map[274]=369;_chi_line_map[275]=367;_chi_line_map[276]=376;_chi_line_map[277]=377;_chi_line_map[278]=378;_chi_line_map[279]=379;_chi_line_map[280]=380;_chi_line_map[281]=381;_chi_line_map[282]=382;_chi_line_map[283]=383;_chi_line_map[284]=384;_chi_line_map[285]=382;_chi_line_map[286]=378;_chi_line_map[287]=387;_chi_line_map[288]=376;_chi_line_map[289]=390;_chi_line_map[290]=391;_chi_line_map[291]=392;_chi_line_map[292]=393;_chi_line_map[293]=394;_chi_line_map[294]=395;_chi_line_map[295]=396;_chi_line_map[296]=397;_chi_line_map[297]=398;_chi_line_map[298]=396;_chi_line_map[299]=392;_chi_line_map[300]=401;_chi_line_map[301]=390;_chi_line_map[302]=407;_chi_line_map[303]=409;_chi_line_map[304]=410;_chi_line_map[305]=409;_chi_line_map[306]=413;_chi_line_map[307]=414;_chi_line_map[308]=413;_chi_line_map[309]=419;_chi_line_map[310]=420;_chi_line_map[311]=421;_chi_line_map[312]=422;_chi_line_map[313]=423;_chi_line_map[314]=422;_chi_line_map[315]=425;_chi_line_map[316]=426;_chi_line_map[317]=427;_chi_line_map[318]=428;_chi_line_map[319]=429;_chi_line_map[320]=430;_chi_line_map[321]=431;_chi_line_map[322]=429;_chi_line_map[323]=433;_chi_line_map[324]=422;_chi_line_map[325]=435;_chi_line_map[326]=436;_chi_line_map[327]=437;_chi_line_map[328]=422;_chi_line_map[329]=439;_chi_line_map[330]=422;_chi_line_map[331]=419;_chi_line_map[332]=444;_chi_line_map[333]=448;_chi_line_map[334]=449;_chi_line_map[335]=450;_chi_line_map[336]=451;_chi_line_map[337]=452;_chi_line_map[338]=453;_chi_line_map[339]=454;_chi_line_map[340]=455;_chi_line_map[341]=456;_chi_line_map[342]=452;_chi_line_map[343]=458;_chi_line_map[344]=448;_chi_line_map[345]=463;_chi_line_map[346]=467;_chi_line_map[347]=472;_chi_line_map[348]=473;_chi_line_map[349]=474;_chi_line_map[350]=475;_chi_line_map[351]=476;_chi_line_map[352]=477;_chi_line_map[353]=478;_chi_line_map[354]=479;_chi_line_map[355]=480;_chi_line_map[356]=481;_chi_line_map[357]=472;_chi_line_map[358]=485;_chi_line_map[359]=486;_chi_line_map[360]=485;_chi_line_map[361]=490;_chi_line_map[362]=491;_chi_line_map[363]=493;_chi_line_map[364]=495;_chi_line_map[365]=493;_chi_line_map[366]=498;_chi_line_map[367]=499;_chi_line_map[368]=500;_chi_line_map[369]=501;_chi_line_map[370]=493;_chi_line_map[371]=504;_chi_line_map[372]=505;_chi_line_map[373]=506;_chi_line_map[374]=507;_chi_line_map[375]=508;_chi_line_map[376]=509;_chi_line_map[377]=510;_chi_line_map[378]=511;_chi_line_map[379]=512;_chi_line_map[380]=513;_chi_line_map[381]=514;_chi_line_map[382]=515;_chi_line_map[383]=508;_chi_line_map[384]=517;_chi_line_map[385]=493;_chi_line_map[386]=520;_chi_line_map[387]=521;_chi_line_map[388]=522;_chi_line_map[389]=523;_chi_line_map[390]=524;_chi_line_map[391]=525;_chi_line_map[392]=526;_chi_line_map[393]=527;_chi_line_map[394]=528;_chi_line_map[395]=529;_chi_line_map[396]=525;_chi_line_map[397]=531;_chi_line_map[398]=493;_chi_line_map[399]=534;_chi_line_map[400]=535;_chi_line_map[401]=536;_chi_line_map[402]=537;_chi_line_map[403]=538;_chi_line_map[404]=539;_chi_line_map[405]=540;_chi_line_map[406]=541;_chi_line_map[407]=540;_chi_line_map[408]=543;_chi_line_map[409]=540;_chi_line_map[410]=545;_chi_line_map[411]=546;_chi_line_map[412]=547;_chi_line_map[413]=548;_chi_line_map[414]=549;_chi_line_map[415]=550;_chi_line_map[416]=551;_chi_line_map[417]=552;_chi_line_map[418]=553;_chi_line_map[419]=554;_chi_line_map[420]=553;_chi_line_map[421]=556;_chi_line_map[422]=553;_chi_line_map[423]=558;_chi_line_map[424]=553;_chi_line_map[425]=561;_chi_line_map[426]=562;_chi_line_map[427]=563;_chi_line_map[428]=564;_chi_line_map[429]=565;_chi_line_map[430]=566;_chi_line_map[431]=567;_chi_line_map[432]=564;_chi_line_map[433]=562;_chi_line_map[434]=570;_chi_line_map[435]=571;_chi_line_map[436]=572;_chi_line_map[437]=549;_chi_line_map[438]=574;_chi_line_map[439]=575;_chi_line_map[440]=576;_chi_line_map[441]=577;_chi_line_map[442]=578;_chi_line_map[443]=579;_chi_line_map[444]=580;_chi_line_map[445]=578;_chi_line_map[446]=582;_chi_line_map[447]=534;_chi_line_map[448]=584;_chi_line_map[449]=493;_chi_line_map[450]=587;_chi_line_map[451]=588;_chi_line_map[452]=589;_chi_line_map[453]=590;_chi_line_map[454]=589;_chi_line_map[455]=592;_chi_line_map[456]=593;_chi_line_map[457]=594;_chi_line_map[458]=595;_chi_line_map[459]=596;_chi_line_map[460]=598;_chi_line_map[461]=599;_chi_line_map[462]=600;_chi_line_map[463]=601;_chi_line_map[464]=602;_chi_line_map[465]=603;_chi_line_map[466]=604;_chi_line_map[467]=605;_chi_line_map[468]=606;_chi_line_map[469]=607;_chi_line_map[470]=608;_chi_line_map[471]=602;_chi_line_map[472]=600;_chi_line_map[473]=611;_chi_line_map[474]=612;_chi_line_map[475]=613;_chi_line_map[476]=614;_chi_line_map[477]=612;_chi_line_map[478]=616;_chi_line_map[479]=617;_chi_line_map[480]=596;_chi_line_map[481]=619;_chi_line_map[482]=592;_chi_line_map[483]=621;_chi_line_map[484]=589;_chi_line_map[485]=493;_chi_line_map[486]=625;_chi_line_map[487]=627;_chi_line_map[488]=628;_chi_line_map[489]=629;_chi_line_map[490]=630;_chi_line_map[491]=627;_chi_line_map[492]=632;_chi_line_map[493]=633;_chi_line_map[494]=634;_chi_line_map[495]=635;_chi_line_map[496]=627;_chi_line_map[497]=637;_chi_line_map[498]=627;_chi_line_map[499]=639;_chi_line_map[500]=640;_chi_line_map[501]=641;_chi_line_map[502]=642;_chi_line_map[503]=643;_chi_line_map[504]=644;_chi_line_map[505]=645;_chi_line_map[506]=646;_chi_line_map[507]=647;_chi_line_map[508]=643;_chi_line_map[509]=649;_chi_line_map[510]=652;_chi_line_map[511]=653;_chi_line_map[512]=654;_chi_line_map[513]=655;_chi_line_map[514]=656;_chi_line_map[515]=657;_chi_line_map[516]=658;_chi_line_map[517]=661;_chi_line_map[518]=662;_chi_line_map[519]=663;_chi_line_map[520]=664;_chi_line_map[521]=658;_chi_line_map[522]=668;_chi_line_map[523]=669;_chi_line_map[524]=670;_chi_line_map[525]=671;_chi_line_map[526]=672;_chi_line_map[527]=673;_chi_line_map[528]=674;_chi_line_map[529]=675;_chi_line_map[530]=676;_chi_line_map[531]=677;_chi_line_map[532]=658;_chi_line_map[533]=679;_chi_line_map[534]=680;_chi_line_map[535]=681;_chi_line_map[536]=682;_chi_line_map[537]=683;_chi_line_map[538]=684;_chi_line_map[539]=685;_chi_line_map[540]=686;_chi_line_map[541]=687;_chi_line_map[542]=688;_chi_line_map[543]=689;_chi_line_map[544]=658;_chi_line_map[545]=656;_chi_line_map[546]=653;_chi_line_map[547]=695;_chi_line_map[548]=696;_chi_line_map[549]=697;_chi_line_map[550]=698;_chi_line_map[551]=699;_chi_line_map[552]=700;_chi_line_map[553]=701;_chi_line_map[554]=702;_chi_line_map[555]=703;_chi_line_map[556]=704;_chi_line_map[557]=705;_chi_line_map[558]=706;_chi_line_map[559]=710;_chi_line_map[560]=711;_chi_line_map[561]=712;_chi_line_map[562]=710;_chi_line_map[563]=705;_chi_line_map[564]=715;_chi_line_map[565]=716;_chi_line_map[566]=717;_chi_line_map[567]=703;_chi_line_map[568]=719;_chi_line_map[569]=720;_chi_line_map[570]=721;_chi_line_map[571]=723;_chi_line_map[572]=724;_chi_line_map[573]=493;_chi_line_map[574]=727;_chi_line_map[575]=728;_chi_line_map[576]=729;_chi_line_map[577]=730;_chi_line_map[578]=731;_chi_line_map[579]=732;_chi_line_map[580]=729;_chi_line_map[581]=734;_chi_line_map[582]=735;_chi_line_map[583]=729;_chi_line_map[584]=737;_chi_line_map[585]=738;_chi_line_map[586]=739;_chi_line_map[587]=743;_chi_line_map[588]=744;_chi_line_map[589]=743;_chi_line_map[590]=746;_chi_line_map[591]=743;_chi_line_map[592]=750;_chi_line_map[593]=751;_chi_line_map[594]=752;_chi_line_map[595]=753;_chi_line_map[596]=754;_chi_line_map[597]=752;_chi_line_map[598]=750;_chi_line_map[599]=757;_chi_line_map[600]=758;_chi_line_map[601]=759;_chi_line_map[602]=761;_chi_line_map[603]=762;_chi_line_map[604]=763;_chi_line_map[605]=764;_chi_line_map[606]=765;_chi_line_map[607]=766;_chi_line_map[608]=767;_chi_line_map[609]=768;_chi_line_map[610]=767;_chi_line_map[611]=770;_chi_line_map[612]=764;_chi_line_map[613]=759;_chi_line_map[614]=774;_chi_line_map[615]=776;_chi_line_map[616]=777;_chi_line_map[617]=779;_chi_line_map[618]=780;_chi_line_map[619]=781;_chi_line_map[620]=782;_chi_line_map[621]=783;_chi_line_map[622]=784;_chi_line_map[623]=774;_chi_line_map[624]=787;_chi_line_map[625]=788;_chi_line_map[626]=789;_chi_line_map[627]=787;_chi_line_map[628]=791;_chi_line_map[629]=794;_chi_line_map[630]=795;_chi_line_map[631]=796;_chi_line_map[632]=794;_chi_line_map[633]=798;_chi_line_map[634]=799;_chi_line_map[635]=800;_chi_line_map[636]=801;_chi_line_map[637]=802;_chi_line_map[638]=798;_chi_line_map[639]=809;_chi_line_map[640]=810;_chi_line_map[641]=811;_chi_line_map[642]=819;_chi_line_map[643]=820;_chi_line_map[644]=821;_chi_line_map[645]=822;_chi_line_map[646]=823;_chi_line_map[647]=824;_chi_line_map[648]=825;_chi_line_map[649]=826;_chi_line_map[650]=822;_chi_line_map[651]=828;_chi_line_map[652]=829;_chi_line_map[653]=830;_chi_line_map[654]=831;_chi_line_map[655]=832;_chi_line_map[656]=822;_chi_line_map[657]=834;_chi_line_map[658]=838;_chi_line_map[659]=822;_chi_line_map[660]=811;_chi_line_map[661]=842;_chi_line_map[662]=843;_chi_line_map[663]=844;_chi_line_map[664]=845;_chi_line_map[665]=811;_chi_line_map[666]=798;_chi_line_map[667]=774;_chi_line_map[668]=493;_chi_line_map[669]=851;_chi_line_map[670]=852;_chi_line_map[671]=853;_chi_line_map[672]=852;_chi_line_map[673]=855;_chi_line_map[674]=852;_chi_line_map[675]=860;_chi_line_map[676]=861;_chi_line_map[677]=860;_chi_line_map[678]=863;_chi_line_map[679]=864;_chi_line_map[680]=865;_chi_line_map[681]=864;_chi_line_map[682]=867;_chi_line_map[683]=868;_chi_line_map[684]=869;_chi_line_map[685]=873;_chi_line_map[686]=874;_chi_line_map[687]=875;_chi_line_map[688]=876;_chi_line_map[689]=877;_chi_line_map[690]=878;_chi_line_map[691]=879;_chi_line_map[692]=878;_chi_line_map[693]=881;_chi_line_map[694]=878;_chi_line_map[695]=883;_chi_line_map[696]=878;_chi_line_map[697]=874;_chi_line_map[698]=886;_chi_line_map[699]=887;_chi_line_map[700]=888;_chi_line_map[701]=889;_chi_line_map[702]=888;_chi_line_map[703]=892;_chi_line_map[704]=893;_chi_line_map[705]=894;_chi_line_map[706]=895;_chi_line_map[707]=896;_chi_line_map[708]=888;_chi_line_map[709]=874;_chi_line_map[710]=899;_chi_line_map[711]=902;_chi_line_map[712]=903;_chi_line_map[713]=493;_chi_line_map[714]=906;_chi_line_map[715]=907;_chi_line_map[716]=908;_chi_line_map[717]=909;_chi_line_map[718]=910;_chi_line_map[719]=911;_chi_line_map[720]=912;_chi_line_map[721]=913;_chi_line_map[722]=493;_chi_line_map[723]=916;_chi_line_map[724]=917;_chi_line_map[725]=918;_chi_line_map[726]=919;_chi_line_map[727]=922;_chi_line_map[728]=923;_chi_line_map[729]=924;_chi_line_map[730]=925;_chi_line_map[731]=926;_chi_line_map[732]=925;_chi_line_map[733]=928;_chi_line_map[734]=924;_chi_line_map[735]=930;_chi_line_map[736]=931;_chi_line_map[737]=932;_chi_line_map[738]=933;_chi_line_map[739]=934;_chi_line_map[740]=935;_chi_line_map[741]=936;_chi_line_map[742]=935;_chi_line_map[743]=938;_chi_line_map[744]=934;_chi_line_map[745]=940;_chi_line_map[746]=941;_chi_line_map[747]=942;_chi_line_map[748]=941;_chi_line_map[749]=944;_chi_line_map[750]=941;_chi_line_map[751]=946;_chi_line_map[752]=941;_chi_line_map[753]=948;_chi_line_map[754]=941;_chi_line_map[755]=932;_chi_line_map[756]=951;_chi_line_map[757]=952;_chi_line_map[758]=951;_chi_line_map[759]=954;_chi_line_map[760]=951;_chi_line_map[761]=932;_chi_line_map[762]=493;_chi_line_map[763]=959;_chi_line_map[764]=960;_chi_line_map[765]=961;_chi_line_map[766]=493;_chi_line_map[767]=964;_chi_line_map[768]=965;_chi_line_map[769]=966;_chi_line_map[770]=967;_chi_line_map[771]=493;_chi_line_map[772]=970;_chi_line_map[773]=493;_chi_line_map[774]=973;_chi_line_map[775]=493;_chi_line_map[776]=976;_chi_line_map[777]=977;_chi_line_map[778]=978;_chi_line_map[779]=979;_chi_line_map[780]=980;_chi_line_map[781]=981;_chi_line_map[782]=982;_chi_line_map[783]=493;_chi_line_map[784]=985;_chi_line_map[785]=986;_chi_line_map[786]=987;_chi_line_map[787]=988;_chi_line_map[788]=989;_chi_line_map[789]=990;_chi_line_map[790]=991;_chi_line_map[791]=992;_chi_line_map[792]=991;_chi_line_map[793]=994;_chi_line_map[794]=995;_chi_line_map[795]=994;_chi_line_map[796]=997;_chi_line_map[797]=998;_chi_line_map[798]=999;_chi_line_map[799]=1000;_chi_line_map[800]=997;_chi_line_map[801]=1002;_chi_line_map[802]=1003;_chi_line_map[803]=997;_chi_line_map[804]=1005;_chi_line_map[805]=1006;_chi_line_map[806]=1007;_chi_line_map[807]=1008;_chi_line_map[808]=1009;_chi_line_map[809]=1010;_chi_line_map[810]=1011;_chi_line_map[811]=1012;_chi_line_map[812]=1013;_chi_line_map[813]=1014;_chi_line_map[814]=1009;_chi_line_map[815]=1017;_chi_line_map[816]=1018;_chi_line_map[817]=1020;_chi_line_map[818]=1022;_chi_line_map[819]=1023;_chi_line_map[820]=1024;_chi_line_map[821]=1025;_chi_line_map[822]=1023;_chi_line_map[823]=1027;_chi_line_map[824]=1028;_chi_line_map[825]=1029;_chi_line_map[826]=1030;_chi_line_map[827]=1023;_chi_line_map[828]=1032;_chi_line_map[829]=1023;_chi_line_map[830]=1020;_chi_line_map[831]=1036;_chi_line_map[832]=1037;_chi_line_map[833]=1036;_chi_line_map[834]=1039;_chi_line_map[835]=1040;_chi_line_map[836]=1041;_chi_line_map[837]=1042;_chi_line_map[838]=1020;_chi_line_map[839]=1045;_chi_line_map[840]=1046;_chi_line_map[841]=1045;_chi_line_map[842]=1048;_chi_line_map[843]=1049;_chi_line_map[844]=1051;_chi_line_map[845]=1053;_chi_line_map[846]=1054;_chi_line_map[847]=1053;_chi_line_map[848]=1056;_chi_line_map[849]=1057;_chi_line_map[850]=1058;_chi_line_map[851]=1059;_chi_line_map[852]=1060;_chi_line_map[853]=1061;_chi_line_map[854]=1051;_chi_line_map[855]=1064;_chi_line_map[856]=1065;_chi_line_map[857]=1064;_chi_line_map[858]=1051;_chi_line_map[859]=1070;_chi_line_map[860]=1071;_chi_line_map[861]=1072;_chi_line_map[862]=1073;_chi_line_map[863]=1071;_chi_line_map[864]=1075;_chi_line_map[865]=1076;_chi_line_map[866]=1077;_chi_line_map[867]=1078;_chi_line_map[868]=1075;_chi_line_map[869]=1080;_chi_line_map[870]=1075;_chi_line_map[871]=1020;_chi_line_map[872]=1083;_chi_line_map[873]=1020;_chi_line_map[874]=1087;_chi_line_map[875]=1088;_chi_line_map[876]=1089;_chi_line_map[877]=1090;_chi_line_map[878]=1091;_chi_line_map[879]=1092;_chi_line_map[880]=1093;_chi_line_map[881]=1094;_chi_line_map[882]=1095;_chi_line_map[883]=1090;_chi_line_map[884]=1097;_chi_line_map[885]=1098;_chi_line_map[886]=1099;_chi_line_map[887]=1087;_chi_line_map[888]=1101;_chi_line_map[889]=493;_chi_line_map[890]=1104;_chi_line_map[891]=1105;_chi_line_map[892]=1106;_chi_line_map[893]=1107;_chi_line_map[894]=1108;_chi_line_map[895]=1110;_chi_line_map[896]=1111;_chi_line_map[897]=1112;_chi_line_map[898]=1113;_chi_line_map[899]=1115;_chi_line_map[900]=1116;_chi_line_map[901]=1117;_chi_line_map[902]=1118;_chi_line_map[903]=1119;_chi_line_map[904]=1120;_chi_line_map[905]=1121;_chi_line_map[906]=493;_chi_line_map[907]=1124;_chi_line_map[908]=1125;_chi_line_map[909]=493;_chi_line_map[910]=1128;_chi_line_map[911]=1129;_chi_line_map[912]=1130;_chi_line_map[913]=1131;_chi_line_map[914]=1132;_chi_line_map[915]=1134;_chi_line_map[916]=1135;_chi_line_map[917]=1136;_chi_line_map[918]=1137;_chi_line_map[919]=1138;_chi_line_map[920]=1139;_chi_line_map[921]=1140;_chi_line_map[922]=1141;_chi_line_map[923]=1142;_chi_line_map[924]=1143;_chi_line_map[925]=1144;_chi_line_map[926]=1146;_chi_line_map[927]=1147;_chi_line_map[928]=1148;_chi_line_map[929]=1149;_chi_line_map[930]=1150;_chi_line_map[931]=1151;_chi_line_map[932]=1153;_chi_line_map[933]=1154;_chi_line_map[934]=1155;_chi_line_map[935]=1156;_chi_line_map[936]=1157;_chi_line_map[937]=1158;_chi_line_map[938]=1159;_chi_line_map[939]=1155;_chi_line_map[940]=1162;_chi_line_map[941]=1163;_chi_line_map[942]=1164;_chi_line_map[943]=1165;_chi_line_map[944]=1166;_chi_line_map[945]=1167;_chi_line_map[946]=1168;_chi_line_map[947]=1169;_chi_line_map[948]=1170;_chi_line_map[949]=1171;_chi_line_map[950]=1172;_chi_line_map[951]=1173;_chi_line_map[952]=1148;_chi_line_map[953]=1147;_chi_line_map[954]=1176;_chi_line_map[955]=1177;_chi_line_map[956]=1147;_chi_line_map[957]=1179;_chi_line_map[958]=1137;_chi_line_map[959]=1181;_chi_line_map[960]=493;_chi_line_map[961]=1184;_chi_line_map[962]=1185;_chi_line_map[963]=1186;_chi_line_map[964]=1187;_chi_line_map[965]=1188;_chi_line_map[966]=1189;_chi_line_map[967]=1190;_chi_line_map[968]=1191;_chi_line_map[969]=1192;_chi_line_map[970]=1193;_chi_line_map[971]=493;_chi_line_map[972]=1196;_chi_line_map[973]=1197;_chi_line_map[974]=1198;_chi_line_map[975]=1199;_chi_line_map[976]=1200;_chi_line_map[977]=1201;_chi_line_map[978]=1202;_chi_line_map[979]=1203;_chi_line_map[980]=1204;_chi_line_map[981]=1205;_chi_line_map[982]=1206;_chi_line_map[983]=1207;_chi_line_map[984]=1208;_chi_line_map[985]=1209;_chi_line_map[986]=493;_chi_line_map[987]=1212;_chi_line_map[988]=1213;_chi_line_map[989]=1214;_chi_line_map[990]=1215;_chi_line_map[991]=1216;_chi_line_map[992]=1217;_chi_line_map[993]=1218;_chi_line_map[994]=1219;_chi_line_map[995]=1220;_chi_line_map[996]=1221;_chi_line_map[997]=1222;_chi_line_map[998]=1219;_chi_line_map[999]=1224;_chi_line_map[1000]=1225;_chi_line_map[1001]=1219;_chi_line_map[1002]=1229;_chi_line_map[1003]=1230;_chi_line_map[1004]=1231;_chi_line_map[1005]=1232;_chi_line_map[1006]=1229;_chi_line_map[1007]=1233;_chi_line_map[1008]=1229;_chi_line_map[1009]=1234;_chi_line_map[1010]=1235;_chi_line_map[1011]=1234;_chi_line_map[1012]=1236;_chi_line_map[1013]=1234;_chi_line_map[1014]=1237;_chi_line_map[1015]=1238;_chi_line_map[1016]=1239;_chi_line_map[1017]=1240;_chi_line_map[1018]=1241;_chi_line_map[1019]=1243;_chi_line_map[1020]=1241;_chi_line_map[1021]=1246;_chi_line_map[1022]=1241;_chi_line_map[1023]=1249;_chi_line_map[1024]=1250;_chi_line_map[1025]=1251;_chi_line_map[1026]=1252;_chi_line_map[1027]=1241;_chi_line_map[1028]=1219;_chi_line_map[1029]=493;_chi_line_map[1030]=1257;_chi_line_map[1031]=1258;_chi_line_map[1032]=1259;_chi_line_map[1033]=493;_chi_line_map[1034]=1262;_chi_line_map[1035]=1263;_chi_line_map[1036]=1264;_chi_line_map[1037]=1265;_chi_line_map[1038]=1266;_chi_line_map[1039]=1268;_chi_line_map[1040]=1269;_chi_line_map[1041]=1270;_chi_line_map[1042]=1266;_chi_line_map[1043]=1273;_chi_line_map[1044]=1274;_chi_line_map[1045]=1266;_chi_line_map[1046]=493;_chi_line_map[1047]=1278;_chi_line_map[1048]=1279;_chi_line_map[1049]=1280;_chi_line_map[1050]=1279;_chi_line_map[1051]=1282;_chi_line_map[1052]=1279;_chi_line_map[1053]=493;_chi_line_map[1054]=1285;_chi_line_map[1055]=1286;_chi_line_map[1056]=493;_chi_line_map[1057]=1290;_chi_line_map[1058]=1291;_chi_line_map[1059]=490;_chi_line_map[1060]=1293;local function _chi_error(err) local _chi_message=tostring(err); for _chi_generated,_chi_source_line in pairs(_chi_line_map) do local _chi_token=_chi_short_source..':'.._chi_generated..':'; local _chi_start,_chi_end=string.find(_chi_message,_chi_token,1,true); if _chi_start then return string.sub(_chi_message,1,_chi_start-1).._chi_source..':'.._chi_source_line..':'..string.sub(_chi_message,_chi_end+1) end end; return _chi_message end;local _chi_ok,_chi_result=xpcall(_chi_run,_chi_error);if not _chi_ok then error(_chi_result,0) end;return _chi_result end;m17();function m18() local _chi_line_map={};local function _chi_run()local __P_ = package.loaded['chicc/compiler'] or {_package={},_types={}};package.loaded['chicc/compiler'] = __P_;local __S_ = __P_._package;local __T_ = __P_._types;__S_.newCompilationResult={public=true,mutable=false,type='{tag="fn",types={{tag="array",elem={tag="any"},typeParams={},ids={{"std","lang.array","array"}}},{tag="any"},{tag="typeref",ids={{"chicc","compiler","CompilationResult"}}}},typeParams={},defaults=0}'};__S_.hasErrors={public=true,mutable=false,type='{tag="fn",types={{tag="typeref",ids={{"chicc","compiler","CompilationResult"}}},{tag="bool"}},typeParams={},defaults=0}'};__S_.newLuaCompilationEnv={public=true,mutable=false,type='{tag="fn",types={{tag="any"}},typeParams={},defaults=0}'};__S_.mergeImports={public=false,mutable=false,type='{tag="fn",types={{tag="any"},{tag="any"},{tag="array",elem={tag="any"},typeParams={},ids={{"std","lang.array","array"}}}},typeParams={},defaults=0}'};__S_.typeParamNames={public=false,mutable=false,type='{tag="fn",types={{tag="any"},{tag="array",elem={tag="string"},typeParams={},ids={{"std","lang.array","array"}}}},typeParams={},defaults=0}'};__S_.splitExprs={public=false,mutable=false,type='{tag="fn",types={{tag="any"},{tag="record",ids={},fields={{"functions",{tag="array",elem={tag="any"},typeParams={},ids={{"std","lang.array","array"}}}},{"code",{tag="array",elem={tag="any"},typeParams={},ids={{"std","lang.array","array"}}}}},typeParams={}}},typeParams={},defaults=0}'};__S_.convertImports={public=false,mutable=false,type='{tag="fn",types={{tag="any"},{tag="array",elem={tag="typeref",ids={{"chicc","ast","Import"}}},typeParams={},ids={{"std","lang.array","array"}}}},typeParams={},defaults=0}'};__S_.convertTypeAliases={public=false,mutable=false,type='{tag="fn",types={{tag="any"},{tag="array",elem={tag="typeref",ids={{"chicc","ast","TypeAlias"}}},typeParams={},ids={{"std","lang.array","array"}}}},typeParams={},defaults=0}'};__S_.markUsedWalk={public=false,mutable=true,type='{tag="fn",types={{tag="any"},{tag="unit"}},typeParams={},defaults=0}'};__S_.markUsed={public=true,mutable=false,type='{tag="fn",types={{tag="any"},{tag="unit"}},typeParams={},defaults=0}'};__S_.markUsedWalkImpl={public=false,mutable=false,type='{tag="fn",types={{tag="any"},{tag="unit"}},typeParams={},defaults=0}'};__S_.replaceTypes={public=true,mutable=false,type='{tag="fn",types={{tag="any"},{tag="any"},{tag="unit"}},typeParams={},defaults=0}'};__S_.sharePackageBindings={public=true,mutable=false,type='{tag="fn",types={{tag="array",elem={tag="any"},typeParams={},ids={{"std","lang.array","array"}}},{tag="any"},{tag="unit"}},typeParams={},defaults=0}'};__S_.seededUf={public=true,mutable=false,type='{tag="fn",types={{tag="any"},{tag="any"}},typeParams={},defaults=0}'};__S_.thrownMessage={public=false,mutable=false,type='{tag="fn",types={{tag="any"},{tag="typeref",ids={{"chicc","messages","Message"}}}},typeParams={},defaults=0}'};__S_.variantTypeAliases={public=false,mutable=false,type='{tag="fn",types={{tag="typeref",ids={{"chicc","parse_ast","ParseVariantTypeDefinition"}}},{tag="typeref",ids={{"chicc","symbols","CompileTables"}}},{tag="array",elem={tag="any"},typeParams={},ids={{"std","lang.array","array"}}}},typeParams={},defaults=0}'};__S_.parseSource={public=false,mutable=false,type='{tag="fn",types={{tag="string"},{tag="any"}},typeParams={},defaults=0}'};__S_.compile={public=true,mutable=false,type='{tag="fn",types={{tag="string"},{tag="any"},{tag="typeref",ids={{"chicc","compiler","CompilationResult"}}}},typeParams={},defaults=0}'};__S_.emitReportingCrash={public=false,mutable=false,type='{tag="fn",types={{tag="typeref",ids={{"chicc","ast","Program"}}},{tag="bool"},{tag="array",elem={tag="any"},typeParams={},ids={{"std","lang.array","array"}}},{tag="sum",ids={},lhs={tag="string"},rhs={tag="unit"},typeParams={}}},typeParams={},defaults=0}'};__S_.compileToLua={public=true,mutable=false,type='{tag="fn",types={{tag="string"},{tag="any"},{tag="any"}},typeParams={},defaults=0}'};__S_.replAutoImports={public=false,mutable=false,type='{tag="array",elem={tag="typeref",ids={{"chicc","compiler","ReplAutoImport"}}},typeParams={},ids={{"std","lang.array","array"}}}'};__S_.luaTableKeys={public=false,mutable=false,type='{tag="fn",types={{tag="any"},{tag="array",elem={tag="string"},typeParams={},ids={{"std","lang.array","array"}}}},typeParams={},defaults=0}'};__S_.replUserNames={public=false,mutable=false,type='{tag="fn",types={{tag="array",elem={tag="string"},typeParams={},ids={{"std","lang.array","array"}}}},typeParams={},defaults=0}'};__S_.newReplCompilationEnv={public=true,mutable=false,type='{tag="fn",types={{tag="typeref",ids={{"chicc","compiler","ReplSession"}}}},typeParams={},defaults=0}'};__S_.replPrelude={public=false,mutable=false,type='{tag="fn",types={{tag="typeref",ids={{"chicc","compiler","ReplSession"}}},{tag="array",elem={tag="typeref",ids={{"chicc","parse_ast","ParseImport"}}},typeParams={},ids={{"std","lang.array","array"}}}},typeParams={},defaults=0}'};__S_.replDefinedNames={public=false,mutable=false,type='{tag="fn",types={{tag="typeref",ids={{"chicc","ast","Program"}}},{tag="array",elem={tag="string"},typeParams={},ids={{"std","lang.array","array"}}}},typeParams={},defaults=0}'};__S_.compileReplLine={public=true,mutable=false,type='{tag="fn",types={{tag="string"},{tag="typeref",ids={{"chicc","compiler","ReplSession"}}},{tag="typeref",ids={{"chicc","compiler","ReplLine"}}}},typeParams={},defaults=0}'};__S_.commitReplLine={public=true,mutable=false,type='{tag="fn",types={{tag="typeref",ids={{"chicc","compiler","ReplSession"}}},{tag="typeref",ids={{"chicc","compiler","ReplLine"}}},{tag="unit"}},typeParams={},defaults=0}'};__S_.saveReplMetadata={public=true,mutable=false,type='{tag="fn",types={{tag="any"}},typeParams={},defaults=0}'};__S_.restoreReplMetadata={public=true,mutable=false,type='{tag="fn",types={{tag="any"},{tag="unit"}},typeParams={},defaults=0}'};__S_.formatMessage={public=true,mutable=false,type='{tag="fn",types={{tag="any"},{tag="string"}},typeParams={},defaults=0}'};__T_.CompilationResult='{tag="record",ids={{"chicc","compiler","CompilationResult"}},fields={{"messages",{tag="array",elem={tag="any"},typeParams={},ids={{"std","lang.array","array"}}}},{"program",{tag="any"}}},typeParams={}}';__T_.ReplAutoImport='{tag="record",ids={{"chicc","compiler","ReplAutoImport"}},fields={{"moduleName",{tag="string"}},{"packageName",{tag="string"}},{"names",{tag="array",elem={tag="string"},typeParams={},ids={{"std","lang.array","array"}}}}},typeParams={}}';__T_.ReplSession='{tag="record",ids={{"chicc","compiler","ReplSession"}},fields={{"imports",{tag="any"}}},typeParams={}}';__T_.ReplNamedFn='{tag="record",ids={{"chicc","compiler","ReplNamedFn"}},fields={{"name",{tag="string"}},{"paramNames",{tag="array",elem={tag="string"},typeParams={},ids={{"std","lang.array","array"}}}},{"fnType",{tag="typeref",ids={{"chicc","types","Type"}}}}},typeParams={}}';__T_.ReplLine='{tag="record",ids={{"chicc","compiler","ReplLine"}},fields={{"messages",{tag="array",elem={tag="any"},typeParams={},ids={{"std","lang.array","array"}}}},{"luaCode",{tag="sum",ids={},lhs={tag="string"},rhs={tag="unit"},typeParams={}}},{"shouldPrint",{tag="bool"}},{"valueType",{tag="sum",ids={},lhs={tag="typeref",ids={{"chicc","types","Type"}}},rhs={tag="unit"},typeParams={}}},{"namedFns",{tag="array",elem={tag="typeref",ids={{"chicc","compiler","ReplNamedFn"}}},typeParams={},ids={{"std","lang.array","array"}}}},{"definedNames",{tag="array",elem={tag="string"},typeParams={},ids={{"std","lang.array","array"}}}},{"imports",{tag="array",elem={tag="typeref",ids={{"chicc","parse_ast","ParseImport"}}},typeParams={},ids={{"std","lang.array","array"}}}}},typeParams={}}';local __std__lang_array = require("std/lang.array");local __std__lang = require("std/lang");local __chicc__ast = require("chicc/ast");local __chicc__unification = require("chicc/unification");local __std__lang_map = require("std/lang.map");local __chicc__messages = require("chicc/messages");local __chicc__symbols = require("chicc/symbols");local __chicc__ast_converter = require("chicc/ast_converter");local __chicc__source = require("chicc/source");local __chicc__checks = require("chicc/checks");local __chicc__inference_context = require("chicc/inference_context");local __chicc__emitter = require("chicc/emitter");local __chicc__parse_ast = require("chicc/parse_ast");
+ end;local _chi_info=debug.getinfo(_chi_run,'S');local _chi_source=_chi_info.source;local _chi_short_source=_chi_info.short_src;if string.sub(_chi_source,1,1)=='@' then _chi_source=string.sub(_chi_source,2) end;_chi_line_map[2]=14;_chi_line_map[3]=15;_chi_line_map[4]=16;_chi_line_map[5]=17;_chi_line_map[6]=16;_chi_line_map[7]=19;_chi_line_map[8]=20;_chi_line_map[9]=16;_chi_line_map[10]=14;_chi_line_map[11]=29;_chi_line_map[12]=30;_chi_line_map[13]=31;_chi_line_map[14]=32;_chi_line_map[15]=31;_chi_line_map[16]=34;_chi_line_map[17]=35;_chi_line_map[18]=36;_chi_line_map[19]=37;_chi_line_map[20]=38;_chi_line_map[21]=39;_chi_line_map[22]=40;_chi_line_map[23]=41;_chi_line_map[24]=42;_chi_line_map[25]=40;_chi_line_map[26]=44;_chi_line_map[27]=37;_chi_line_map[28]=46;_chi_line_map[29]=29;_chi_line_map[30]=54;_chi_line_map[31]=55;_chi_line_map[32]=54;_chi_line_map[33]=63;_chi_line_map[34]=64;_chi_line_map[35]=65;_chi_line_map[36]=66;_chi_line_map[37]=67;_chi_line_map[38]=68;_chi_line_map[39]=69;_chi_line_map[40]=70;_chi_line_map[41]=71;_chi_line_map[42]=72;_chi_line_map[43]=73;_chi_line_map[44]=74;_chi_line_map[45]=75;_chi_line_map[46]=76;_chi_line_map[47]=77;_chi_line_map[48]=78;_chi_line_map[49]=77;_chi_line_map[50]=80;_chi_line_map[51]=75;_chi_line_map[52]=71;_chi_line_map[53]=83;_chi_line_map[54]=68;_chi_line_map[55]=85;_chi_line_map[56]=63;_chi_line_map[57]=91;_chi_line_map[58]=92;_chi_line_map[59]=93;_chi_line_map[60]=94;_chi_line_map[61]=95;_chi_line_map[62]=96;_chi_line_map[63]=97;_chi_line_map[64]=98;_chi_line_map[65]=99;_chi_line_map[66]=98;_chi_line_map[67]=101;_chi_line_map[68]=96;_chi_line_map[69]=103;_chi_line_map[70]=104;_chi_line_map[71]=105;_chi_line_map[72]=104;_chi_line_map[73]=107;_chi_line_map[74]=108;_chi_line_map[75]=109;_chi_line_map[76]=110;_chi_line_map[77]=111;_chi_line_map[78]=112;_chi_line_map[79]=113;_chi_line_map[80]=110;_chi_line_map[81]=115;_chi_line_map[82]=91;_chi_line_map[83]=122;_chi_line_map[84]=123;_chi_line_map[85]=124;_chi_line_map[86]=122;_chi_line_map[87]=127;_chi_line_map[88]=128;_chi_line_map[89]=129;_chi_line_map[90]=130;_chi_line_map[91]=131;_chi_line_map[92]=132;_chi_line_map[93]=133;_chi_line_map[94]=134;_chi_line_map[95]=135;_chi_line_map[96]=134;_chi_line_map[97]=137;_chi_line_map[98]=138;_chi_line_map[99]=132;_chi_line_map[100]=140;_chi_line_map[101]=127;_chi_line_map[102]=143;_chi_line_map[103]=144;_chi_line_map[104]=143;_chi_line_map[105]=147;_chi_line_map[106]=148;_chi_line_map[107]=147;_chi_line_map[108]=152;_chi_line_map[109]=153;_chi_line_map[110]=152;_chi_line_map[111]=156;_chi_line_map[112]=157;_chi_line_map[113]=156;_chi_line_map[114]=160;_chi_line_map[115]=161;_chi_line_map[116]=160;_chi_line_map[117]=167;_chi_line_map[118]=168;_chi_line_map[119]=169;_chi_line_map[120]=170;_chi_line_map[121]=171;_chi_line_map[122]=168;_chi_line_map[123]=174;_chi_line_map[124]=175;_chi_line_map[125]=176;_chi_line_map[126]=177;_chi_line_map[127]=178;_chi_line_map[128]=179;_chi_line_map[129]=180;_chi_line_map[130]=176;_chi_line_map[131]=182;_chi_line_map[132]=183;_chi_line_map[133]=175;_chi_line_map[134]=186;_chi_line_map[135]=187;_chi_line_map[136]=188;_chi_line_map[137]=189;_chi_line_map[138]=190;_chi_line_map[139]=191;_chi_line_map[140]=192;_chi_line_map[141]=193;_chi_line_map[142]=194;_chi_line_map[143]=191;_chi_line_map[144]=196;_chi_line_map[145]=186;_chi_line_map[146]=199;_chi_line_map[147]=200;_chi_line_map[148]=201;_chi_line_map[149]=200;_chi_line_map[150]=203;_chi_line_map[151]=204;_chi_line_map[152]=203;_chi_line_map[153]=206;_chi_line_map[154]=199;_chi_line_map[155]=209;_chi_line_map[156]=210;_chi_line_map[157]=211;_chi_line_map[158]=212;_chi_line_map[159]=209;_chi_line_map[160]=214;_chi_line_map[161]=167;_chi_line_map[162]=217;_chi_line_map[163]=218;_chi_line_map[164]=219;_chi_line_map[165]=220;_chi_line_map[166]=221;_chi_line_map[167]=222;_chi_line_map[168]=221;_chi_line_map[169]=227;_chi_line_map[170]=228;_chi_line_map[171]=227;_chi_line_map[172]=230;_chi_line_map[173]=231;_chi_line_map[174]=230;_chi_line_map[175]=233;_chi_line_map[176]=218;_chi_line_map[177]=236;_chi_line_map[178]=237;_chi_line_map[179]=238;_chi_line_map[180]=239;_chi_line_map[181]=238;_chi_line_map[182]=241;_chi_line_map[183]=238;_chi_line_map[184]=217;_chi_line_map[185]=245;_chi_line_map[186]=246;_chi_line_map[187]=249;_chi_line_map[188]=245;_chi_line_map[189]=252;_chi_line_map[190]=253;_chi_line_map[191]=254;_chi_line_map[192]=255;_chi_line_map[193]=256;_chi_line_map[194]=252;_chi_line_map[195]=259;_chi_line_map[196]=260;_chi_line_map[197]=259;_chi_line_map[198]=264;_chi_line_map[199]=265;_chi_line_map[200]=266;_chi_line_map[201]=267;_chi_line_map[202]=268;_chi_line_map[203]=269;_chi_line_map[204]=265;_chi_line_map[205]=276;_chi_line_map[206]=277;_chi_line_map[207]=278;_chi_line_map[208]=279;_chi_line_map[209]=280;_chi_line_map[210]=281;_chi_line_map[211]=282;_chi_line_map[212]=283;_chi_line_map[213]=284;_chi_line_map[214]=285;_chi_line_map[215]=286;_chi_line_map[216]=287;_chi_line_map[217]=285;_chi_line_map[218]=289;_chi_line_map[219]=290;_chi_line_map[220]=285;_chi_line_map[221]=292;_chi_line_map[222]=293;_chi_line_map[223]=264;_chi_line_map[224]=301;_chi_line_map[225]=302;_chi_line_map[226]=303;_chi_line_map[227]=304;_chi_line_map[228]=305;_chi_line_map[229]=302;_chi_line_map[230]=307;_chi_line_map[231]=302;_chi_line_map[232]=301;_chi_line_map[233]=311;_chi_line_map[234]=312;_chi_line_map[235]=313;_chi_line_map[236]=314;_chi_line_map[237]=315;_chi_line_map[238]=316;_chi_line_map[239]=317;_chi_line_map[240]=318;_chi_line_map[241]=311;_chi_line_map[242]=321;_chi_line_map[243]=322;_chi_line_map[244]=323;_chi_line_map[245]=324;_chi_line_map[246]=325;_chi_line_map[247]=324;_chi_line_map[248]=327;_chi_line_map[249]=324;_chi_line_map[250]=321;_chi_line_map[251]=337;_chi_line_map[252]=338;_chi_line_map[253]=339;_chi_line_map[254]=340;_chi_line_map[255]=341;_chi_line_map[256]=342;_chi_line_map[257]=343;_chi_line_map[258]=344;_chi_line_map[259]=345;_chi_line_map[260]=343;_chi_line_map[261]=347;_chi_line_map[262]=337;_chi_line_map[263]=352;_chi_line_map[264]=353;_chi_line_map[265]=352;_chi_line_map[266]=358;_chi_line_map[267]=359;_chi_line_map[268]=360;_chi_line_map[269]=358;_chi_line_map[270]=367;_chi_line_map[271]=368;_chi_line_map[272]=369;_chi_line_map[273]=370;_chi_line_map[274]=369;_chi_line_map[275]=367;_chi_line_map[276]=376;_chi_line_map[277]=377;_chi_line_map[278]=378;_chi_line_map[279]=379;_chi_line_map[280]=380;_chi_line_map[281]=381;_chi_line_map[282]=382;_chi_line_map[283]=383;_chi_line_map[284]=384;_chi_line_map[285]=382;_chi_line_map[286]=378;_chi_line_map[287]=387;_chi_line_map[288]=376;_chi_line_map[289]=390;_chi_line_map[290]=391;_chi_line_map[291]=392;_chi_line_map[292]=393;_chi_line_map[293]=394;_chi_line_map[294]=395;_chi_line_map[295]=396;_chi_line_map[296]=397;_chi_line_map[297]=398;_chi_line_map[298]=396;_chi_line_map[299]=392;_chi_line_map[300]=401;_chi_line_map[301]=390;_chi_line_map[302]=407;_chi_line_map[303]=409;_chi_line_map[304]=410;_chi_line_map[305]=409;_chi_line_map[306]=413;_chi_line_map[307]=414;_chi_line_map[308]=413;_chi_line_map[309]=419;_chi_line_map[310]=420;_chi_line_map[311]=421;_chi_line_map[312]=422;_chi_line_map[313]=423;_chi_line_map[314]=422;_chi_line_map[315]=425;_chi_line_map[316]=426;_chi_line_map[317]=427;_chi_line_map[318]=428;_chi_line_map[319]=429;_chi_line_map[320]=430;_chi_line_map[321]=431;_chi_line_map[322]=429;_chi_line_map[323]=433;_chi_line_map[324]=422;_chi_line_map[325]=435;_chi_line_map[326]=436;_chi_line_map[327]=437;_chi_line_map[328]=422;_chi_line_map[329]=439;_chi_line_map[330]=422;_chi_line_map[331]=419;_chi_line_map[332]=444;_chi_line_map[333]=448;_chi_line_map[334]=449;_chi_line_map[335]=450;_chi_line_map[336]=451;_chi_line_map[337]=452;_chi_line_map[338]=453;_chi_line_map[339]=454;_chi_line_map[340]=455;_chi_line_map[341]=456;_chi_line_map[342]=452;_chi_line_map[343]=458;_chi_line_map[344]=448;_chi_line_map[345]=463;_chi_line_map[346]=467;_chi_line_map[347]=472;_chi_line_map[348]=473;_chi_line_map[349]=474;_chi_line_map[350]=475;_chi_line_map[351]=476;_chi_line_map[352]=477;_chi_line_map[353]=478;_chi_line_map[354]=479;_chi_line_map[355]=480;_chi_line_map[356]=481;_chi_line_map[357]=472;_chi_line_map[358]=485;_chi_line_map[359]=486;_chi_line_map[360]=485;_chi_line_map[361]=490;_chi_line_map[362]=491;_chi_line_map[363]=493;_chi_line_map[364]=495;_chi_line_map[365]=493;_chi_line_map[366]=498;_chi_line_map[367]=499;_chi_line_map[368]=500;_chi_line_map[369]=501;_chi_line_map[370]=493;_chi_line_map[371]=504;_chi_line_map[372]=505;_chi_line_map[373]=506;_chi_line_map[374]=507;_chi_line_map[375]=508;_chi_line_map[376]=509;_chi_line_map[377]=510;_chi_line_map[378]=511;_chi_line_map[379]=512;_chi_line_map[380]=513;_chi_line_map[381]=514;_chi_line_map[382]=515;_chi_line_map[383]=508;_chi_line_map[384]=517;_chi_line_map[385]=493;_chi_line_map[386]=522;_chi_line_map[387]=523;_chi_line_map[388]=524;_chi_line_map[389]=525;_chi_line_map[390]=526;_chi_line_map[391]=527;_chi_line_map[392]=528;_chi_line_map[393]=529;_chi_line_map[394]=530;_chi_line_map[395]=531;_chi_line_map[396]=532;_chi_line_map[397]=528;_chi_line_map[398]=534;_chi_line_map[399]=493;_chi_line_map[400]=537;_chi_line_map[401]=538;_chi_line_map[402]=539;_chi_line_map[403]=540;_chi_line_map[404]=541;_chi_line_map[405]=542;_chi_line_map[406]=543;_chi_line_map[407]=544;_chi_line_map[408]=543;_chi_line_map[409]=546;_chi_line_map[410]=543;_chi_line_map[411]=548;_chi_line_map[412]=549;_chi_line_map[413]=550;_chi_line_map[414]=551;_chi_line_map[415]=552;_chi_line_map[416]=553;_chi_line_map[417]=554;_chi_line_map[418]=555;_chi_line_map[419]=556;_chi_line_map[420]=557;_chi_line_map[421]=556;_chi_line_map[422]=559;_chi_line_map[423]=556;_chi_line_map[424]=561;_chi_line_map[425]=556;_chi_line_map[426]=564;_chi_line_map[427]=565;_chi_line_map[428]=566;_chi_line_map[429]=567;_chi_line_map[430]=568;_chi_line_map[431]=569;_chi_line_map[432]=570;_chi_line_map[433]=567;_chi_line_map[434]=565;_chi_line_map[435]=573;_chi_line_map[436]=574;_chi_line_map[437]=575;_chi_line_map[438]=552;_chi_line_map[439]=577;_chi_line_map[440]=578;_chi_line_map[441]=579;_chi_line_map[442]=580;_chi_line_map[443]=581;_chi_line_map[444]=582;_chi_line_map[445]=583;_chi_line_map[446]=581;_chi_line_map[447]=585;_chi_line_map[448]=537;_chi_line_map[449]=587;_chi_line_map[450]=493;_chi_line_map[451]=590;_chi_line_map[452]=591;_chi_line_map[453]=592;_chi_line_map[454]=593;_chi_line_map[455]=592;_chi_line_map[456]=595;_chi_line_map[457]=596;_chi_line_map[458]=597;_chi_line_map[459]=598;_chi_line_map[460]=599;_chi_line_map[461]=601;_chi_line_map[462]=602;_chi_line_map[463]=603;_chi_line_map[464]=604;_chi_line_map[465]=605;_chi_line_map[466]=606;_chi_line_map[467]=607;_chi_line_map[468]=608;_chi_line_map[469]=609;_chi_line_map[470]=610;_chi_line_map[471]=611;_chi_line_map[472]=605;_chi_line_map[473]=603;_chi_line_map[474]=614;_chi_line_map[475]=615;_chi_line_map[476]=616;_chi_line_map[477]=617;_chi_line_map[478]=615;_chi_line_map[479]=619;_chi_line_map[480]=620;_chi_line_map[481]=599;_chi_line_map[482]=622;_chi_line_map[483]=595;_chi_line_map[484]=624;_chi_line_map[485]=592;_chi_line_map[486]=493;_chi_line_map[487]=628;_chi_line_map[488]=630;_chi_line_map[489]=631;_chi_line_map[490]=632;_chi_line_map[491]=633;_chi_line_map[492]=630;_chi_line_map[493]=635;_chi_line_map[494]=636;_chi_line_map[495]=637;_chi_line_map[496]=638;_chi_line_map[497]=630;_chi_line_map[498]=640;_chi_line_map[499]=630;_chi_line_map[500]=642;_chi_line_map[501]=643;_chi_line_map[502]=644;_chi_line_map[503]=645;_chi_line_map[504]=646;_chi_line_map[505]=647;_chi_line_map[506]=648;_chi_line_map[507]=649;_chi_line_map[508]=650;_chi_line_map[509]=646;_chi_line_map[510]=652;_chi_line_map[511]=655;_chi_line_map[512]=656;_chi_line_map[513]=657;_chi_line_map[514]=658;_chi_line_map[515]=659;_chi_line_map[516]=660;_chi_line_map[517]=661;_chi_line_map[518]=664;_chi_line_map[519]=665;_chi_line_map[520]=666;_chi_line_map[521]=667;_chi_line_map[522]=661;_chi_line_map[523]=671;_chi_line_map[524]=672;_chi_line_map[525]=673;_chi_line_map[526]=674;_chi_line_map[527]=675;_chi_line_map[528]=676;_chi_line_map[529]=677;_chi_line_map[530]=678;_chi_line_map[531]=679;_chi_line_map[532]=680;_chi_line_map[533]=661;_chi_line_map[534]=682;_chi_line_map[535]=683;_chi_line_map[536]=684;_chi_line_map[537]=685;_chi_line_map[538]=686;_chi_line_map[539]=687;_chi_line_map[540]=688;_chi_line_map[541]=689;_chi_line_map[542]=690;_chi_line_map[543]=691;_chi_line_map[544]=692;_chi_line_map[545]=661;_chi_line_map[546]=659;_chi_line_map[547]=656;_chi_line_map[548]=698;_chi_line_map[549]=699;_chi_line_map[550]=700;_chi_line_map[551]=701;_chi_line_map[552]=702;_chi_line_map[553]=703;_chi_line_map[554]=704;_chi_line_map[555]=705;_chi_line_map[556]=706;_chi_line_map[557]=707;_chi_line_map[558]=708;_chi_line_map[559]=709;_chi_line_map[560]=713;_chi_line_map[561]=714;_chi_line_map[562]=715;_chi_line_map[563]=713;_chi_line_map[564]=708;_chi_line_map[565]=718;_chi_line_map[566]=719;_chi_line_map[567]=720;_chi_line_map[568]=706;_chi_line_map[569]=722;_chi_line_map[570]=723;_chi_line_map[571]=724;_chi_line_map[572]=726;_chi_line_map[573]=727;_chi_line_map[574]=493;_chi_line_map[575]=730;_chi_line_map[576]=731;_chi_line_map[577]=732;_chi_line_map[578]=733;_chi_line_map[579]=734;_chi_line_map[580]=735;_chi_line_map[581]=732;_chi_line_map[582]=737;_chi_line_map[583]=738;_chi_line_map[584]=732;_chi_line_map[585]=740;_chi_line_map[586]=741;_chi_line_map[587]=742;_chi_line_map[588]=746;_chi_line_map[589]=747;_chi_line_map[590]=746;_chi_line_map[591]=749;_chi_line_map[592]=746;_chi_line_map[593]=753;_chi_line_map[594]=754;_chi_line_map[595]=755;_chi_line_map[596]=756;_chi_line_map[597]=757;_chi_line_map[598]=755;_chi_line_map[599]=753;_chi_line_map[600]=760;_chi_line_map[601]=761;_chi_line_map[602]=762;_chi_line_map[603]=764;_chi_line_map[604]=765;_chi_line_map[605]=766;_chi_line_map[606]=767;_chi_line_map[607]=768;_chi_line_map[608]=769;_chi_line_map[609]=770;_chi_line_map[610]=771;_chi_line_map[611]=770;_chi_line_map[612]=773;_chi_line_map[613]=767;_chi_line_map[614]=762;_chi_line_map[615]=777;_chi_line_map[616]=779;_chi_line_map[617]=780;_chi_line_map[618]=782;_chi_line_map[619]=783;_chi_line_map[620]=784;_chi_line_map[621]=785;_chi_line_map[622]=786;_chi_line_map[623]=787;_chi_line_map[624]=777;_chi_line_map[625]=790;_chi_line_map[626]=791;_chi_line_map[627]=792;_chi_line_map[628]=790;_chi_line_map[629]=794;_chi_line_map[630]=797;_chi_line_map[631]=798;_chi_line_map[632]=799;_chi_line_map[633]=797;_chi_line_map[634]=801;_chi_line_map[635]=802;_chi_line_map[636]=803;_chi_line_map[637]=804;_chi_line_map[638]=805;_chi_line_map[639]=801;_chi_line_map[640]=812;_chi_line_map[641]=813;_chi_line_map[642]=814;_chi_line_map[643]=822;_chi_line_map[644]=823;_chi_line_map[645]=824;_chi_line_map[646]=825;_chi_line_map[647]=826;_chi_line_map[648]=827;_chi_line_map[649]=828;_chi_line_map[650]=829;_chi_line_map[651]=825;_chi_line_map[652]=831;_chi_line_map[653]=832;_chi_line_map[654]=833;_chi_line_map[655]=834;_chi_line_map[656]=835;_chi_line_map[657]=825;_chi_line_map[658]=837;_chi_line_map[659]=841;_chi_line_map[660]=825;_chi_line_map[661]=814;_chi_line_map[662]=845;_chi_line_map[663]=846;_chi_line_map[664]=847;_chi_line_map[665]=848;_chi_line_map[666]=814;_chi_line_map[667]=801;_chi_line_map[668]=777;_chi_line_map[669]=493;_chi_line_map[670]=854;_chi_line_map[671]=855;_chi_line_map[672]=856;_chi_line_map[673]=855;_chi_line_map[674]=858;_chi_line_map[675]=855;_chi_line_map[676]=863;_chi_line_map[677]=864;_chi_line_map[678]=863;_chi_line_map[679]=866;_chi_line_map[680]=867;_chi_line_map[681]=868;_chi_line_map[682]=867;_chi_line_map[683]=870;_chi_line_map[684]=871;_chi_line_map[685]=870;_chi_line_map[686]=873;_chi_line_map[687]=874;_chi_line_map[688]=875;_chi_line_map[689]=879;_chi_line_map[690]=880;_chi_line_map[691]=881;_chi_line_map[692]=882;_chi_line_map[693]=883;_chi_line_map[694]=884;_chi_line_map[695]=885;_chi_line_map[696]=884;_chi_line_map[697]=887;_chi_line_map[698]=884;_chi_line_map[699]=889;_chi_line_map[700]=884;_chi_line_map[701]=880;_chi_line_map[702]=892;_chi_line_map[703]=893;_chi_line_map[704]=894;_chi_line_map[705]=895;_chi_line_map[706]=894;_chi_line_map[707]=898;_chi_line_map[708]=899;_chi_line_map[709]=900;_chi_line_map[710]=901;_chi_line_map[711]=902;_chi_line_map[712]=894;_chi_line_map[713]=880;_chi_line_map[714]=905;_chi_line_map[715]=908;_chi_line_map[716]=909;_chi_line_map[717]=493;_chi_line_map[718]=912;_chi_line_map[719]=913;_chi_line_map[720]=914;_chi_line_map[721]=915;_chi_line_map[722]=916;_chi_line_map[723]=917;_chi_line_map[724]=918;_chi_line_map[725]=919;_chi_line_map[726]=493;_chi_line_map[727]=922;_chi_line_map[728]=923;_chi_line_map[729]=924;_chi_line_map[730]=925;_chi_line_map[731]=928;_chi_line_map[732]=929;_chi_line_map[733]=930;_chi_line_map[734]=931;_chi_line_map[735]=932;_chi_line_map[736]=931;_chi_line_map[737]=934;_chi_line_map[738]=930;_chi_line_map[739]=936;_chi_line_map[740]=937;_chi_line_map[741]=938;_chi_line_map[742]=939;_chi_line_map[743]=940;_chi_line_map[744]=941;_chi_line_map[745]=942;_chi_line_map[746]=941;_chi_line_map[747]=944;_chi_line_map[748]=940;_chi_line_map[749]=946;_chi_line_map[750]=947;_chi_line_map[751]=948;_chi_line_map[752]=947;_chi_line_map[753]=950;_chi_line_map[754]=947;_chi_line_map[755]=952;_chi_line_map[756]=947;_chi_line_map[757]=954;_chi_line_map[758]=947;_chi_line_map[759]=938;_chi_line_map[760]=957;_chi_line_map[761]=958;_chi_line_map[762]=957;_chi_line_map[763]=960;_chi_line_map[764]=957;_chi_line_map[765]=938;_chi_line_map[766]=493;_chi_line_map[767]=965;_chi_line_map[768]=966;_chi_line_map[769]=967;_chi_line_map[770]=493;_chi_line_map[771]=970;_chi_line_map[772]=971;_chi_line_map[773]=972;_chi_line_map[774]=973;_chi_line_map[775]=493;_chi_line_map[776]=976;_chi_line_map[777]=493;_chi_line_map[778]=979;_chi_line_map[779]=493;_chi_line_map[780]=982;_chi_line_map[781]=983;_chi_line_map[782]=984;_chi_line_map[783]=985;_chi_line_map[784]=986;_chi_line_map[785]=987;_chi_line_map[786]=988;_chi_line_map[787]=493;_chi_line_map[788]=991;_chi_line_map[789]=992;_chi_line_map[790]=993;_chi_line_map[791]=994;_chi_line_map[792]=995;_chi_line_map[793]=996;_chi_line_map[794]=997;_chi_line_map[795]=998;_chi_line_map[796]=997;_chi_line_map[797]=1000;_chi_line_map[798]=1001;_chi_line_map[799]=1000;_chi_line_map[800]=1003;_chi_line_map[801]=1004;_chi_line_map[802]=1005;_chi_line_map[803]=1006;_chi_line_map[804]=1003;_chi_line_map[805]=1008;_chi_line_map[806]=1009;_chi_line_map[807]=1003;_chi_line_map[808]=1011;_chi_line_map[809]=1012;_chi_line_map[810]=1013;_chi_line_map[811]=1014;_chi_line_map[812]=1015;_chi_line_map[813]=1016;_chi_line_map[814]=1017;_chi_line_map[815]=1018;_chi_line_map[816]=1019;_chi_line_map[817]=1020;_chi_line_map[818]=1015;_chi_line_map[819]=1023;_chi_line_map[820]=1024;_chi_line_map[821]=1026;_chi_line_map[822]=1028;_chi_line_map[823]=1029;_chi_line_map[824]=1030;_chi_line_map[825]=1031;_chi_line_map[826]=1029;_chi_line_map[827]=1033;_chi_line_map[828]=1034;_chi_line_map[829]=1035;_chi_line_map[830]=1036;_chi_line_map[831]=1029;_chi_line_map[832]=1038;_chi_line_map[833]=1029;_chi_line_map[834]=1026;_chi_line_map[835]=1042;_chi_line_map[836]=1043;_chi_line_map[837]=1042;_chi_line_map[838]=1045;_chi_line_map[839]=1046;_chi_line_map[840]=1047;_chi_line_map[841]=1048;_chi_line_map[842]=1026;_chi_line_map[843]=1051;_chi_line_map[844]=1052;_chi_line_map[845]=1051;_chi_line_map[846]=1054;_chi_line_map[847]=1055;_chi_line_map[848]=1057;_chi_line_map[849]=1059;_chi_line_map[850]=1060;_chi_line_map[851]=1059;_chi_line_map[852]=1062;_chi_line_map[853]=1063;_chi_line_map[854]=1064;_chi_line_map[855]=1065;_chi_line_map[856]=1066;_chi_line_map[857]=1067;_chi_line_map[858]=1057;_chi_line_map[859]=1070;_chi_line_map[860]=1071;_chi_line_map[861]=1070;_chi_line_map[862]=1057;_chi_line_map[863]=1076;_chi_line_map[864]=1077;_chi_line_map[865]=1078;_chi_line_map[866]=1079;_chi_line_map[867]=1077;_chi_line_map[868]=1081;_chi_line_map[869]=1082;_chi_line_map[870]=1083;_chi_line_map[871]=1084;_chi_line_map[872]=1081;_chi_line_map[873]=1086;_chi_line_map[874]=1081;_chi_line_map[875]=1026;_chi_line_map[876]=1089;_chi_line_map[877]=1026;_chi_line_map[878]=1093;_chi_line_map[879]=1094;_chi_line_map[880]=1095;_chi_line_map[881]=1096;_chi_line_map[882]=1097;_chi_line_map[883]=1098;_chi_line_map[884]=1099;_chi_line_map[885]=1100;_chi_line_map[886]=1101;_chi_line_map[887]=1096;_chi_line_map[888]=1103;_chi_line_map[889]=1104;_chi_line_map[890]=1105;_chi_line_map[891]=1093;_chi_line_map[892]=1107;_chi_line_map[893]=493;_chi_line_map[894]=1110;_chi_line_map[895]=1111;_chi_line_map[896]=1112;_chi_line_map[897]=1113;_chi_line_map[898]=1114;_chi_line_map[899]=1116;_chi_line_map[900]=1117;_chi_line_map[901]=1118;_chi_line_map[902]=1119;_chi_line_map[903]=1121;_chi_line_map[904]=1122;_chi_line_map[905]=1123;_chi_line_map[906]=1124;_chi_line_map[907]=1125;_chi_line_map[908]=1126;_chi_line_map[909]=1127;_chi_line_map[910]=493;_chi_line_map[911]=1130;_chi_line_map[912]=1131;_chi_line_map[913]=493;_chi_line_map[914]=1134;_chi_line_map[915]=1135;_chi_line_map[916]=1136;_chi_line_map[917]=1137;_chi_line_map[918]=1138;_chi_line_map[919]=1140;_chi_line_map[920]=1141;_chi_line_map[921]=1142;_chi_line_map[922]=1143;_chi_line_map[923]=1144;_chi_line_map[924]=1145;_chi_line_map[925]=1146;_chi_line_map[926]=1147;_chi_line_map[927]=1148;_chi_line_map[928]=1149;_chi_line_map[929]=1150;_chi_line_map[930]=1152;_chi_line_map[931]=1153;_chi_line_map[932]=1154;_chi_line_map[933]=1155;_chi_line_map[934]=1156;_chi_line_map[935]=1157;_chi_line_map[936]=1159;_chi_line_map[937]=1160;_chi_line_map[938]=1161;_chi_line_map[939]=1162;_chi_line_map[940]=1163;_chi_line_map[941]=1164;_chi_line_map[942]=1165;_chi_line_map[943]=1161;_chi_line_map[944]=1168;_chi_line_map[945]=1169;_chi_line_map[946]=1170;_chi_line_map[947]=1171;_chi_line_map[948]=1172;_chi_line_map[949]=1173;_chi_line_map[950]=1174;_chi_line_map[951]=1175;_chi_line_map[952]=1176;_chi_line_map[953]=1177;_chi_line_map[954]=1178;_chi_line_map[955]=1179;_chi_line_map[956]=1154;_chi_line_map[957]=1153;_chi_line_map[958]=1182;_chi_line_map[959]=1183;_chi_line_map[960]=1153;_chi_line_map[961]=1185;_chi_line_map[962]=1143;_chi_line_map[963]=1187;_chi_line_map[964]=493;_chi_line_map[965]=1190;_chi_line_map[966]=1191;_chi_line_map[967]=1192;_chi_line_map[968]=1193;_chi_line_map[969]=1194;_chi_line_map[970]=1195;_chi_line_map[971]=1196;_chi_line_map[972]=1197;_chi_line_map[973]=1198;_chi_line_map[974]=1199;_chi_line_map[975]=493;_chi_line_map[976]=1202;_chi_line_map[977]=1203;_chi_line_map[978]=1204;_chi_line_map[979]=1205;_chi_line_map[980]=1206;_chi_line_map[981]=1207;_chi_line_map[982]=1208;_chi_line_map[983]=1209;_chi_line_map[984]=1210;_chi_line_map[985]=1211;_chi_line_map[986]=1212;_chi_line_map[987]=1213;_chi_line_map[988]=1214;_chi_line_map[989]=1215;_chi_line_map[990]=493;_chi_line_map[991]=1218;_chi_line_map[992]=1219;_chi_line_map[993]=1220;_chi_line_map[994]=1221;_chi_line_map[995]=1222;_chi_line_map[996]=1223;_chi_line_map[997]=1224;_chi_line_map[998]=1225;_chi_line_map[999]=1226;_chi_line_map[1000]=1227;_chi_line_map[1001]=1228;_chi_line_map[1002]=1225;_chi_line_map[1003]=1230;_chi_line_map[1004]=1231;_chi_line_map[1005]=1225;_chi_line_map[1006]=1235;_chi_line_map[1007]=1236;_chi_line_map[1008]=1237;_chi_line_map[1009]=1238;_chi_line_map[1010]=1235;_chi_line_map[1011]=1239;_chi_line_map[1012]=1235;_chi_line_map[1013]=1240;_chi_line_map[1014]=1241;_chi_line_map[1015]=1240;_chi_line_map[1016]=1242;_chi_line_map[1017]=1240;_chi_line_map[1018]=1243;_chi_line_map[1019]=1244;_chi_line_map[1020]=1245;_chi_line_map[1021]=1246;_chi_line_map[1022]=1247;_chi_line_map[1023]=1249;_chi_line_map[1024]=1247;_chi_line_map[1025]=1252;_chi_line_map[1026]=1247;_chi_line_map[1027]=1255;_chi_line_map[1028]=1256;_chi_line_map[1029]=1257;_chi_line_map[1030]=1258;_chi_line_map[1031]=1247;_chi_line_map[1032]=1225;_chi_line_map[1033]=493;_chi_line_map[1034]=1263;_chi_line_map[1035]=1264;_chi_line_map[1036]=1265;_chi_line_map[1037]=493;_chi_line_map[1038]=1268;_chi_line_map[1039]=1269;_chi_line_map[1040]=1270;_chi_line_map[1041]=1271;_chi_line_map[1042]=1272;_chi_line_map[1043]=1274;_chi_line_map[1044]=1275;_chi_line_map[1045]=1276;_chi_line_map[1046]=1272;_chi_line_map[1047]=1279;_chi_line_map[1048]=1280;_chi_line_map[1049]=1272;_chi_line_map[1050]=493;_chi_line_map[1051]=1284;_chi_line_map[1052]=1285;_chi_line_map[1053]=1286;_chi_line_map[1054]=1285;_chi_line_map[1055]=1288;_chi_line_map[1056]=1285;_chi_line_map[1057]=493;_chi_line_map[1058]=1291;_chi_line_map[1059]=1292;_chi_line_map[1060]=493;_chi_line_map[1061]=1296;_chi_line_map[1062]=1297;_chi_line_map[1063]=490;_chi_line_map[1064]=1299;local function _chi_error(err) local _chi_message=tostring(err); for _chi_generated,_chi_source_line in pairs(_chi_line_map) do local _chi_token=_chi_short_source..':'.._chi_generated..':'; local _chi_start,_chi_end=string.find(_chi_message,_chi_token,1,true); if _chi_start then return string.sub(_chi_message,1,_chi_start-1).._chi_source..':'.._chi_source_line..':'..string.sub(_chi_message,_chi_end+1) end end; return _chi_message end;local _chi_ok,_chi_result=xpcall(_chi_run,_chi_error);if not _chi_ok then error(_chi_result,0) end;return _chi_result end;m17();function m18() local _chi_line_map={};local function _chi_run()local __P_ = package.loaded['chicc/compiler'] or {_package={},_types={}};package.loaded['chicc/compiler'] = __P_;local __S_ = __P_._package;local __T_ = __P_._types;__S_.newCompilationResult={public=true,mutable=false,type='{tag="fn",types={{tag="array",elem={tag="any"},typeParams={},ids={{"std","lang.array","array"}}},{tag="any"},{tag="typeref",ids={{"chicc","compiler","CompilationResult"}}}},typeParams={},defaults=0}'};__S_.hasErrors={public=true,mutable=false,type='{tag="fn",types={{tag="typeref",ids={{"chicc","compiler","CompilationResult"}}},{tag="bool"}},typeParams={},defaults=0}'};__S_.newLuaCompilationEnv={public=true,mutable=false,type='{tag="fn",types={{tag="any"}},typeParams={},defaults=0}'};__S_.mergeImports={public=false,mutable=false,type='{tag="fn",types={{tag="any"},{tag="any"},{tag="array",elem={tag="any"},typeParams={},ids={{"std","lang.array","array"}}}},typeParams={},defaults=0}'};__S_.typeParamNames={public=false,mutable=false,type='{tag="fn",types={{tag="any"},{tag="array",elem={tag="string"},typeParams={},ids={{"std","lang.array","array"}}}},typeParams={},defaults=0}'};__S_.splitExprs={public=false,mutable=false,type='{tag="fn",types={{tag="any"},{tag="record",ids={},fields={{"functions",{tag="array",elem={tag="any"},typeParams={},ids={{"std","lang.array","array"}}}},{"code",{tag="array",elem={tag="any"},typeParams={},ids={{"std","lang.array","array"}}}}},typeParams={}}},typeParams={},defaults=0}'};__S_.convertImports={public=false,mutable=false,type='{tag="fn",types={{tag="any"},{tag="array",elem={tag="typeref",ids={{"chicc","ast","Import"}}},typeParams={},ids={{"std","lang.array","array"}}}},typeParams={},defaults=0}'};__S_.convertTypeAliases={public=false,mutable=false,type='{tag="fn",types={{tag="any"},{tag="array",elem={tag="typeref",ids={{"chicc","ast","TypeAlias"}}},typeParams={},ids={{"std","lang.array","array"}}}},typeParams={},defaults=0}'};__S_.markUsedWalk={public=false,mutable=true,type='{tag="fn",types={{tag="any"},{tag="unit"}},typeParams={},defaults=0}'};__S_.markUsed={public=true,mutable=false,type='{tag="fn",types={{tag="any"},{tag="unit"}},typeParams={},defaults=0}'};__S_.markUsedWalkImpl={public=false,mutable=false,type='{tag="fn",types={{tag="any"},{tag="unit"}},typeParams={},defaults=0}'};__S_.replaceTypes={public=true,mutable=false,type='{tag="fn",types={{tag="any"},{tag="any"},{tag="unit"}},typeParams={},defaults=0}'};__S_.sharePackageBindings={public=true,mutable=false,type='{tag="fn",types={{tag="array",elem={tag="any"},typeParams={},ids={{"std","lang.array","array"}}},{tag="any"},{tag="unit"}},typeParams={},defaults=0}'};__S_.seededUf={public=true,mutable=false,type='{tag="fn",types={{tag="any"},{tag="any"}},typeParams={},defaults=0}'};__S_.thrownMessage={public=false,mutable=false,type='{tag="fn",types={{tag="any"},{tag="typeref",ids={{"chicc","messages","Message"}}}},typeParams={},defaults=0}'};__S_.variantTypeAliases={public=false,mutable=false,type='{tag="fn",types={{tag="typeref",ids={{"chicc","parse_ast","ParseVariantTypeDefinition"}}},{tag="typeref",ids={{"chicc","symbols","CompileTables"}}},{tag="array",elem={tag="any"},typeParams={},ids={{"std","lang.array","array"}}}},typeParams={},defaults=0}'};__S_.parseSource={public=false,mutable=false,type='{tag="fn",types={{tag="string"},{tag="any"}},typeParams={},defaults=0}'};__S_.compile={public=true,mutable=false,type='{tag="fn",types={{tag="string"},{tag="any"},{tag="typeref",ids={{"chicc","compiler","CompilationResult"}}}},typeParams={},defaults=0}'};__S_.emitReportingCrash={public=false,mutable=false,type='{tag="fn",types={{tag="typeref",ids={{"chicc","ast","Program"}}},{tag="bool"},{tag="array",elem={tag="any"},typeParams={},ids={{"std","lang.array","array"}}},{tag="sum",ids={},lhs={tag="string"},rhs={tag="unit"},typeParams={}}},typeParams={},defaults=0}'};__S_.compileToLua={public=true,mutable=false,type='{tag="fn",types={{tag="string"},{tag="any"},{tag="any"}},typeParams={},defaults=0}'};__S_.replAutoImports={public=false,mutable=false,type='{tag="array",elem={tag="typeref",ids={{"chicc","compiler","ReplAutoImport"}}},typeParams={},ids={{"std","lang.array","array"}}}'};__S_.luaTableKeys={public=false,mutable=false,type='{tag="fn",types={{tag="any"},{tag="array",elem={tag="string"},typeParams={},ids={{"std","lang.array","array"}}}},typeParams={},defaults=0}'};__S_.replUserNames={public=false,mutable=false,type='{tag="fn",types={{tag="array",elem={tag="string"},typeParams={},ids={{"std","lang.array","array"}}}},typeParams={},defaults=0}'};__S_.newReplCompilationEnv={public=true,mutable=false,type='{tag="fn",types={{tag="typeref",ids={{"chicc","compiler","ReplSession"}}}},typeParams={},defaults=0}'};__S_.replPrelude={public=false,mutable=false,type='{tag="fn",types={{tag="typeref",ids={{"chicc","compiler","ReplSession"}}},{tag="array",elem={tag="typeref",ids={{"chicc","parse_ast","ParseImport"}}},typeParams={},ids={{"std","lang.array","array"}}}},typeParams={},defaults=0}'};__S_.replDefinedNames={public=false,mutable=false,type='{tag="fn",types={{tag="typeref",ids={{"chicc","ast","Program"}}},{tag="array",elem={tag="string"},typeParams={},ids={{"std","lang.array","array"}}}},typeParams={},defaults=0}'};__S_.compileReplLine={public=true,mutable=false,type='{tag="fn",types={{tag="string"},{tag="typeref",ids={{"chicc","compiler","ReplSession"}}},{tag="typeref",ids={{"chicc","compiler","ReplLine"}}}},typeParams={},defaults=0}'};__S_.commitReplLine={public=true,mutable=false,type='{tag="fn",types={{tag="typeref",ids={{"chicc","compiler","ReplSession"}}},{tag="typeref",ids={{"chicc","compiler","ReplLine"}}},{tag="unit"}},typeParams={},defaults=0}'};__S_.saveReplMetadata={public=true,mutable=false,type='{tag="fn",types={{tag="any"}},typeParams={},defaults=0}'};__S_.restoreReplMetadata={public=true,mutable=false,type='{tag="fn",types={{tag="any"},{tag="unit"}},typeParams={},defaults=0}'};__S_.formatMessage={public=true,mutable=false,type='{tag="fn",types={{tag="any"},{tag="string"}},typeParams={},defaults=0}'};__T_.CompilationResult='{tag="record",ids={{"chicc","compiler","CompilationResult"}},fields={{"messages",{tag="array",elem={tag="any"},typeParams={},ids={{"std","lang.array","array"}}}},{"program",{tag="any"}}},typeParams={}}';__T_.ReplAutoImport='{tag="record",ids={{"chicc","compiler","ReplAutoImport"}},fields={{"moduleName",{tag="string"}},{"packageName",{tag="string"}},{"names",{tag="array",elem={tag="string"},typeParams={},ids={{"std","lang.array","array"}}}}},typeParams={}}';__T_.ReplSession='{tag="record",ids={{"chicc","compiler","ReplSession"}},fields={{"imports",{tag="any"}}},typeParams={}}';__T_.ReplNamedFn='{tag="record",ids={{"chicc","compiler","ReplNamedFn"}},fields={{"name",{tag="string"}},{"paramNames",{tag="array",elem={tag="string"},typeParams={},ids={{"std","lang.array","array"}}}},{"fnType",{tag="typeref",ids={{"chicc","types","Type"}}}}},typeParams={}}';__T_.ReplLine='{tag="record",ids={{"chicc","compiler","ReplLine"}},fields={{"messages",{tag="array",elem={tag="any"},typeParams={},ids={{"std","lang.array","array"}}}},{"luaCode",{tag="sum",ids={},lhs={tag="string"},rhs={tag="unit"},typeParams={}}},{"shouldPrint",{tag="bool"}},{"valueType",{tag="sum",ids={},lhs={tag="typeref",ids={{"chicc","types","Type"}}},rhs={tag="unit"},typeParams={}}},{"namedFns",{tag="array",elem={tag="typeref",ids={{"chicc","compiler","ReplNamedFn"}}},typeParams={},ids={{"std","lang.array","array"}}}},{"definedNames",{tag="array",elem={tag="string"},typeParams={},ids={{"std","lang.array","array"}}}},{"imports",{tag="array",elem={tag="typeref",ids={{"chicc","parse_ast","ParseImport"}}},typeParams={},ids={{"std","lang.array","array"}}}}},typeParams={}}';local __std__lang_array = require("std/lang.array");local __std__lang = require("std/lang");local __chicc__ast = require("chicc/ast");local __chicc__unification = require("chicc/unification");local __std__lang_map = require("std/lang.map");local __chicc__messages = require("chicc/messages");local __chicc__symbols = require("chicc/symbols");local __chicc__ast_converter = require("chicc/ast_converter");local __chicc__source = require("chicc/source");local __chicc__checks = require("chicc/checks");local __chicc__inference_context = require("chicc/inference_context");local __chicc__emitter = require("chicc/emitter");local __chicc__parse_ast = require("chicc/parse_ast");
 do function __P_.newCompilationResult(msgs,prog)
 local _chi_tmp0={messages=msgs,program=prog};setmetatable(_chi_tmp0, record_meta_table);return _chi_tmp0 end;
  end;
 do function __P_.hasErrors(result)
 local _chi_tmp1=__std__lang_array.size(result.messages);return (_chi_tmp1 > (0)) end;
  end;
-__chicc_mkEnv = function() local _tw = require('chicc/type_writer'); local _types = require('chicc/types'); local env = {}; local cache = {}; local aliasCache = {}; function env.getSymbol(mod, pkg, name) local qualifier = mod .. '/' .. pkg; local pkgSymbols = cache[qualifier]; if pkgSymbols == nil then local loaded = package.loaded[qualifier]; if loaded == nil or loaded._package == nil then return nil end; pkgSymbols = {}; for symName, props in pairs(loaded._package) do if type(props) == 'table' then local symType = nil; if props.type then local ok, decoded = pcall(function() return _tw.decodeType(props.type) end); if ok then symType = decoded; if symType and symType.typeParams and #symType.typeParams > 0 then symType = _types.polyType(0, symType) end end end; pkgSymbols[symName] = { moduleName = mod, packageName = pkg, name = symName, symbolType = symType, isPublic = props.public == true, isMutable = props.mutable == true } end end; cache[qualifier] = pkgSymbols end; return pkgSymbols[name] end; function env.getTypeAlias(mod, pkg, name) local qualifier = mod .. '/' .. pkg; local pkgAliases = aliasCache[qualifier]; if pkgAliases == nil then local loaded = package.loaded[qualifier]; if loaded == nil or loaded._types == nil then return nil end; pkgAliases = {}; require('chicc/type_writer').clearTyperefCache(); for aliasName, spec in pairs(loaded._types) do if type(spec) == 'string' then local ok, decoded = pcall(function() return _tw.decodeType(spec) end); if ok then pkgAliases[aliasName] = { typeId = { moduleName = mod, packageName = pkg, name = aliasName }, aliasType = decoded } end end end; aliasCache[qualifier] = pkgAliases end; return pkgAliases[name] end; function env.hasPackage(mod, pkg) local loaded = package.loaded[mod .. '/' .. pkg]; return loaded ~= nil and loaded._package ~= nil end; function env.getPreludeImports() return { { moduleName = 'std', packageName = 'lang', packageAlias = nil, entries = { { name = 'println', alias = nil, section = nil }, { name = 'print', alias = nil, section = nil }, { name = 'eval', alias = nil, section = nil } }, section = nil } } end; return env end;
+__chicc_mkEnv = function() local _tw = require('chicc/type_writer'); local _types = require('chicc/types'); local env = {}; local cache = {}; local aliasCache = {}; function env.getSymbol(mod, pkg, name) local qualifier = mod .. '/' .. pkg; local pkgSymbols = cache[qualifier]; if pkgSymbols == nil then local loaded = package.loaded[qualifier]; if loaded == nil or loaded._package == nil then return nil end; pkgSymbols = {}; for symName, props in pairs(loaded._package) do if type(props) == 'table' then local symType = nil; if props.type then local ok, decoded = pcall(function() return _tw.decodeType(props.type) end); if ok then symType = decoded; local paramsHolder = symType and (symType.tag == 'recursive' and symType.innerType or symType); if paramsHolder and paramsHolder.typeParams and #paramsHolder.typeParams > 0 then symType = _types.polyType(0, symType) end end end; pkgSymbols[symName] = { moduleName = mod, packageName = pkg, name = symName, symbolType = symType, isPublic = props.public == true, isMutable = props.mutable == true } end end; cache[qualifier] = pkgSymbols end; return pkgSymbols[name] end; function env.getTypeAlias(mod, pkg, name) local qualifier = mod .. '/' .. pkg; local pkgAliases = aliasCache[qualifier]; if pkgAliases == nil then local loaded = package.loaded[qualifier]; if loaded == nil or loaded._types == nil then return nil end; pkgAliases = {}; require('chicc/type_writer').clearTyperefCache(); for aliasName, spec in pairs(loaded._types) do if type(spec) == 'string' then local ok, decoded = pcall(function() return _tw.decodeType(spec) end); if ok then pkgAliases[aliasName] = { typeId = { moduleName = mod, packageName = pkg, name = aliasName }, aliasType = decoded } end end end; aliasCache[qualifier] = pkgAliases end; return pkgAliases[name] end; function env.hasPackage(mod, pkg) local loaded = package.loaded[mod .. '/' .. pkg]; return loaded ~= nil and loaded._package ~= nil end; function env.getPreludeImports() return { { moduleName = 'std', packageName = 'lang', packageAlias = nil, entries = { { name = 'println', alias = nil, section = nil }, { name = 'print', alias = nil, section = nil }, { name = 'eval', alias = nil, section = nil } }, section = nil } } end; return env end;
 do function __P_.newLuaCompilationEnv()
 local _chi_tmp2;do local _chi_tmp3=__chicc_mkEnv();_chi_tmp2=_chi_tmp3 end;local ns=_chi_tmp2;
 return ns end;

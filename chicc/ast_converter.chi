@@ -653,8 +653,11 @@ fn packageSymbol(name: string, tables: any): Symbol | unit {
 fn isNullaryVariant(name: string, tables: any): bool {
     val sym = packageSymbol(name, tables)
     if sym == unit { return false }
-    val symType: any = (sym as Symbol).symbolType
-    symType != unit && (symType as Type).sumListTypes().any { t -> variantNameOf(t as Type) == name && (t as Type).fields.size() == 0 }
+    var symType: any = (sym as Symbol).symbolType
+    if symType == unit { return false }
+    if symType.tag == "poly" { symType = symType.body }
+    if symType.tag == "recursive" { symType = symType.innerType }
+    (symType as Type).sumListTypes().any { t -> variantNameOf(t as Type) == name && (t as Type).fields.size() == 0 }
 }
 
 fn convertFnCallImpl(node: any, pkg: any, tables: any): Expr {

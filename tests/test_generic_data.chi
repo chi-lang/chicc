@@ -93,4 +93,12 @@ test("non-generic data behaves as before") {
     assertEqual(runCaptured(src), "1\ntrue\n3\n")
 }
 
+test("a called nullary variant of a recursive generic data is the variant") {
+    assertEqual(runCaptured("${listDecl}val l: List[int] = Cons(1, Nil())\nval s: List[string] = Nil()\nprintln(s is Nil)\n"), "true\n")
+}
+
+test("variants of two data types of the same shape share an annotated array") {
+    assertEqual(runCaptured("data X(v: int)\ndata Y(v: int)\nval a: array[X | Y] = [X(1), Y(2)]\nprintln(a[2].v)\n"), "2\n")
+}
+
 summary()

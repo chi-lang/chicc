@@ -516,8 +516,11 @@ fn typeTermImpl(term: any, level: int, constraints: any): Type {
         }
         recordType([] as array[TypeId], newFields, [] as array[string])
     } else if kind == "create_array" {
-        // 4. create_array: fresh elementType, constrain all values
-        val elementType = icFreshVariable(level)
+        // 4. create_array: each value must fit the element type. Without a
+        // declared one, the first value fixes it, so the values of a sum
+        // element type must be checked against the declared sum instead.
+        val declaredArray: any = term.expectedType
+        val elementType: any = if declaredArray != unit { declaredArray.elementType } else { icFreshVariable(level) }
         val values = luaExpr("term.arrayValues") as any
         val valueTypes = typeTerms(values, constraints, level)
         val vtCount = valueTypes.size()
@@ -862,6 +865,9 @@ fn typeTermImpl(term: any, level: int, constraints: any): Type {
         }
         val value = term.value as any
         if value.kind == "fn" && expectedType.tag == "fn" {
+            value.expectedType = expectedType
+        }
+        if value.kind == "create_array" && expectedType.tag == "array" {
             value.expectedType = expectedType
         }
         val valueType = typeTerm(value, level + 1, constraints)
