@@ -1,28 +1,8 @@
-import chicc/test_util { test, assertEqual, assertTrue, summary }
-import chicc/compiler { compileToLua, newLuaCompilationEnv }
-import std/lang { loadLuaCode }
+import chicc/test_util { test, assertEqual, assertTrue, summary, runModule, luaOf }
 import std/lang.string { contains }
 
 // Short-circuit of `&&`/`||` and left-to-right evaluation of sibling
 // operands in emitted Lua (issue #57).
-
-fn luaOf(src: string): string {
-    val result: any = compileToLua(src, newLuaCompilationEnv())
-    val code = result.luaCode
-    if code == unit { return "" }
-    code as string
-}
-
-// Returns the module's package table, or unit when compilation or Lua
-// loading fails.
-fn runModule(src: string): any {
-    val code = luaOf(src)
-    if code == "" { return unit }
-    val loader: any = loadLuaCode(code)
-    if loader == unit { return unit }
-    val run = loader as () -> any
-    run()
-}
 
 val side = "var calls = 0\nfn side(): bool {\n    calls = calls + 1\n    true\n}\n"
 val bump = "var counter = 0\nfn bump(): int {\n    counter += 1\n    counter\n}\n"

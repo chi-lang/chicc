@@ -1,9 +1,8 @@
-import chicc/test_util { test, assertEqual, assertTrue, summary, withinLimits }
+import chicc/test_util { test, assertEqual, assertTrue, summary, withinLimits, compileAndRun }
 import chicc/compiler { compileToLua, newLuaCompilationEnv }
 import chicc/ast { declarationExpr, createArrayExpr, localTarget }
 import chicc/typer { typeTerm }
 import chicc/inference_context { icInit, icGetTargetType }
-import std/lang { loadLuaCode }
 
 // Let-generalization (issue #49): an inner declaration never generalizes a
 // type variable of an enclosing scope, and only immutable bindings of
@@ -18,16 +17,6 @@ fn assertMismatchAt(src: string, line: int) {
         assertTrue(messages[1].codePoint != unit)
         assertEqual(messages[1].codePoint.line as int, line)
     }
-}
-
-// Compiles and runs `src`; returns its package table. Each source declares
-// its own package so that members left by one test are not seen by the next.
-fn compileAndRun(src: string): any {
-    val result: any = compileToLua(src, newLuaCompilationEnv())
-    val messages = result.messages as array[any]
-    assertEqual(messages.map { m -> m.code as string }.joinToStringWithSeparator(","), "")
-    val run = loadLuaCode(result.luaCode as string) as () -> any
-    run()
 }
 
 val same = "fn same[T](a: T, b: T): T { a }\n"

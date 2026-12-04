@@ -1,27 +1,9 @@
-import chicc/test_util { test, assertEqual, assertTrue, summary }
+import chicc/test_util { test, assertEqual, assertTrue, summary, compileAndRun, runR }
 import chicc/compiler { compileToLua, newLuaCompilationEnv }
-import std/lang { loadLuaCode }
 
 // A UFCS call on a local binding (a lambda val or a nested fn) calls that
 // binding, in its own scope and from nested lambdas; a same-package
 // top-level function is still reached through the package (issue #50).
-
-// Compiles `src`, expecting no messages, and runs it. Returns the package.
-// Each source declares its own package so that members left by one test are
-// not seen by the next.
-fn compileAndRun(src: string): any {
-    val result: any = compileToLua(src, newLuaCompilationEnv())
-    val messages = result.messages as array[any]
-    assertEqual(messages.map { m -> m.code as string }.joinToStringWithSeparator(","), "")
-    if result.luaCode == unit { return unit }
-    val run = loadLuaCode(result.luaCode as string) as () -> any
-    run()
-}
-
-fn runR(src: string): any {
-    val pkg = compileAndRun(src)
-    if pkg == unit { unit } else { pkg.r }
-}
 
 test("a local lambda called via UFCS in a function body") {
     val src = "package t50/b1\nfn run(): int {\n    val dblB1 = { x: int -> x * 100 }\n    5.dblB1()\n}\nval r = run()\n"

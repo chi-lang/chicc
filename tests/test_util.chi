@@ -1,6 +1,7 @@
 // tests/test_util.chi
 package chicc/test_util
-import std/lang { luaExpr, embedLua }
+import chicc/compiler { compileToLua, newLuaCompilationEnv, formatMessage }
+import std/lang { luaExpr, embedLua, loadLuaCode }
 
 pub var passed = 0
 pub var failed = 0
@@ -52,4 +53,79 @@ pub fn summary() {
     if failed > 0 {
         embedLua("os.exit(1)")
     }
+}
+
+// Generated Lua for `src`, or "" when it does not compile.
+pub fn luaOf(src: string): string {
+    val result: any = compileToLua(src, newLuaCompilationEnv())
+    val code = result.luaCode
+    if code == unit { return "" }
+    code as string
+}
+
+// The value the compiled module returns, or unit when it does not compile.
+// Each test source declares its own package so that members left by one test
+// are not seen by the next; this holds for every helper that runs `src`.
+pub fn runModule(src: string): any {
+    val result: any = compileToLua(src, newLuaCompilationEnv())
+    val code = result.luaCode
+    if code == unit { return unit }
+    val loader: any = loadLuaCode(code as string)
+    if loader == unit { return unit }
+    val run = loader as () -> any
+    run()
+}
+
+// Formatted messages joined by " | ", or "compiled" when `src` compiles.
+pub fn compileErrors(src: string): string {
+    val result = compileToLua(src, newLuaCompilationEnv())
+    if result.luaCode != unit { return "compiled" }
+    var out = ""
+    for m in result.messages as array[any] {
+        out = if out == "" { formatMessage(m) } else { "$out | ${formatMessage(m)}" }
+    }
+    out
+}
+
+pub fn codesOf(result: any): string {
+    val messages = result.messages as array[any]
+    messages.map { m -> m.code as string }.joinToStringWithSeparator(",")
+}
+
+// Asserts `src` compiles without messages, then runs it.
+pub fn compileAndRun(src: string): any {
+    val result: any = compileToLua(src, newLuaCompilationEnv())
+    val messages = result.messages as array[any]
+    assertEqual(messages.map { m -> formatMessage(m) }.joinToStringWithSeparator(" | "), "")
+    if result.luaCode == unit { return unit }
+    val run = loadLuaCode(result.luaCode as string) as () -> any
+    run()
+}
+
+// Field `r` of the module `compileAndRun` returns.
+pub fn runR(src: string): any {
+    val pkg = compileAndRun(src)
+    if pkg == unit { unit } else { pkg.r }
+}
+
+// Everything the compiled program writes with io.write; raises when `src`
+// does not compile or the program raises.
+pub fn runCaptured(src: string): string {
+    val result = compileToLua(src, newLuaCompilationEnv())
+    if result.luaCode == unit {
+        val messages = result.messages as array[any]
+        var msg = "compilation failed:"
+        for m in messages { msg = "$msg ${formatMessage(m)}" }
+        embedLua("error(msg)")
+    }
+    val code = result.luaCode as string
+    embedLua("__cap_buf = {}")
+    embedLua("__cap_write = io.write")
+    embedLua("io.write = function(...) for _,a in ipairs({...}) do __cap_buf[#__cap_buf+1] = tostring(a) end end")
+    embedLua("__cap_ok, __cap_err = pcall(assert(load(code)))")
+    embedLua("io.write = __cap_write")
+    if !(luaExpr("__cap_ok") as bool) {
+        embedLua("error('run raised: ' .. tostring(__cap_err))")
+    }
+    luaExpr("table.concat(__cap_buf)") as string
 }

@@ -1,33 +1,10 @@
-import chicc/test_util { test, assertEqual, assertTrue, summary }
-import chicc/compiler { compileToLua, newLuaCompilationEnv, formatMessage }
-import std/lang { loadLuaCode }
+import chicc/test_util { test, assertEqual, assertTrue, summary, compileAndRun, compileErrors }
 
 // Type declarations (`type` aliases and `data` types) see each other whatever
 // their source order, and an unknown type name is a compile error (#42).
 //
 // Programs are compiled by the chicc modules under test, not eval(): eval()
 // compiles with the prebuilt chicc.lua.
-
-// All compilation messages, formatted and joined; "compiled" if it compiled.
-fn compileErrors(src: string): string {
-    val result = compileToLua(src, newLuaCompilationEnv())
-    if result.luaCode != unit { return "compiled" }
-    var out = ""
-    for m in result.messages as array[any] {
-        out = if out == "" { formatMessage(m) } else { "$out | ${formatMessage(m)}" }
-    }
-    out
-}
-
-// Compiles and runs `src`; returns its package table. Each source declares
-// its own package so that members left by one test are not seen by the next.
-fn compileAndRun(src: string): any {
-    val result: any = compileToLua(src, newLuaCompilationEnv())
-    val messages = result.messages as array[any]
-    assertEqual(messages.map { m -> formatMessage(m) }.joinToStringWithSeparator(" | "), "")
-    val run = loadLuaCode(result.luaCode as string) as () -> any
-    run()
-}
 
 fn unknownType(name: string, line: int, col: int): string {
     "[UNKNOWN_TYPE] Unknown type '$name' (line $line, col $col)"

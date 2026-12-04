@@ -1,5 +1,5 @@
-import chicc/test_util { test, assertEqual, summary }
-import chicc/compiler { compileToLua, compileReplLine, newLuaCompilationEnv, newReplCompilationEnv, formatMessage }
+import chicc/test_util { test, assertEqual, summary, compileErrors }
+import chicc/compiler { compileReplLine, newReplCompilationEnv, formatMessage }
 
 // A program cut off at end of file fails with one syntax error at the EOF
 // position, however many constructs are left open there (#31, #20).
@@ -14,13 +14,6 @@ fn joinMessages(messages: array[any]): string {
         out = if out == "" { formatMessage(m) } else { "$out | ${formatMessage(m)}" }
     }
     out
-}
-
-// All compilation messages, formatted and joined; "compiled" if it compiled.
-fn compileErrors(src: string): string {
-    val result = compileToLua(src, newLuaCompilationEnv())
-    if result.luaCode != unit { return "compiled" }
-    joinMessages(result.messages as array[any])
 }
 
 // The REPL prints every message of a failed line, so the messages are what

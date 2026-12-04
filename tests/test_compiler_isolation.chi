@@ -1,6 +1,6 @@
-import chicc/test_util { test, assertEqual, assertTrue, summary }
+import chicc/test_util { test, assertEqual, assertTrue, summary, runModule }
 import chicc/compiler { compileToLua, newLuaCompilationEnv }
-import std/lang { luaExpr, embedLua, loadLuaCode }
+import std/lang { luaExpr, embedLua }
 import std/io.file { writeString }
 
 // A user program reaches the compiler's own packages (module `chicc`) only
@@ -25,17 +25,6 @@ fn firstMessage(src: string): any {
     val messages = result.messages as array[any]
     if messages.size() == 0 { return unit }
     messages[1]
-}
-
-// Returns the module's package table, or unit when compilation or Lua
-// loading fails.
-fn runModule(src: string): any {
-    val result: any = compileToLua(src, newLuaCompilationEnv())
-    if result.luaCode == unit { return unit }
-    val loader: any = loadLuaCode(result.luaCode as string)
-    if loader == unit { return unit }
-    val run = loader as () -> any
-    run()
 }
 
 test("unknown bare globals in Lua snippets are nil, not compiler exports") {
