@@ -285,7 +285,7 @@ test("icListLocalFunctionsForType: finds matching local function") {
     // Define a function fn(int, string): bool
     val fnType = functionType([tInt, tString, tBool], [], 0)
     icDefineLocalSymbol("doSomething", fnType)
-    val results = icListLocalFunctionsForType("doSomething", tInt)
+    val results = icListLocalFunctionsForType("doSomething", tInt, unit)
     val count: int = luaExpr("#results")
     assertEqual(count, 1)
     val entry: any = luaExpr("results[1]")
@@ -300,7 +300,7 @@ test("icListLocalFunctionsForType: no match for wrong receiver type") {
     // Define fn(string, int): bool
     val fnType = functionType([tString, tInt, tBool], [], 0)
     icDefineLocalSymbol("strFn", fnType)
-    val results = icListLocalFunctionsForType("strFn", tInt)
+    val results = icListLocalFunctionsForType("strFn", tInt, unit)
     val count: int = luaExpr("#results")
     assertEqual(count, 0)
 }
@@ -309,7 +309,7 @@ test("icListLocalFunctionsForType: no match for non-function") {
     val pkg: any = { moduleName: "test", packageName: "pkg" }
     icInit(pkg, unit, unit)
     icDefineLocalSymbol("notAFn", tInt)
-    val results = icListLocalFunctionsForType("notAFn", tInt)
+    val results = icListLocalFunctionsForType("notAFn", tInt, unit)
     val count: int = luaExpr("#results")
     assertEqual(count, 0)
 }
@@ -320,7 +320,7 @@ test("icListLocalFunctionsForType: a local binding seen from nested scopes is on
     val results = icWithNewLocalScope {
         icDefineLocalSymbol("dbl", functionType([tInt, tInt], [], 0))
         icWithNewLocalScope {
-            icWithNewLocalScope { icListLocalFunctionsForType("dbl", tInt) }
+            icWithNewLocalScope { icListLocalFunctionsForType("dbl", tInt, unit) }
         }
     } as array[any]
     assertEqual(results.size(), 1)
@@ -333,7 +333,7 @@ test("icListLocalFunctionsForType: a local binding comes before the package symb
     icDefineLocalSymbol("dbl", functionType([tInt, tInt], [], 0))
     val results = icWithNewLocalScope {
         icDefineLocalSymbol("dbl", functionType([tInt, tInt], [], 0))
-        icListLocalFunctionsForType("dbl", tInt)
+        icListLocalFunctionsForType("dbl", tInt, unit)
     } as array[any]
     assertEqual(results.size(), 2)
     assertEqual(results[1].dotTarget.tag, "local_binding")

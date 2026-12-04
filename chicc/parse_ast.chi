@@ -564,3 +564,18 @@ pub fn paHandleBody(p: ParseAst): any { p.handleBody }
 pub fn paOpTemplate(p: ParseAst): any { p.opTemplate }
 pub fn paArrayValues(p: ParseAst): array[any] { p.arrayValues }
 pub fn paRecordFields(p: ParseAst): array[any] { p.recordFields }
+
+fn isNamedFnNode(node: any): bool {
+    node.tag == "ParseFuncWithName"
+}
+
+// A recursive group is a maximal run of adjacent named fn declarations in one
+// scope. Returns the index of the last declaration of the run that starts at
+// `first`; `first` itself when the run has one member or none.
+pub fn namedFnRunEnd(items: array[any], first: int): int {
+    var last = first
+    while isNamedFnNode(items[first]) && last < items.size() && isNamedFnNode(items[last + 1]) {
+        last = last + 1
+    }
+    last
+}
