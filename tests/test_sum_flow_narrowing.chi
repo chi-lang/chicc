@@ -1,21 +1,8 @@
-import chicc/test_util { test, assertEqual, summary, withinLimits }
+import chicc/test_util { test, assertEqual, summary, withinLimits, compileAndRun, codesOf }
 import chicc/compiler { compileToLua, newLuaCompilationEnv }
-import std/lang { loadLuaCode }
-
-fn codesOf(result: any): string {
-    val messages = result.messages as array[any]
-    messages.map { m -> m.code as string }.joinToStringWithSeparator(",")
-}
 
 fn messageCodes(src: string): string {
     codesOf(compileToLua(src, newLuaCompilationEnv()))
-}
-
-fn compileAndRun(src: string): any {
-    val result: any = compileToLua(src, newLuaCompilationEnv())
-    assertEqual(codesOf(result), "")
-    val run = loadLuaCode(result.luaCode as string) as () -> any
-    run()
 }
 
 test("if type guard rejects a field from another variant") {
