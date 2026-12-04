@@ -207,13 +207,10 @@ fn parseArrayLiteral(p: Parser): ParseAst {
     parseCreateArray(values, newSection(startSec.startLine, startSec.startCol, endSec.startLine, endSec.startCol))
 }
 
-// -- Parse brace expression: record or lambda --
-// `{ ... }` without `->` is a zero-arg lambda here; it is a block only where
-// `asBody` says the braces are the body of a construct (a when or handle case).
-fn parseBraceExprIn(p: Parser, asBody: bool): ParseAst {
-    val startTok = current(p)
-    val startSec = tokenSection(startTok)
-
+// -- Classify the brace expression at `{` without consuming tokens --
+// "empty" for `{}`, "record" for `{ id: value ... }`, "lambda" for braces with
+// an argument list or `->`, and "plain" for braces without `->`.
+fn braceKind(p: Parser): string {
     // Lookahead to disambiguate record vs lambda vs block
     // Skip newlines for lookahead calculation
     var lookIdx = p.pos + 1
@@ -222,16 +219,7 @@ fn parseBraceExprIn(p: Parser, asBody: bool): ParseAst {
     }
     val firstKind = if lookIdx <= p.tokens.size() { p.tokens[lookIdx].kind } else { TK_EOF }
 
-    // Check for empty braces: { }
-    if firstKind == TK_RBRACE && !asBody {
-        // Empty record literal (creates empty table), matching the JVM compiler:
-        // `block` is not an expression-position alternative there, so `{}` in
-        // expression position is a ParseCreateRecord. As a case body it is an
-        // empty block.
-        advance(p) // consume {
-        expect(p, TK_RBRACE)
-        return parseCreateRecord([], startSec)
-    }
+    if firstKind == TK_RBRACE { return "empty" }
 
     // Check for record: { id: ... }
     if firstKind == TK_ID {
@@ -276,40 +264,42 @@ fn parseBraceExprIn(p: Parser, asBody: bool): ParseAst {
                 }
                 scanIdx = scanIdx + 1
             }
-            if isLambda {
-                return parseBlockFwd(p)
-            } else {
-                return parseBraceRecordFwd(p)
-            }
+            return if isLambda { "lambda" } else { "record" }
         }
         // Lambda: { id -> body } or { id, id -> body }
         if secondKind == TK_ARROW || secondKind == TK_COMMA {
-            return parseBlockFwd(p)
+            return "lambda"
         }
     }
 
     // Lambda: { -> body } (no-arg lambda with explicit arrow)
-    if firstKind == TK_ARROW {
-        return parseBlockFwd(p)
-    }
-
-    val block = parseBlockFwd(p)
-    if asBody || block.paTag() != "ParseBlock" { return block }
-    parseLambda([], block.paBody(), block.paSection())
+    if firstKind == TK_ARROW { return "lambda" }
+    "plain"
 }
 
+// -- Parse brace expression: record or lambda --
+// `{ ... }` without `->` is a zero-arg lambda in expression position.
 fn parseBraceExpr(p: Parser): ParseAst {
-    parseBraceExprIn(p, false)
+    val kind = braceKind(p)
+    if kind == "empty" {
+        // Empty record literal, matching the JVM compiler: `block` is not an
+        // expression-position alternative there.
+        val startTok = advance(p)
+        expect(p, TK_RBRACE)
+        return parseCreateRecord([], tokenSection(startTok))
+    }
+    if kind == "record" { return parseBraceRecordFwd(p) }
+    val parsed = parseBlockFwd(p)
+    if parsed.paTag() != "ParseBlock" { return parsed }
+    parseLambda([], parsed.paBody(), parsed.paSection())
 }
 
-// A when or handle case body: block first, otherwise an expression, so that
-// a record or lambda body keeps its postfix and infix operators.
+// A when or handle case body: braces without `->` (or empty braces) delimit
+// a block; a record or lambda body is an expression and keeps its operators.
 fn parseCaseBody(p: Parser): ParseAst {
     if peek(p) == TK_LBRACE {
-        val start = p.pos
-        val body = parseBraceExprIn(p, true)
-        if body.paTag() == "ParseBlock" { return body }
-        p.pos = start
+        val kind = braceKind(p)
+        if kind == "empty" || kind == "plain" { return parseBlockFwd(p) }
     }
     parseExprFwd(p, 0)
 }
@@ -861,7 +851,7 @@ fn parseNameDecl(p: Parser, isPub: bool): ParseAst {
 // -- parseBlockOrLambdaImpl: parse block or lambda expressions --
 // block: { expr; expr; ... }
 // lambda: { [args ->] expr expr ... }
-// Note: parseBraceExprIn already disambiguates records vs lambda/block.
+// Note: braceKind already disambiguates records vs lambda/block.
 // When we get here, `{` is NOT yet consumed.
 // Lambda cases reaching here: { }, { -> body }, { id -> body }, { id, id -> body }
 // Block cases: { expr; expr; ... }

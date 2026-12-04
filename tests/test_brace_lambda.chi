@@ -1,4 +1,5 @@
-import chicc/test_util { test, assertEqual, summary, withinLimits, runCaptured }
+import chicc/test_util { test, assertEqual, summary, withinLimits, runCaptured, codesOf }
+import chicc/compiler { compileToLua, newLuaCompilationEnv }
 
 // `{ ... }` without `->` is a zero-arg lambda in expression position and a
 // block only as the body of a construct (ADR 0003).
@@ -92,6 +93,20 @@ test("the last brace expression of a fn returning a function is a thunk") {
     withinLimits(30) {
         val src = "fn mk(): () -> int { {1} }\nprintln(mk()())\n"
         assertEqual(out("l", src), "1\n")
+    }
+}
+
+test("a lambda ending a fn returning a unit function discards its value") {
+    withinLimits(30) {
+        val src = "fn mk(): () -> unit { {\n    println(\"ran\")\n    3\n} }\nprintln(mk()())\nfn mk2(): () -> unit { { -> 3 } }\nprintln(mk2()())\n"
+        assertEqual(out("s", src), "ran\nunit\nunit\n")
+    }
+}
+
+test("a malformed case body is reported once") {
+    withinLimits(30) {
+        val src = "package t44/t\nval w = when { true -> { x -> x + * 1 }(2) else -> 0 }\n"
+        assertEqual(codesOf(compileToLua(src, newLuaCompilationEnv())), "SYNTAX_ERROR")
     }
 }
 
