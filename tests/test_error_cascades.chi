@@ -3,9 +3,6 @@ import chicc/test_util { test, assertEqual, summary, compileErrors }
 // A rejected `data` declaration or an unresolved import is reported once, at
 // its source; later uses of the names it would have introduced add no
 // UNRECOGNIZED_NAME messages, while genuinely unknown names still do (#65).
-//
-// Programs are compiled by the chicc modules under test, not eval(): eval()
-// compiles with the prebuilt chicc.lua.
 
 val genericOpt = "[UNSUPPORTED_FEATURE] generic data types are not supported yet (data Opt)"
 val missingPkg = "[PACKAGE_NOT_FOUND] Package 'no/such' was not found (line 1, col 1)"

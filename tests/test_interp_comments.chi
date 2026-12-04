@@ -5,10 +5,6 @@ import std/lang { loadLuaCode }
 // Inside `${...}` whitespace and comments are skipped as outside strings and
 // newlines are accepted where `( )` accepts them (#25). A `}` or `"` inside a
 // comment is not an interpolation brace or a nested string.
-//
-// Each program is compiled by the chicc modules under test and run. eval() is
-// not used: it compiles with the prebuilt chicc.lua, which would pass even if
-// the sources regressed.
 
 fn errorMessages(src: string): array[string] {
     val result = compileToLua(src, newLuaCompilationEnv())

@@ -3,10 +3,6 @@ import chicc/compiler { compileReplLine, newReplCompilationEnv, formatMessage }
 
 // A program cut off at end of file fails with one syntax error at the EOF
 // position, however many constructs are left open there (#31, #20).
-//
-// Programs are compiled by the chicc modules under test, not eval(): eval()
-// compiles with the prebuilt chicc.lua, which would pass even if the sources
-// regressed.
 
 fn joinMessages(messages: array[any]): string {
     var out = ""

@@ -3,9 +3,6 @@ import chicc/test_util { test, assertEqual, assertTrue, summary, runModule, comp
 // Walkers see a fn's default values and a generator loop's state and init;
 // checkNames reports unknown names there, in loop iterables and in assignment
 // targets with a position (issue #36).
-//
-// Programs are compiled by the chicc modules under test, not eval(): eval()
-// compiles with the prebuilt chicc.lua.
 
 fn unrecognized(name: string, line: int, col: int): string {
     "[UNRECOGNIZED_NAME] Name '$name' was not recognized (line $line, col $col)"
