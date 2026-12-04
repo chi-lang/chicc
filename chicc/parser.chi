@@ -207,8 +207,10 @@ fn parseArrayLiteral(p: Parser): ParseAst {
     parseCreateArray(values, newSection(startSec.startLine, startSec.startCol, endSec.startLine, endSec.startCol))
 }
 
-// -- Parse brace expression: record, lambda, or block --
-fn parseBraceExpr(p: Parser): ParseAst {
+// -- Parse brace expression: record or lambda --
+// `{ ... }` without `->` is a zero-arg lambda here; it is a block only where
+// `asBody` says the braces are the body of a construct (a when or handle case).
+fn parseBraceExprIn(p: Parser, asBody: bool): ParseAst {
     val startTok = current(p)
     val startSec = tokenSection(startTok)
 
@@ -221,7 +223,7 @@ fn parseBraceExpr(p: Parser): ParseAst {
     val firstKind = if lookIdx <= p.tokens.size() { p.tokens[lookIdx].kind } else { TK_EOF }
 
     // Check for empty braces: { }
-    if firstKind == TK_RBRACE {
+    if firstKind == TK_RBRACE && !asBody {
         // Empty record literal (creates empty table), matching the JVM compiler:
         // `block` is not an expression-position alternative there, so `{}` in
         // expression position is a ParseCreateRecord. Bodies (fn/if/while/...)
@@ -291,8 +293,18 @@ fn parseBraceExpr(p: Parser): ParseAst {
         return parseBlockFwd(p)
     }
 
-    // Otherwise it is a block
-    parseBlockFwd(p)
+    val block = parseBlockFwd(p)
+    if asBody || block.paTag() != "ParseBlock" { return block }
+    parseLambda([], block.paBody(), block.paSection())
+}
+
+fn parseBraceExpr(p: Parser): ParseAst {
+    parseBraceExprIn(p, false)
+}
+
+// A when or handle case body: braces there delimit a block, not a lambda.
+fn parseCaseBody(p: Parser): ParseAst {
+    if peek(p) == TK_LBRACE { parseBraceExprIn(p, true) } else { parseExprFwd(p, 0) }
 }
 
 // -- Parse record literal: { name: value, ... } --
@@ -576,14 +588,7 @@ fn parseInfixExpr(p: Parser, left: any, prec: int): ParseAst {
 
     // Function call: expr(args) or trailing lambda: expr { ... }
     if kind == TK_LPAREN {
-        // IIFE support: if left is a block, convert it to a zero-arg lambda
-        // so that { ... }() is treated as an immediately-invoked function
-        var callee = left
-        if left.paTag() == "ParseBlock" {
-            val blockBody = left.paBody()
-            val blockSec = left.paSection()
-            callee = parseLambda([], blockBody, blockSec)
-        }
+        val callee = left
         val args = parseArgList(p)
         // Check for trailing lambda after ) - but not if trailing lambdas are disabled
         if peek(p) == TK_LBRACE && !p.noTrailingLambda {
@@ -1086,7 +1091,7 @@ fn parseWhenExpr(p: Parser): ParseAst {
             expect(p, TK_ARROW)
             skipNewlines(p)
             // Parse else body: collect expressions until newline or }
-            val elseBody = parseExpr(p, 0)
+            val elseBody = parseCaseBody(p)
             elsCase = newParseElseCase(elseBody, elseSec)
             skipNewlines(p)
         } else {
@@ -1097,7 +1102,7 @@ fn parseWhenExpr(p: Parser): ParseAst {
             p.noTrailingLambda = savedCase
             expect(p, TK_ARROW)
             skipNewlines(p)
-            val caseBody = parseExpr(p, 0)
+            val caseBody = parseCaseBody(p)
             cases.push(newParseWhenCase(caseCond, caseBody, caseSec) as any)
             skipNewlines(p)
         }
@@ -1449,7 +1454,7 @@ fn parseHandleExpr(p: Parser): ParseAst {
         skipNewlines(p)
         expect(p, TK_ARROW)
         skipNewlines(p)
-        val caseBody = parseExpr(p, 0)
+        val caseBody = parseCaseBody(p)
         cases.push(newParseHandleCase(caseName, argNames, caseBody, caseSec))
         skipNewlines(p)
     }

@@ -1,0 +1,111 @@
+import chicc/test_util { test, assertEqual, summary, withinLimits, runCaptured }
+
+// `{ ... }` without `->` is a zero-arg lambda in expression position and a
+// block only as the body of a construct (issue #44, ADR 0003).
+
+fn out(pkgName: string, body: string): string {
+    runCaptured("package t44/$pkgName\n$body")
+}
+
+test("thunks from if branches") {
+    withinLimits(30) {
+        val src = "fn mk(c: bool): () -> int { if c { {1} } else { {2} } }\nprintln(mk(true)())\nprintln(mk(false)())\n"
+        assertEqual(out("a", src), "1\n2\n")
+    }
+}
+
+test("thunks from when case bodies need nesting or an explicit arrow") {
+    withinLimits(30) {
+        val nested = "fn mk(c: bool): () -> int { when { c -> {{1}} else -> {{2}} } }\nprintln(mk(true)())\nprintln(mk(false)())\n"
+        assertEqual(out("b", nested), "1\n2\n")
+        val arrow = "fn mk(c: bool): () -> int { when { c -> { -> 1 } else -> { -> 2 } } }\nprintln(mk(true)())\nprintln(mk(false)())\n"
+        assertEqual(out("c", arrow), "1\n2\n")
+    }
+}
+
+test("a when case body in braces is an eager block") {
+    withinLimits(30) {
+        val src = "fn pick(c: bool): int { when { c -> { 1 } else -> { 2 } } }\nprintln(pick(true))\nprintln(pick(false))\n"
+        assertEqual(out("d", src), "1\n2\n")
+    }
+}
+
+test("a when case body in braces with fields is a record") {
+    withinLimits(30) {
+        val src = "fn pick(c: bool): { a: int } { when { c -> { a: 1 } else -> { a: 2 } } }\nprintln(pick(true).a)\n"
+        assertEqual(out("e", src), "1\n")
+    }
+}
+
+test("a multi-line handle case body in braces runs eagerly") {
+    withinLimits(30) {
+        val src = "effect log(msg: string): unit\nval r = handle {\n    log(\"hi\")\n    5\n} with {\n    log(msg) -> {\n        println(msg)\n        resume(unit)\n    }\n}\nprintln(r)\n"
+        assertEqual(out("f", src), "hi\n5\n")
+    }
+}
+
+test("an annotated val initializer is a thunk") {
+    withinLimits(30) {
+        val src = "val f: () -> int = { 5 }\nprintln(f())\n"
+        assertEqual(out("g", src), "5\n")
+    }
+}
+
+test("an untyped val initializer is a thunk") {
+    withinLimits(30) {
+        val src = "val thunk = { \"hello\" }\nprintln(thunk())\n"
+        assertEqual(out("h", src), "hello\n")
+    }
+}
+
+test("a returned brace expression is a thunk") {
+    withinLimits(30) {
+        val src = "fn mk(): () -> int { return {7} }\nprintln(mk()())\n"
+        assertEqual(out("i", src), "7\n")
+    }
+}
+
+test("a bare brace statement is a lambda that does not run") {
+    withinLimits(30) {
+        val inFn = "fn f(): int {\n    { println(\"inner\") }\n    3\n}\nprintln(f())\n"
+        assertEqual(out("j", inFn), "3\n")
+        val topLevel = "{ println(\"inner\") }\nprintln(4)\n"
+        assertEqual(out("k", topLevel), "4\n")
+    }
+}
+
+test("the last brace expression of a fn returning a function is a thunk") {
+    withinLimits(30) {
+        val src = "fn mk(): () -> int { {1} }\nprintln(mk()())\n"
+        assertEqual(out("l", src), "1\n")
+    }
+}
+
+test("an immediately invoked brace expression runs") {
+    withinLimits(30) {
+        assertEqual(out("m", "println({ 3 }())\n"), "3\n")
+    }
+}
+
+test("brace expressions as call arguments and trailing lambdas are thunks") {
+    withinLimits(30) {
+        val src = "fn run(f: () -> int): int { f() }\nprintln(run { 4 })\nprintln(run({ 5 }))\n"
+        assertEqual(out("n", src), "4\n5\n")
+    }
+}
+
+test("empty braces in expression position are an empty record") {
+    withinLimits(30) {
+        val src = "fn size(r: {}): int { 0 }\nval r = {}\nprintln(size(r))\n"
+        assertEqual(out("o", src), "0\n")
+    }
+}
+
+test("construct bodies run eagerly") {
+    withinLimits(30) {
+        val src = "fn f(): int { 1 }\nprintln(f())\nif true { println(2) } else { println(0) }\nvar i = 0\nwhile i < 1 {\n    println(3)\n    i = i + 1\n}\nfor x in [4] { println(x) }\n"
+        assertEqual(out("p", src), "1\n2\n3\n4\n")
+    }
+}
+
+summary()

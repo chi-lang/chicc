@@ -27,7 +27,7 @@ test("next line starting with [ is not an index") {
 }
 
 test("next line starting with { is not a trailing lambda") {
-    assertEqual(runCaptured("fn k(): int {\n    if false { println(\"x\") }\n    { 7 }\n}\nprintln(k())"), "7\n")
+    assertEqual(runCaptured("fn k(): int {\n    if false { println(\"x\") }\n    { 7 }()\n}\nprintln(k())"), "7\n")
 }
 
 test("top-level else-less if followed by a parenthesized line") {

@@ -310,7 +310,7 @@ test("parse empty braces as empty record") {
     assertEqual(result.recordFields.size(), 0)
 }
 
-test("parse block with single expr") {
+test("parse brace expression with single expr as zero-arg lambda") {
     // { 42 }
     val tokens = [
         tk(TK_LBRACE, "{"), tk(TK_INT, "42"), tk(TK_RBRACE, "}"),
@@ -318,12 +318,13 @@ test("parse block with single expr") {
     ]
     val p = newParser(tokens, "")
     val result = parseExpression(p) as ParseAst
-    assertEqual(result.tag, "ParseBlock")
+    assertEqual(result.tag, "ParseLambda")
+    assertEqual(result.formalArguments.size(), 0)
     assertEqual(result.body.size(), 1)
     assertEqual((result.body[1] as ParseAst).longValue, 42)
 }
 
-test("parse block with multiple exprs") {
+test("parse brace expression with multiple exprs as zero-arg lambda") {
     // { 1 \n 2 \n 3 }
     val tokens = [
         tk(TK_LBRACE, "{"),
@@ -335,7 +336,8 @@ test("parse block with multiple exprs") {
     ]
     val p = newParser(tokens, "")
     val result = parseExpression(p) as ParseAst
-    assertEqual(result.tag, "ParseBlock")
+    assertEqual(result.tag, "ParseLambda")
+    assertEqual(result.formalArguments.size(), 0)
     assertEqual(result.body.size(), 3)
 }
 
@@ -466,7 +468,7 @@ test("parse val with lambda value") {
     assertEqual(valExpr.tag, "ParseLambda")
 }
 
-test("parse block with newlines before content") {
+test("parse brace expression with newlines before content as zero-arg lambda") {
     // { \n 42 \n }
     val tokens = [
         tk(TK_LBRACE, "{"), tk(TK_NEWLINE, "\n"),
@@ -476,7 +478,8 @@ test("parse block with newlines before content") {
     ]
     val p = newParser(tokens, "")
     val result = parseExpression(p) as ParseAst
-    assertEqual(result.tag, "ParseBlock")
+    assertEqual(result.tag, "ParseLambda")
+    assertEqual(result.formalArguments.size(), 0)
     assertEqual(result.body.size(), 1)
 }
 
