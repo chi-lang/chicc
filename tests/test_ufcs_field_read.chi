@@ -1,6 +1,5 @@
-import chicc/test_util { test, assertEqual, assertTrue, summary }
+import chicc/test_util { test, assertEqual, assertTrue, summary, runR }
 import chicc/compiler { compileToLua, newLuaCompilationEnv }
-import std/lang { loadLuaCode }
 
 // A member access that is not called reads a field; only a called one is
 // resolved as a UFCS call (issue #76).
@@ -8,16 +7,6 @@ import std/lang { loadLuaCode }
 fn messageCodes(result: any): string {
     val messages = result.messages as array[any]
     messages.map { m -> m.code as string }.joinToStringWithSeparator(",")
-}
-
-// Compiles `src`, expecting no messages, runs it and returns its `r`.
-fn runR(src: string): any {
-    val result: any = compileToLua(src, newLuaCompilationEnv())
-    assertEqual(messageCodes(result), "")
-    if result.luaCode == unit { return unit }
-    val run = loadLuaCode(result.luaCode as string) as () -> any
-    val pkg = run()
-    if pkg == unit { unit } else { pkg.r }
 }
 
 test("a field read on an any receiver named like a unique package function reads the field") {

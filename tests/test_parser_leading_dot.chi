@@ -1,6 +1,4 @@
-import chicc/test_util { test, assertEqual, summary }
-import chicc/compiler { compileToLua, newLuaCompilationEnv, formatMessage }
-import std/lang { luaExpr, embedLua }
+import chicc/test_util { test, assertEqual, summary, runCaptured }
 
 // A line starting with `.` continues the expression on the previous line as
 // a member access or UFCS call (#91). Blank and comment-only lines may sit
@@ -9,26 +7,6 @@ import std/lang { luaExpr, embedLua }
 // Each program is compiled by the chicc modules under test and run with
 // io.write captured. eval() is not used: it compiles with the prebuilt
 // chicc.lua, which would pass even if the sources regressed.
-
-fn runCaptured(src: string): string {
-    val result = compileToLua(src, newLuaCompilationEnv())
-    if result.luaCode == unit {
-        val messages = result.messages as array[any]
-        var msg = "compilation failed:"
-        for m in messages { msg = "$msg ${formatMessage(m)}" }
-        embedLua("error(msg)")
-    }
-    val code = result.luaCode as string
-    embedLua("__ldot_buf = {}")
-    embedLua("__ldot_write = io.write")
-    embedLua("io.write = function(...) for _,a in ipairs({...}) do __ldot_buf[#__ldot_buf+1] = tostring(a) end end")
-    embedLua("__ldot_ok, __ldot_err = pcall(assert(load(code)))")
-    embedLua("io.write = __ldot_write")
-    if !(luaExpr("__ldot_ok") as bool) {
-        embedLua("error('run raised: ' .. tostring(__ldot_err))")
-    }
-    luaExpr("table.concat(__ldot_buf)") as string
-}
 
 // ---- Leading-dot continuation ----
 

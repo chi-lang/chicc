@@ -1,6 +1,5 @@
-import chicc/test_util { test, assertEqual, summary }
+import chicc/test_util { test, assertEqual, summary, runR }
 import chicc/compiler { compileToLua, newLuaCompilationEnv }
-import std/lang { loadLuaCode }
 
 // An unannotated lambda argument gets its parameter types from the arguments
 // to its left (the UFCS receiver included), so a method call in its body
@@ -9,17 +8,6 @@ import std/lang { loadLuaCode }
 fn messageCodes(src: string): string {
     val result: any = compileToLua(src, newLuaCompilationEnv())
     (result.messages as array[any]).map { m -> m.code as string }.joinToStringWithSeparator(",")
-}
-
-// Compiles `src`, expecting no messages, runs it and returns its `r`.
-fn runR(src: string): any {
-    val result: any = compileToLua(src, newLuaCompilationEnv())
-    val messages = result.messages as array[any]
-    assertEqual(messages.map { m -> m.code as string }.joinToStringWithSeparator(","), "")
-    if result.luaCode == unit { return unit }
-    val run = loadLuaCode(result.luaCode as string) as () -> any
-    val pkg: any = run()
-    pkg.r
 }
 
 test("map over split lines with an unannotated it") {
