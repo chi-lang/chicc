@@ -407,7 +407,7 @@ fn parsePrefixExpr(p: Parser): ParseAst {
     if kind == TK_MINUS {
         val tok = advance(p)
         val sec = tokenSection(tok)
-        val expr = parsePrefixExpr(p)
+        val expr = parseExprFwd(p, 13)
         val zero = parseLongValue(0, sec)
         return parseBinaryOp("-", zero, expr, sec)
     }
