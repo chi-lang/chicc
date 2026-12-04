@@ -96,7 +96,8 @@ fn throwMessage(msg: Message) {
 
 // Create a new union-find structure (a Lua table keyed by "name:level")
 pub fn ufNew(): any {
-    emptyMap[string, any]()
+    val uf: Map[string, any] = emptyMap()
+    uf
 }
 
 // Variable key for union-find lookup

@@ -106,7 +106,7 @@ pub fn nextTmpName(st: EmitterState): string {
 }
 
 fn nameSet(names: array[string]): Map[string, bool] {
-    val set = emptyMap[string, bool]()
+    val set: Map[string, bool] = emptyMap()
     names.forEach { n -> set.put(n, true) }
     set
 }
@@ -1167,7 +1167,7 @@ pub fn emitPackageInfo(st: EmitterState): string {
 pub fn collectRequires(st: EmitterState): string {
     val progMod = luaExpr("st.program.packageDef.moduleName") as string
     val progPkg = luaExpr("st.program.packageDef.packageName") as string
-    val seen = emptyMap[string, bool]()
+    val seen: Map[string, bool] = emptyMap()
     val reqList: array[{ mod: string, pkg: string }] = []
     var walk: (any) -> unit = { node -> }
     walk = { node: any ->

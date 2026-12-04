@@ -8,7 +8,7 @@ on:
 env:
   # std.chim is compiled Lua and compile.chi uses its compileModules, so its
   # version affects the generated chicc.lua. Bump deliberately.
-  STDLIB_SHA: f40a187ad41257222d4f8bb5d2c616532820e005
+  STDLIB_SHA: 37cb4055458677c60017cb7632cfe4287f9c86f2
   CHI_HOME: ${{ github.workspace }}/.chi-home
 
 jobs:

@@ -1,7 +1,7 @@
 // chicc/chicc/inference_context.chi
 package chicc/inference_context
 import std/lang { luaExpr, embedLua }
-import std/lang.map { emptyMap, forEach }
+import std/lang.map { Map, emptyMap, forEach }
 import chicc/types { Type, TypeId, tAny, variableType, polyType, instantiate }
 import chicc/ast { Target, DotTarget, localBindingDotTarget }
 import chicc/unification { tryUnify, newConstraint }
@@ -19,7 +19,7 @@ var icPackageSymbols: any = unit
 // Each node is a Lua table: { parent: node|nil, compileTables: ct|nil, symbols: luaTable }
 
 fn icNewLocalSymbols(parent: any, ct: any): any {
-    val symbols: any = emptyMap[string, any]()
+    val symbols: Map[string, any] = emptyMap()
     luaExpr("{ parent = parent, compileTables = ct, symbols = symbols }")
 }
 
