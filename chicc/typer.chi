@@ -719,7 +719,8 @@ fn typeTermImpl(term: any, level: int, constraints: any): Type {
         val fieldName = luaExpr("term.fieldName") as string
         val memberSection = luaExpr("term.memberSection") as any
 
-        // Unwrap recursive types to access record fields (e.g. Expr, Type)
+        // Unwrap recursive types (e.g. Expr, Type) for field lookup and UFCS:
+        // the type ids that find the defining package are on the unfolded type
         val effectiveReceiverType: any = if luaExpr("finalReceiverType.tag == 'recursive'") as bool {
             unfoldRecursive(finalReceiverType as Type)
         } else {
@@ -764,14 +765,14 @@ fn typeTermImpl(term: any, level: int, constraints: any): Type {
             faResult
         } else {
             // UFCS: look for functions
-            if icFittingLocalShadowed(fieldName, finalReceiverType, unit) {
+            if icFittingLocalShadowed(fieldName, effectiveReceiverType, unit) {
                 val msg = ufcsTargetShadowed(fieldName, sectionCodePoint(memberSection as Section | unit))
                 embedLua("error(msg)")
             }
-            val fn_: any = resolveUfcs(fieldName, finalReceiverType, unit)
+            val fn_: any = resolveUfcs(fieldName, effectiveReceiverType, unit)
             // The call would silently switch from its outer target to a later
             // group member
-            if fn_ != unit && pendingGroupMembers.has(fn_.typeScheme) && resolveUfcs(fieldName, finalReceiverType, fn_.typeScheme) != unit {
+            if fn_ != unit && pendingGroupMembers.has(fn_.typeScheme) && resolveUfcs(fieldName, effectiveReceiverType, fn_.typeScheme) != unit {
                 val msg = groupMemberShadowsName(fieldName, sectionCodePoint(memberSection as Section | unit))
                 embedLua("error(msg)")
             }
@@ -796,7 +797,7 @@ fn typeTermImpl(term: any, level: int, constraints: any): Type {
                     // rather than silently picking one (consistent with bare-name
                     // resolution in checkNames). If none match, fall back to a
                     // dynamic field access.
-                    val loadedCandidates = icListAllLoadedFunctionsForType(fieldName, finalReceiverType)
+                    val loadedCandidates = icListAllLoadedFunctionsForType(fieldName, effectiveReceiverType)
                     val quals = ufcsCandidateQualifiers(loadedCandidates)
                     val qcount = quals.size()
                     if qcount > 1 {
