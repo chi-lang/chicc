@@ -100,4 +100,4 @@ Compilation errors inside a loaded file are reported with that file's path.
 - Caching compiled packages between runs.
 - Imports from a parent or child folder (`..`, nested modules).
 
-See [Relative imports resolve by file location](../../../docs/adr/0002-relative-imports.md).
+See [Relative imports resolve by file location](../../../docs/adr/0004-relative-imports.md).
