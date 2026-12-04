@@ -25,7 +25,7 @@ emitExpr = { st, expr ->
 
 test("emitEffectDefinition - basic effect") {
     val st = freshState()
-    val expr = effectDefinitionExpr("mymod", "mypkg", "ask", [newFnParam("prompt", tString, unit)], unit)
+    val expr = effectDefinitionExpr(false, "mymod", "mypkg", "ask", [newFnParam("prompt", tString, unit)], unit)
     val result = emitEffectDefinition(st, expr)
     assertEqual(result, "nil")
     val output = st.sb.toString()
@@ -40,7 +40,7 @@ test("emitEffectDefinition - basic effect") {
 
 test("emitEffectDefinition - effect with dotted package name") {
     val st = freshState()
-    val expr = effectDefinitionExpr("std", "io.console", "readLine", [], unit)
+    val expr = effectDefinitionExpr(false, "std", "io.console", "readLine", [], unit)
     val result = emitEffectDefinition(st, expr)
     assertEqual(result, "nil")
     val output = st.sb.toString()
@@ -149,8 +149,7 @@ test("emitPackageInfo - mutable name_declaration") {
 
 test("emitPackageInfo - effect_definition entry") {
     val st = freshState()
-    val effExpr = effectDefinitionExpr("m", "p", "myEffect", [], unit)
-    embedLua("effExpr.isPublic = true")
+    val effExpr = effectDefinitionExpr(true, "m", "p", "myEffect", [], unit)
     embedLua("effExpr.exprType = {tag='primitive', ids={{moduleName='std',packageName='lang.int',name='int'}}}")
     val prog = newProgram(newPackage("m", "p"), [], [], [effExpr], unit)
     st.program = prog

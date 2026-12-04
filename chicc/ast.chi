@@ -325,8 +325,9 @@ pub fn isExpr(expr: Expr, checked: Type, section: Section | unit): Expr {
     e
 }
 
-pub fn effectDefinitionExpr(mod: string, pkg: string, name: string, params: array[FnParam], section: Section | unit): Expr {
+pub fn effectDefinitionExpr(isPub: bool, mod: string, pkg: string, name: string, params: array[FnParam], section: Section | unit): Expr {
     val e = emptyExpr("effect_definition", section)
+    e.isPublic = isPub
     e.effectModuleName = mod
     e.effectPackageName = pkg
     e.effectName = name
