@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+env:
+  # std.chim is compiled Lua and compile.chi uses its compileModules, so its
+  # version affects the generated chicc.lua. Bump deliberately.
+  STDLIB_SHA: f40a187ad41257222d4f8bb5d2c616532820e005
+  CHI_HOME: ${{ github.workspace }}/.chi-home
+
+jobs:
+  verify:
+    name: Fixed point
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install toolchain
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq luajit
+          mkdir -p "$CHI_HOME/lib"
+          curl -fsSL "https://raw.githubusercontent.com/chi-lang/stdlib/$STDLIB_SHA/std.chim" -o "$CHI_HOME/lib/std.chim"
+      - run: make verify CHI=./run_chicc.sh
+      - name: Committed chicc.lua is the fixed point of the sources
+        run: git diff --exit-code chicc.lua
+
+  test:
+    name: Tests (shard ${{ matrix.shard }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        # Every test recompiles all chicc modules (~10 s each), so the suite
+        # is split across runners to keep wall time low.
+        shard: [0, 1, 2, 3]
+    env:
+      SHARDS: 4
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install toolchain
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq luajit
+          mkdir -p "$CHI_HOME/lib"
+          curl -fsSL "https://raw.githubusercontent.com/chi-lang/stdlib/$STDLIB_SHA/std.chim" -o "$CHI_HOME/lib/std.chim"
+      - name: Run tests
+        env:
+          CHI_BOOTSTRAP: ${{ github.workspace }}/run_chicc.sh
+        run: |
+          mapfile -t files < <(ls tests/test_*.chi | grep -v '/test_util.chi$' | awk -v n="$SHARDS" -v i="${{ matrix.shard }}" 'NR % n == i')
+          ./run_tests.sh "${files[@]}"
