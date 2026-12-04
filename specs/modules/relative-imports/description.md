@@ -46,7 +46,10 @@ compilation error.
 
 Relative imports inside a loaded file resolve against that file's folder and
 module. A package imported relatively by several files is compiled and loaded
-once.
+once. The REPL and the `eval()` calls of one process share the packages they
+import; a program and its `eval()` calls do not: they are separate sessions,
+and a path from one cannot be matched to a path from the other (`..`,
+symlinks, a different starting folder).
 
 A file run directly (`chi util.chi`) keeps its own declaration, or
 `user/default` when it has none. The name derived from an import applies only
@@ -89,6 +92,10 @@ that caused it:
 - relative imports form a cycle,
 - one file is reached under two different package names (two importing files
   in the same folder belong to different modules).
+- the package name is already taken: by a package that is being compiled and
+  imports the file (the program itself included), or by a package loaded
+  otherwise, such as the stdlib or a package the program imported when
+  `eval()` imports from the working directory.
 
 Compilation errors inside a loaded file are reported with that file's path.
 

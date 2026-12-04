@@ -7,7 +7,7 @@ import std/lang { luaExpr, embedLua }
 import chicc/source { Section, sectionCodePoint }
 import chicc/ast { Expr, Import, ImportEntry, TypeAlias, Program, Package, newPackage, newProgram, newImport, newImportEntry, newTypeAlias }
 import chicc/types { Type, TypeId }
-import chicc/messages { Message, invalidModuleName, invalidPackageName, cannotAccessInternalName, unrecognizedName, packageNotFound, internalError, mutuallyRecursiveTypes, relativeImportNotFound, relativeImportWrongPackage, relativeImportCycle, relativeImportTwoNames, relativeImportFailed }
+import chicc/messages { Message, invalidModuleName, invalidPackageName, cannotAccessInternalName, unrecognizedName, packageNotFound, internalError, mutuallyRecursiveTypes, relativeImportNotFound, relativeImportWrongPackage, relativeImportCycle, relativeImportTwoNames, relativeImportNameTaken, relativeImportFailed }
 import chicc/symbols { CompileTables, newCompileTables, ctDefineTypeAlias, ctMarkFailedName, ttGet }
 import chicc/ast_converter { orderTypeDeclarations, typeDeclarationNames }
 import chicc/checks { checkNames, importConflictCheck, visibilityCheck, fnCallCheck, immutabilityCheck, returnTypeCheck }
@@ -523,15 +523,18 @@ type RelativeHost = {
     loadPackage: (RelativePackage) -> string | unit
 }
 
+// One session reads files from one folder, so a path names one file. Paths
+// of different sessions cannot be compared (`..`, symlinks), so a package
+// another session loaded is never reused: its name is taken.
 type RelativeImports = {
     host: RelativeHost,
     // Package name of each loaded file, by path.
     loaded: Map[string, string],
-    // Files being compiled, the outermost first.
+    // Packages being compiled, the outermost first, with their files ("" for
+    // code that is not a relatively imported file).
     chain: array[{ path: string, name: string }]
 }
 
-// One per session: a file is loaded once however many compilations import it.
 pub fn newRelativeImports(host: RelativeHost): RelativeImports {
     { host: host, loaded: emptyMap(), chain: [] }
 }
@@ -546,10 +549,10 @@ fn inFile(m: any, path: string): any {
     if m.file != unit { m } else { { code: m.code, text: m.text, codePoint: m.codePoint, file: path } }
 }
 
-// Loads the package `pkg` names from its file, unless already loaded.
-// Returns the messages of a failure, positioned at `cp` unless they come from
-// inside the file.
-fn importRelative(imports: RelativeImports, pkg: Package, cp: { line: int, column: int }): array[any] {
+// Loads the package `pkg` names from its file, unless already loaded. `ns`
+// is the env of the importing file. Returns the messages of a failure,
+// positioned at `cp` unless they come from inside the file.
+fn importRelative(imports: RelativeImports, ns: any, pkg: Package, cp: { line: int, column: int }): array[any] {
     val name = "${pkg.moduleName}/${pkg.packageName}"
     val path = "${imports.host.folder}${pkg.packageName}.chi"
     val chain = imports.chain
@@ -567,6 +570,14 @@ fn importRelative(imports: RelativeImports, pkg: Package, cp: { line: int, colum
     if imports.loaded.has(path) {
         val loadedAs = imports.loaded.get(path)
         return if loadedAs == name { [] } else { [relativeImportTwoNames(path, loadedAs, name, cp)] }
+    }
+    if chain.any { c -> c.name == name } {
+        return [relativeImportNameTaken(path, name, "a package importing it", cp)]
+    }
+    val mod = pkg.moduleName
+    val pkgName = pkg.packageName
+    if luaExpr("ns.hasPackage(mod, pkgName)") as bool {
+        return [relativeImportNameTaken(path, name, "an already loaded package", cp)]
     }
     val read = imports.host.readFile
     val source = read(path)
@@ -645,12 +656,24 @@ fn compileParsed(parseResult: any, ns: any, importedAs: Package | unit): Compila
     val sourceImports = luaExpr("parsedProgram.imports") as any
     val relativeImports: any = if ns != unit { ns.relativeImports } else { unit }
     val failedRelative: array[ParseImport] = []
+    // A file with syntax errors may name a package it does not mean, so its
+    // relative imports are not loaded.
+    val parseFailed = resultMessages.size() > 0
+    // Every package being compiled is in the chain, so no file it imports
+    // takes its name. importRelative adds the imported ones.
+    val chain: array[{ path: string, name: string }] = if relativeImports != unit { (relativeImports as RelativeImports).chain } else { [] }
+    val isEntry = relativeImports != unit && importedAs == unit
+    if isEntry {
+        chain.push({ path: "", name: "$moduleName/$packageName" })
+    }
     for imp in sourceImports as array[ParseImport] {
         if imp.moduleName == "." {
             imp.moduleName = moduleName
-            if relativeImports != unit {
+            if parseFailed {
+                failedRelative.push(imp)
+            } else if relativeImports != unit {
                 val sec = imp.section as Section
-                val failures = importRelative(relativeImports as RelativeImports, { moduleName: moduleName, packageName: imp.packageName }, { line: sec.startLine, column: sec.startCol })
+                val failures = importRelative(relativeImports as RelativeImports, ns, { moduleName: moduleName, packageName: imp.packageName }, { line: sec.startLine, column: sec.startCol })
                 if failures.size() > 0 {
                     failedRelative.push(imp)
                     for m in failures {
@@ -659,6 +682,9 @@ fn compileParsed(parseResult: any, ns: any, importedAs: Package | unit): Compila
                 }
             }
         }
+    }
+    if isEntry {
+        chain.pop()
     }
 
     // PHASE 2: VALIDATE PACKAGE AND IMPORTS

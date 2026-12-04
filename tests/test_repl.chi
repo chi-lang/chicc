@@ -1,6 +1,6 @@
 import std/lang { embedLua, luaExpr }
 import std/io.file { writeString, readString }
-import chicc/test_util { test, assertEqual, summary }
+import chicc/test_util { test, assertEqual, assertTrue, summary }
 import chicc/cli { cliMain }
 
 // REPL sessions driven through cliMain with stdin, stdout and stderr
@@ -169,6 +169,22 @@ test("import ./PACKAGE loads the file from the current working directory") {
     val output = repl("import ./relrepl1 { twice }\ntwice(21)\n")
     embedLua("os.remove('relrepl1.chi')")
     assertEqual(output, "42")
+}
+
+test("an imported file that fails at runtime leaves nothing behind") {
+    writeString("relrepl2.chi", "val h = unit as () -> int\nh()\npub fn kk(): int { 7 }")
+    val output = repl("import ./relrepl2 { kk }\nkk()\n")
+    embedLua("os.remove('relrepl2.chi')")
+    assertTrue(output.contains("RELATIVE_IMPORT_FAILED"))
+    assertTrue(output.contains("UNRECOGNIZED_NAME"))
+}
+
+test("eval run by an imported file cannot give its own package name to a file") {
+    writeString("relrepl3a.chi", "eval(\"package user/relrepl3k\\nimport ./relrepl3k as K\\nval z = 1\")")
+    writeString("relrepl3k.chi", "pub fn kk(): int { 7 }")
+    val output = repl("import ./relrepl3a\n")
+    embedLua("os.remove('relrepl3a.chi'); os.remove('relrepl3k.chi')")
+    assertTrue(output.contains("RELATIVE_IMPORT_NAME_TAKEN"))
 }
 
 summary()

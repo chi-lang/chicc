@@ -106,6 +106,11 @@ pub fn relativeImportTwoNames(path: string, loadedAs: string, qualifier: string,
     newMessage("RELATIVE_IMPORT_TWO_NAMES", "'$path' is loaded as package '$loadedAs' and cannot be imported as '$qualifier'", cp)
 }
 
+// `owner` says what already has the package name, like "a package importing it".
+pub fn relativeImportNameTaken(path: string, qualifier: string, owner: string, cp: { line: int, column: int } | unit): Message {
+    newMessage("RELATIVE_IMPORT_NAME_TAKEN", "'$path' cannot be imported as '$qualifier': the name belongs to $owner", cp)
+}
+
 pub fn relativeImportFailed(path: string, qualifier: string, reason: string, cp: { line: int, column: int } | unit): Message {
     newMessage("RELATIVE_IMPORT_FAILED", "Cannot load '$path' as package '$qualifier': $reason", cp)
 }

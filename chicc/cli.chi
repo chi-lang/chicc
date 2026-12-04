@@ -8,7 +8,7 @@ import std/os { getEnv }
 import std/io.file { File, readString, open, close, write }
 import std/lang.map { Map, emptyMap, fromRecord, remove }
 import chicc/compiler { newLuaCompilationEnv, newReplCompilationEnv, compileToLua, compileReplLine, commitReplLine, saveReplMetadata, restoreReplMetadata, formatMessage, ReplNamedFn, newRelativeImports, withRelativeImports, RelativePackage }
-import chicc/emitter { luaName, emitPackageMetadata, escapeLuaString }
+import chicc/emitter { luaName, emitPackageMetadata }
 import chicc/version { chiVersion }
 import chicc/types { Type, sumListTypes, typeEquals, typeToStringByName, unfoldRecursive, variantNameOf, tAny, tInt, tFloat, tBool, tString, tUnit }
 
@@ -94,9 +94,10 @@ fn folderOf(path: string): string {
     path.byteSub(1, i)
 }
 
-// `s` as a Lua string literal on one line.
+// `s` as a Lua string literal on one line. Lua's %q, because escaping a
+// package's code byte by byte in Chi took a minute for 170 KB of source.
 fn luaStringLiteral(s: string): string {
-    "'${escapeLuaString(s)}'"
+    luaExpr("(string.format('%q', s):gsub('\\\\\\n', '\\\\n'))") as string
 }
 
 // ============================================================================
@@ -463,9 +464,10 @@ fn replShow(v: any, t: Type | unit, seen: Map[any, bool]): string {
     }
 }
 
-// Runs the code of a package the REPL or eval() imports. Returns the error.
+// Runs the code of a package the REPL or eval() imports. Returns the error,
+// after dropping what the failed run registered.
 fn runPackage(pkg: RelativePackage): string | unit {
-    embedLua("local chunk, err = load(pkg.luaCode, '@' .. pkg.path); if chunk then local ok, runErr = pcall(chunk); if not ok then err = tostring(runErr) end end; __chicc_run_err = err")
+    embedLua("local chunk, err = load(pkg.luaCode, '@' .. pkg.path); if chunk then local ok, runErr = pcall(chunk); if not ok then err = tostring(runErr); package.loaded[pkg.name] = nil end end; __chicc_run_err = err")
     luaExpr("__chicc_run_err") as string | unit
 }
 
