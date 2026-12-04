@@ -1,6 +1,7 @@
 // chicc/chicc/types.chi
 package chicc/types
 import std/lang { luaExpr, embedLua }
+import std/lang.map { Map, emptyMap }
 
 // TypeId — fully qualified type identity
 type TypeId = { moduleName: string, packageName: string, name: string }
@@ -522,18 +523,31 @@ pub fn replaceVariable(t: Type, toReplace: Type, substitution: Type): Type {
     result as Type
 }
 
-// Single-pass recursive type substitution using a lookup table
-fn bulkReplace(t: Type, lookup: any): Type {
+// Single-pass recursive type substitution using a lookup table. `memo`
+// maps the nodes already replaced under the current lookup, and replaced
+// variables by key, to their results, so a type shared by many paths is
+// rebuilt once and stays shared. A result computed while a lookup entry
+// is removed differs from one computed with it, so each removal gets its
+// own memo.
+fn bulkReplace(t: Type, lookup: Map[string, Type], memo: Map[any, Type]): Type {
+    val cached: any = memo.get(t)
+    if cached != unit { return cached as Type }
     val tag = t.tag
     var result: any = t
     if tag == "var" {
         val key = "${t.name}:${t.level}"
-        val sub: any = luaExpr("lookup[key]")
+        val sub: any = lookup.get(key)
         if sub != unit {
-            // Temporarily remove from lookup to prevent infinite recursion on recursive types
-            embedLua("lookup[key] = nil")
-            result = bulkReplace(sub as Type, lookup)
-            embedLua("lookup[key] = sub")
+            val replacedVar: any = memo.get(key)
+            if replacedVar != unit {
+                result = replacedVar
+            } else {
+                // Temporarily remove from lookup to prevent infinite recursion on recursive types
+                lookup.remove(key)
+                result = bulkReplace(sub as Type, lookup, emptyMap())
+                lookup.put(key, sub as Type)
+                memo.put(key, result as Type)
+            }
         }
     } else if tag == "primitive" {
         result = t
@@ -545,7 +559,7 @@ fn bulkReplace(t: Type, lookup: any): Type {
         var fi = 1
         while fi <= len {
             val child = types[fi]
-            val replaced = bulkReplace(child, lookup)
+            val replaced = bulkReplace(child, lookup, memo)
             newTypes.push(replaced)
             if luaExpr("replaced ~= child") as bool { changed = true }
             fi = fi + 1
@@ -562,7 +576,7 @@ fn bulkReplace(t: Type, lookup: any): Type {
         while fi <= len {
             val f = fields[fi]
             val ft = f.fieldType
-            val replaced = bulkReplace(ft, lookup)
+            val replaced = bulkReplace(ft, lookup, memo)
             if luaExpr("replaced ~= ft") as bool {
                 changed = true
                 val newField = { name: f.name, fieldType: replaced }
@@ -578,31 +592,44 @@ fn bulkReplace(t: Type, lookup: any): Type {
     } else if tag == "sum" {
         val lhs = t.lhs as Type
         val rhs = t.rhs as Type
-        val newLhs = bulkReplace(lhs, lookup)
-        val newRhs = bulkReplace(rhs, lookup)
+        val newLhs = bulkReplace(lhs, lookup, memo)
+        val newRhs = bulkReplace(rhs, lookup, memo)
         if luaExpr("newLhs ~= lhs or newRhs ~= rhs") as bool {
             result = sumCreate(t.ids, newLhs, newRhs, t.typeParams)
         }
     } else if tag == "array" {
         val elem = t.elementType as Type
-        val newElem = bulkReplace(elem, lookup)
+        val newElem = bulkReplace(elem, lookup, memo)
         if luaExpr("newElem ~= elem") as bool {
             result = arrayType(newElem, t.typeParams)
         }
     } else if tag == "recursive" {
         val inner = t.innerType as Type
-        val newInner = bulkReplace(inner, lookup)
+        val v = t.variable as Type
+        // Inside, v refers to this type: instances of one generic recursive
+        // alias share v, so W[W[S]] nests a recursive type binding the same
+        // v, and an outer substitution for v must stop here.
+        val key = "${v.name}:${v.level}"
+        val shadowed: any = lookup.get(key)
+        var newInner = inner
+        if shadowed == unit {
+            newInner = bulkReplace(inner, lookup, memo)
+        } else {
+            lookup.remove(key)
+            newInner = bulkReplace(inner, lookup, emptyMap())
+            lookup.put(key, shadowed as Type)
+        }
         if luaExpr("newInner ~= inner") as bool {
-            val v = t.variable as Type
             result = recursiveType(v, newInner)
         }
     } else if tag == "poly" {
         val b = t.body as Type
-        val newBody = bulkReplace(b, lookup)
+        val newBody = bulkReplace(b, lookup, memo)
         if luaExpr("newBody ~= b") as bool {
             result = polyType(t.level, newBody)
         }
     }
+    memo.put(t, result as Type)
     result as Type
 }
 
@@ -612,13 +639,12 @@ pub fn mapType(t: Type, replacements: array[any]): Type {
     val count = replacements.size()
     if count == 0 { return t }
     // Build lookup table keyed by "name:level"
-    val lookup: any = luaExpr("{}")
-    var i = 1
-    while i <= count {
-        embedLua("local entry = replacements[i]; local v = entry.variable; lookup[v.name .. ':' .. v.level] = entry.replacement")
-        i = i + 1
+    val lookup: Map[string, Type] = emptyMap()
+    for entry in replacements {
+        val v = entry.variable as Type
+        lookup.put("${v.name}:${v.level}", entry.replacement as Type)
     }
-    bulkReplace(t, lookup)
+    bulkReplace(t, lookup, emptyMap())
 }
 
 // 5. Standard occurs check

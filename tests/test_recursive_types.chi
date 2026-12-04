@@ -68,4 +68,62 @@ test("a generic recursive alias compiles and runs") {
     }
 }
 
+// Issue #72: W uses its parameter more than once, so a W[W[...]] alias has
+// few distinct type nodes but exponentially many paths through them.
+// Unifying such aliases must not walk them path by path; the tight limit
+// fails the test when it does.
+fn nestW(depth: int, inner: string): string {
+    var s = inner
+    var i = 1
+    while i <= depth {
+        s = "W[$s]"
+        i = i + 1
+    }
+    s
+}
+
+test("recursive aliases of different periods unify in time linear in their size") {
+    withinLimits(2) {
+        val src = "type W[T] = { a: () -> T, b: () -> T }\ntype S1 = W[S1]\ntype S2 = ${nestW(10, "S2")}\nfn take(n: S1): int { 1 }\nfn pass(n: S2): int { take(n) }"
+        assertEqual(messageCodes(src), "")
+    }
+}
+
+test("a wrapper using its parameter three times unifies in linear time") {
+    withinLimits(2) {
+        val src = "type W[T] = { a: () -> T, b: () -> T, c: () -> T }\ntype S1 = W[S1]\ntype S2 = ${nestW(6, "S2")}\nfn take(n: S1): int { 1 }\nfn pass(n: S2): int { take(n) }"
+        assertEqual(messageCodes(src), "")
+    }
+}
+
+val wrappedDecls = "type S1 = { v: int, next: () -> S1 }\ntype S2 = { v: int, next: () -> { v: int, next: () -> S2 } }\ntype W[T] = { v: T, next: () -> W[T] }\n"
+
+test("a recursive wrapper around recursive aliases of different periods unifies") {
+    withinLimits(2) {
+        val src = "${wrappedDecls}fn take(n: ${nestW(2, "S2")}): int { 1 }\nfn pass(n: ${nestW(2, "S1")}): int { take(n) }"
+        assertEqual(messageCodes(src), "")
+    }
+}
+
+test("a recursive wrapper nested four times unifies") {
+    withinLimits(2) {
+        val src = "${wrappedDecls}fn take(n: ${nestW(4, "S2")}): int { 1 }\nfn pass(n: ${nestW(4, "S1")}): int { take(n) }"
+        assertEqual(messageCodes(src), "")
+    }
+}
+
+test("a recursive wrapper around structurally different aliases is rejected") {
+    withinLimits(2) {
+        val src = "${wrappedDecls}type S3 = { v: string, next: () -> S3 }\nfn take(n: ${nestW(2, "S3")}): int { 1 }\nfn pass(n: ${nestW(2, "S1")}): int { take(n) }"
+        assertEqual(messageCodes(src), "TYPE_MISMATCH")
+    }
+}
+
+test("a nested alias differing deep inside is rejected") {
+    withinLimits(2) {
+        val src = "type W[T] = { a: () -> T, b: () -> T }\ntype S1 = W[S1]\ntype S3 = ${nestW(6, "{ a: () -> S3, b: () -> int }")}\nfn take(n: S1): int { 1 }\nfn pass(n: S3): int { take(n) }"
+        assertEqual(messageCodes(src), "TYPE_MISMATCH")
+    }
+}
+
 summary()

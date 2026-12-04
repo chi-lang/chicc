@@ -10,10 +10,20 @@ chistr = dofile(rt .. "chistr.lua")
 dofile(rt .. "chi_runtime.lua")
 
 local chi_home = os.getenv("CHI_HOME") or (os.getenv("HOME") .. "/.chi")
-local sf = assert(io.open(chi_home .. "/lib/std.chim", "r"),
-    "std.chim not found — set CHI_HOME to a Chi installation")
+-- chicc.lua cannot load without the stdlib, so a broken std.chim is reported
+-- here, worded like the CLI's loadStdlib().
+local std_path = chi_home .. "/lib/std.chim"
+local function stdlib_error(msg)
+  io.stderr:write(msg, "\n")
+  os.exit(1)
+end
+local sf = io.open(std_path, "r")
+if not sf then stdlib_error("Error: cannot read " .. std_path) end
 local stdlib = sf:read("a"); sf:close()
-assert(load(stdlib, "@std.chim"))()
+local chunk, load_err = load(stdlib, "@std.chim")
+if not chunk then stdlib_error("Error loading " .. std_path .. ": " .. tostring(load_err)) end
+local ok, run_err = pcall(chunk)
+if not ok then stdlib_error("Error loading " .. std_path .. ": " .. tostring(run_err)) end
 -- Tells cliMain's loadStdlib() not to load std.chim a second time.
 _CHI_STDLIB_LOADED = true
 
@@ -25,8 +35,7 @@ local code = f:read("a"); f:close()
 assert(load(code, "@chicc.lua"))()
 arg = saved_arg
 
--- The entry point was suppressed, so the convenience globals it would
--- define (cliMain, compileToLua, ...) are absent; reach into the packages.
+-- chicc.lua defines no globals; its entry points live in the packages.
 local _CLI = package.loaded['chicc/cli']
 local _COMPILER = package.loaded['chicc/compiler']
 

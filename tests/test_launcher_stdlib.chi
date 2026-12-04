@@ -1,0 +1,71 @@
+import chicc/test_util { test, assertEqual, assertTrue, assertFalse, summary }
+import std/lang { luaExpr }
+import std/io.file { writeString, readString }
+
+// run_chicc.lua loads std.chim before chicc.lua, so a broken CHI_HOME has to
+// be reported by the launcher itself; these tests run it as a subprocess.
+
+fn sh(cmd: string): string {
+    luaExpr("(function() local p = io.popen(cmd); local o = p:read('*a'); p:close(); return o end)()") as string
+}
+
+fn fileExists(path: string): bool {
+    sh("test -e '$path' && echo yes || echo no") == "yes\n"
+}
+
+type LauncherResult = { code: string, out: string, err: string }
+
+fn runLauncher(dir: string, chiHome: string, args: string): LauncherResult {
+    val code = sh("CHI_HOME='$chiHome' ./run_chicc.sh $args >'$dir/out' 2>'$dir/err'; echo \$?")
+    { code: code.trim(), out: readString("$dir/out"), err: readString("$dir/err") }
+}
+
+fn withTempDir(body: (string) -> unit) {
+    val dir = sh("mktemp -d").trim()
+    writeString("$dir/ok.chi", "println(\"ok\")\n")
+    body(dir)
+    sh("rm -rf '$dir'")
+}
+
+// Each broken setup must fail every command the same way, before chicc.lua
+// runs: exit 1, no stdout, `expected` as the only stderr line.
+fn assertLauncherRejects(dir: string, chiHome: string, expected: string) {
+    for args in ["'$dir/ok.chi'", "compile '$dir/ok.chi'", "--version"] {
+        val r = runLauncher(dir, chiHome, args)
+        assertEqual(r.code, "1")
+        assertEqual(r.out, "")
+        assertEqual(r.err, "$expected\n")
+        assertFalse(r.err.contains("stack traceback"))
+    }
+    assertFalse(fileExists("$dir/ok.lua"))
+}
+
+test("launcher reports a missing std.chim without a traceback") {
+    withTempDir { dir ->
+        val home = "$dir/home"
+        sh("mkdir -p '$home/lib'")
+        assertLauncherRejects(dir, home, "Error: cannot read $home/lib/std.chim")
+    }
+}
+
+test("launcher reports a std.chim that does not parse without a traceback") {
+    withTempDir { dir ->
+        val home = "$dir/home"
+        sh("mkdir -p '$home/lib'")
+        writeString("$home/lib/std.chim", "this is not lua\n")
+        val r = runLauncher(dir, home, "--version")
+        assertTrue(r.err.startsWith("Error loading $home/lib/std.chim: std.chim:1:"))
+        assertLauncherRejects(dir, home, r.err.trim())
+    }
+}
+
+test("launcher reports a std.chim that throws without a traceback") {
+    withTempDir { dir ->
+        val home = "$dir/home"
+        sh("mkdir -p '$home/lib'")
+        writeString("$home/lib/std.chim", "error('boom')\n")
+        assertLauncherRejects(dir, home, "Error loading $home/lib/std.chim: std.chim:1: boom")
+    }
+}
+
+summary()
