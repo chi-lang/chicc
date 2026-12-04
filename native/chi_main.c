@@ -142,7 +142,7 @@ static int load_compiler(lua_State *L) {
     lua_pushnil(L);
     lua_setglobal(L, "arg");
 
-    /* Load chicc — loads per-package modules and sets global exports */
+    /* Load chicc — registers its packages in package.loaded */
     if (load_embedded(L, luaJIT_BC_chicc, luaJIT_BC_chicc_SIZE,
                       "chicc") != 0)
         return -1;
@@ -332,7 +332,12 @@ int main(int argc, char **argv) {
 
         /* Forward all arguments to cliMain */
         create_arg_table(L, argc, argv);
-        lua_getglobal(L, "cliMain");
+        lua_getglobal(L, "package");
+        lua_getfield(L, -1, "loaded");
+        lua_getfield(L, -1, "chicc/cli");
+        lua_getfield(L, -1, "cliMain");
+        lua_replace(L, -4);
+        lua_pop(L, 2);
         lua_getglobal(L, "arg");
         if (lua_pcall(L, 1, 1, 0) != 0) {
             fprintf(stderr, "Error: %s\n", lua_tostring(L, -1));

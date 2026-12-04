@@ -78,4 +78,15 @@ test("a compiler function is reachable through an explicit import") {
     assertEqual(pkg.s, "foo")
 }
 
+test("the chicc.lua entry footer defines no globals a program can see") {
+    val names = ["cliMain", "compileFile", "runFile", "runRepl", "loadStdlib", "compileToLua", "newLuaCompilationEnv", "newReplCompilationEnv", "compileReplLine"]
+    var src = "package test/n2f\nimport std/lang { luaExpr }\n"
+    var expected = ""
+    for name in names {
+        src = src + "println(luaExpr(\"'$name=' .. type($name)\"))\n"
+        expected = expected + "$name=nil\n"
+    }
+    assertEqual(runInLauncher(src), expected)
+}
+
 summary()
