@@ -1024,11 +1024,12 @@ fn parseIfElseExpr(p: Parser): ParseAst {
     skipNewlines(p)
     val thenBody = parseBlockFwd(p)
     // `else` may follow on a later line; without it the newline must stay
-    // so the next line is a new statement, not an operand of this `if`
+    // so the next line is a new statement, not an operand of this `if`.
+    // `else ->` is the default case of an enclosing `when`, not our else.
     val afterThen = p.pos
     skipNewlines(p)
     var elseBody: any = unit
-    if peek(p) == TK_ELSE {
+    if peek(p) == TK_ELSE && p.tokens[p.pos + 1].kind != TK_ARROW {
         advance(p) // consume 'else'
         skipNewlines(p)
         if peek(p) == TK_IF {
