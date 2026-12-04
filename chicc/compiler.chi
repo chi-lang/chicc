@@ -262,6 +262,10 @@ fn markUsedWalkImpl(expr: any) {
             if used { inner.used = true }
             markUsedWalk(inner)
         }
+    } else if kind == "annotation" {
+        val inner: any = expr.castExpr
+        if expr.used { inner.used = true }
+        markUsedWalk(inner)
     } else if kind == "is" {
         val used = luaExpr("expr.used == true") as bool
         val inner = luaExpr("expr.castExpr") as any
