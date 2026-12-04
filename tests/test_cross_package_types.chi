@@ -62,4 +62,55 @@ test("is tells imported variants apart") {
     }
 }
 
+// A UFCS call on a receiver of a recursive type finds the fn in the package
+// that defines the type, whatever expression gives the receiver (issue #81).
+// Both packages export `total`, so only the type's package can decide.
+loadPackage("package t81/tree\ntype Tree = { value: int, kids: array[Tree] }\npub fn total(t: Tree): int { t.value }\npub fn mkTree(): Tree { { value: 7, kids: [] } }")
+loadPackage("package t81/cart\npub fn total(c: { value: int }): int { c.value * 100 }")
+
+fn runTotal(pkgName: string, body: string): any {
+    loadPackage("package t81/$pkgName\nimport t81/tree { Tree, mkTree }\nval t: any = { value: 7, kids: [] }\n$body")
+    luaExpr("package.loaded['t81/' .. pkgName].r")
+}
+
+test("UFCS on a cast to a recursive type") {
+    withinLimits(30) {
+        assertEqual(runTotal("cast", "pub val r = (t as Tree).total()"), 7)
+    }
+}
+
+test("UFCS on an annotated binding of a recursive type") {
+    withinLimits(30) {
+        assertEqual(runTotal("annotated", "val v: Tree = t as Tree\npub val r = v.total()"), 7)
+    }
+}
+
+test("UFCS on a parameter of a recursive type") {
+    withinLimits(30) {
+        assertEqual(runTotal("param", "fn f(x: Tree): int { x.total() }\npub val r = f(t as Tree)"), 7)
+    }
+}
+
+test("UFCS on inferred receivers of a recursive type") {
+    withinLimits(30) {
+        assertEqual(runTotal("inferred", "val v = t as Tree\npub val r = v.total()"), 7)
+        assertEqual(runTotal("returned", "pub val r = mkTree().total()"), 7)
+        assertEqual(runTotal("element", "val p = { value: 1, kids: [t as Tree] } as Tree\npub val r = p.kids[1].total()"), 7)
+    }
+}
+
+test("a missing member of a recursive type is still MEMBER_NOT_FOUND") {
+    withinLimits(30) {
+        assertEqual(messageCodes("package t81/missing\nimport t81/tree { Tree }\nval t: any = { value: 7, kids: [] }\nval r = (t as Tree).nope()"), "MEMBER_NOT_FOUND")
+    }
+}
+
+test("UFCS on a chicc/types Type finds typeEquals without importing it") {
+    withinLimits(30) {
+        loadPackage("package t81/types\nimport chicc/types { Type, tUnit }\nval t: any = tUnit\nfn f(x: Type): bool { x.typeEquals(tUnit) }\npub val a = (t as Type).typeEquals(tUnit)\npub val b = f(t as Type)")
+        assertEqual(luaExpr("package.loaded['t81/types'].a") as bool, true)
+        assertEqual(luaExpr("package.loaded['t81/types'].b") as bool, true)
+    }
+}
+
 summary()
