@@ -35,8 +35,7 @@ local code = f:read("a"); f:close()
 assert(load(code, "@chicc.lua"))()
 arg = saved_arg
 
--- The entry point was suppressed, so the convenience globals it would
--- define (cliMain, compileToLua, ...) are absent; reach into the packages.
+-- chicc.lua defines no globals; its entry points live in the packages.
 local _CLI = package.loaded['chicc/cli']
 local _COMPILER = package.loaded['chicc/compiler']
 

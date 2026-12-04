@@ -10198,15 +10198,15 @@ return __P_
 -- chicc entry point
 local _CLI = package.loaded['chicc/cli']
 local _COMPILER = package.loaded['chicc/compiler']
-cliMain = _CLI.cliMain
-compileFile = _CLI.compileFile
-runFile = _CLI.runFile
-runRepl = _CLI.runRepl
-loadStdlib = _CLI.loadStdlib
-compileToLua = _COMPILER.compileToLua
-newLuaCompilationEnv = _COMPILER.newLuaCompilationEnv
-newReplCompilationEnv = _COMPILER.newReplCompilationEnv
-compileReplLine = _COMPILER.compileReplLine
+local cliMain = _CLI.cliMain
+local compileFile = _CLI.compileFile
+local runFile = _CLI.runFile
+local runRepl = _CLI.runRepl
+local loadStdlib = _CLI.loadStdlib
+local compileToLua = _COMPILER.compileToLua
+local newLuaCompilationEnv = _COMPILER.newLuaCompilationEnv
+local newReplCompilationEnv = _COMPILER.newReplCompilationEnv
+local compileReplLine = _COMPILER.compileReplLine
 
 if arg then
   local exitCode = cliMain(arg)
