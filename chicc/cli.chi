@@ -9,6 +9,7 @@ import std/io.file { File, readString, open, close, write }
 import std/lang.map { Map, emptyMap, fromRecord, remove }
 import chicc/compiler { newLuaCompilationEnv, newReplCompilationEnv, compileToLua, compileReplLine, commitReplLine, saveReplMetadata, restoreReplMetadata, formatMessage, ReplNamedFn }
 import chicc/emitter { luaName }
+import chicc/version { chiVersion }
 import chicc/types { Type, sumListTypes, typeEquals, typeToStringByName, unfoldRecursive, variantNameOf, tAny, tInt, tFloat, tBool, tString, tUnit }
 
 // ============================================================================
@@ -190,8 +191,6 @@ fn hasExtension(path: string, ext: string): bool {
 // ============================================================================
 // Usage help
 // ============================================================================
-
-val CHI_VERSION = "0.3.0"
 
 fn printUsage(out: (string) -> unit) {
     out("Usage: chi <command> [options] [file]")
@@ -528,9 +527,9 @@ pub fn cliMain(args: any): int {
     if firstArg == "--version" {
         val isNative = luaExpr("_CHI_NATIVE == true") as bool
         if isNative {
-            println("chi $CHI_VERSION (native)")
+            println("chi $chiVersion (native)")
         } else {
-            println("chi $CHI_VERSION")
+            println("chi $chiVersion")
         }
         return 0
     }

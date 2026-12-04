@@ -9,6 +9,7 @@ on:
       - .github/workflows/release.yml
       - .github/actions/toolchain/**
       - native/**
+      - stage0
       - runtime/**
       - Makefile
       - compile.chi
@@ -25,16 +26,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Tag matches CHI_VERSION
-        if: github.event_name == 'push'
-        run: |
-          version=$(sed -n 's/^val CHI_VERSION = "\(.*\)"$/\1/p' chicc/cli.chi)
-          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
-            echo "Tag $GITHUB_REF_NAME does not match CHI_VERSION $version in chicc/cli.chi"
-            exit 1
-          fi
+        with:
+          # The compiler's version comes from `git describe`, which needs the tags.
+          fetch-depth: 0
       - uses: ./.github/actions/toolchain
-      - run: make verify CHI=./run_chicc.sh
+      - run: make verify
+      - name: Version matches the tag
+        if: github.event_name == 'push'
+        run: test "$(./run_chicc.sh --version)" = "chi ${GITHUB_REF_NAME#v}"
       - run: cp "$CHI_HOME/lib/std.chim" std.chim
       - uses: actions/upload-artifact@v4
         with:
@@ -69,6 +68,9 @@ jobs:
       - name: Smoke test
         run: |
           native/chi --version
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            test "$(native/chi --version)" = "chi ${GITHUB_REF_NAME#v} (native)"
+          fi
           printf 'package demo/app\nprintln("hello")\n' > "$RUNNER_TEMP/hello.chi"
           test "$(native/chi "$RUNNER_TEMP/hello.chi")" = hello
       - run: tar -czf ${{ matrix.asset }}.tar.gz -C native chi

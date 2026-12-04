@@ -30,7 +30,7 @@ _CHI_STDLIB_LOADED = true
 -- Load chicc.lua with its entry point suppressed (it fires on `arg`)
 local saved_arg = arg
 arg = nil
-local f = assert(io.open(CHICC_DIR .. "/chicc.lua", "r"))
+local f = assert(io.open(os.getenv("CHICC_LUA") or (CHICC_DIR .. "/chicc.lua"), "r"))
 local code = f:read("a"); f:close()
 assert(load(code, "@chicc.lua"))()
 arg = saved_arg

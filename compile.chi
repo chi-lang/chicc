@@ -12,7 +12,7 @@ fn build() {
     println("Building chicc self-hosting compiler...")
 
     val sourceFiles = [
-        "chicc/messages.chi", "chicc/source.chi", "chicc/token.chi",
+        "chicc/version.chi", "chicc/messages.chi", "chicc/source.chi", "chicc/token.chi",
         "chicc/types.chi", "chicc/util.chi", "chicc/ast.chi",
         "chicc/parse_ast.chi", "chicc/type_writer.chi", "chicc/emitter.chi",
         "chicc/lexer.chi", "chicc/parser.chi", "chicc/symbols.chi",

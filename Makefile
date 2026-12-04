@@ -11,8 +11,10 @@
 #   make distclean    Full clean + remove .cache and native build
 #   make install      Install native binary to CHI_HOME/bin
 #
+# chicc.lua is built by the seed compiler: the chicc.lua and std.chim of the
+# GitHub release named in stage0, downloaded into .stage0/.
+#
 # Environment variables:
-#   CHI              Compiler to use (default: chi)
 #   CHI_HOME         Installation directory (required for native builds)
 
 .PHONY: all build test test-% native verify clean distclean install help
@@ -20,18 +22,40 @@
 # Default target
 all: chicc.lua
 
-# Defaults
-CHI ?= chi
 SHELL := /bin/bash
+
+SEED_VERSION := $(shell sed -n 's/^version=//p' stage0)
+SEED_DIR     := $(CURDIR)/.stage0/$(SEED_VERSION)
+SEED_URL     := https://github.com/chi-lang/chicc/releases/download/$(SEED_VERSION)
+# The seed runs on the stdlib of its own release.
+SEED         := CHI_HOME=$(SEED_DIR) CHICC_LUA=$(SEED_DIR)/chicc.lua ./run_chicc.sh
+
+CHI_VERSION := $(shell git describe --tags --match 'v*' --always --dirty 2>/dev/null | sed 's/^v//')
+ifeq ($(CHI_VERSION),)
+CHI_VERSION := unknown
+endif
 
 # ============================================================================
 # Build chicc.lua
 # ============================================================================
 
-chicc.lua: compile.chi
-	@echo "Building chicc.lua..."
-	$(CHI) compile.chi
+chicc.lua: compile.chi $(wildcard chicc/*.chi) chicc/version.chi stage0 $(SEED_DIR)/chicc.lua
+	@echo "Building chicc.lua with seed $(SEED_VERSION)..."
+	$(SEED) compile.chi
 	@echo "✓ chicc.lua built successfully"
+
+$(SEED_DIR)/chicc.lua:
+	@echo "Downloading seed compiler $(SEED_VERSION)..."
+	mkdir -p $(SEED_DIR)/lib
+	curl -fsSL $(SEED_URL)/std.chim -o $(SEED_DIR)/lib/std.chim
+	curl -fsSL $(SEED_URL)/chicc.lua -o $@.tmp
+	mv $@.tmp $@
+
+# Rewritten only when the version changes, so chicc.lua is not rebuilt for nothing.
+.PHONY: FORCE
+chicc/version.chi: FORCE
+	@printf 'package chicc/version\n\npub val chiVersion = "%s"\n' '$(CHI_VERSION)' > $@.tmp
+	@if cmp -s $@.tmp $@; then rm $@.tmp; else mv $@.tmp $@; fi
 
 .PHONY: build
 build: chicc.lua
@@ -91,7 +115,7 @@ clean:
 .PHONY: distclean
 distclean: clean
 	@echo "Full clean (including cache and native builds)..."
-	rm -rf .cache
+	rm -rf .cache .stage0 chicc/version.chi
 	$(MAKE) -C native distclean 2>/dev/null || true
 	@echo "✓ Project cleaned"
 

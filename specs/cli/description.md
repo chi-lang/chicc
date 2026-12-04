@@ -85,10 +85,10 @@ This is the primary way to run Chi programs.
 
 `--version` prints the compiler version:
 
-- `chi 0.2.0 (native)` — when running the native binary
-- `chi 0.2.0` — when running via LuaJIT directly
+- `chi 0.3.0 (native)` — when running the native binary
+- `chi 0.3.0` — when running via LuaJIT directly
 
-The version is defined in `cli.chi`. The native C launcher sets a `_CHI_NATIVE` global that controls the suffix.
+The version comes from the git tag of the built commit: a build of tag `v0.3.0` reports `0.3.0`. Any other build reports `git describe` output instead, e.g. `0.3.0-4-g1a2b3c4`, with `-dirty` when tracked files were modified, or the bare commit hash in a clone without tags. The native C launcher sets a `_CHI_NATIVE` global that controls the suffix.
 
 ## Architecture
 
