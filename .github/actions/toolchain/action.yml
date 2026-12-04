@@ -1,0 +1,16 @@
+name: Chi toolchain
+description: Install LuaJIT (Linux) and the pinned stdlib into $CHI_HOME/lib.
+runs:
+  using: composite
+  steps:
+    - if: runner.os == 'Linux'
+      shell: bash
+      run: sudo apt-get update -qq && sudo apt-get install -y -qq luajit
+    - shell: bash
+      env:
+        # std.chim is compiled Lua and compile.chi uses its compileModules, so its
+        # version affects the generated chicc.lua. Bump deliberately.
+        STDLIB_SHA: 37cb4055458677c60017cb7632cfe4287f9c86f2
+      run: |
+        mkdir -p "$CHI_HOME/lib"
+        curl -fsSL "https://raw.githubusercontent.com/chi-lang/stdlib/$STDLIB_SHA/std.chim" -o "$CHI_HOME/lib/std.chim"

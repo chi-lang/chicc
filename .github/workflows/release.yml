@@ -1,0 +1,110 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  # Builds the release files without publishing, to test changes to the build.
+  pull_request:
+    paths:
+      - .github/workflows/release.yml
+      - .github/actions/toolchain/**
+      - native/**
+      - runtime/**
+      - Makefile
+      - compile.chi
+      - fixed_point_verification.sh
+      - run_chicc.sh
+      - run_chicc.lua
+
+env:
+  CHI_HOME: ${{ github.workspace }}/.chi-home
+
+jobs:
+  compiler:
+    name: chicc.lua
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tag matches CHI_VERSION
+        if: github.event_name == 'push'
+        run: |
+          version=$(sed -n 's/^val CHI_VERSION = "\(.*\)"$/\1/p' chicc/cli.chi)
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "Tag $GITHUB_REF_NAME does not match CHI_VERSION $version in chicc/cli.chi"
+            exit 1
+          fi
+      - uses: ./.github/actions/toolchain
+      - run: make verify CHI=./run_chicc.sh
+      - run: cp "$CHI_HOME/lib/std.chim" std.chim
+      - uses: actions/upload-artifact@v4
+        with:
+          name: compiler
+          path: |
+            chicc.lua
+            std.chim
+
+  native:
+    name: chi (${{ matrix.asset }})
+    needs: compiler
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        include:
+          - os: ubuntu-latest
+            asset: chi-linux-x86_64
+          - os: macos-latest
+            asset: chi-macos-arm64
+    env:
+      # Without it the binary requires the runner's macOS version.
+      MACOSX_DEPLOYMENT_TARGET: '11.0'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: compiler
+      - run: |
+          mkdir -p "$CHI_HOME/lib"
+          mv std.chim "$CHI_HOME/lib/std.chim"
+      - run: make -C native
+      - name: Smoke test
+        run: |
+          native/chi --version
+          printf 'package demo/app\nprintln("hello")\n' > "$RUNNER_TEMP/hello.chi"
+          test "$(native/chi "$RUNNER_TEMP/hello.chi")" = hello
+      - run: tar -czf ${{ matrix.asset }}.tar.gz -C native chi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.asset }}
+          path: ${{ matrix.asset }}.tar.gz
+
+  publish:
+    name: Publish
+    if: github.event_name == 'push'
+    needs: [compiler, native]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Release notes from CHANGELOG.md
+        run: |
+          version=${GITHUB_REF_NAME#v}
+          awk -v h="## [$version]" '
+            index($0, h) == 1 { found = 1; next }
+            found && /^## \[/ { exit }
+            found { print }
+          ' CHANGELOG.md > notes.md
+          if ! grep -q '[^[:space:]]' notes.md; then
+            echo "CHANGELOG.md has no section for $version"
+            exit 1
+          fi
+          # Issue link definitions live at the end of the file, outside any section.
+          { echo; grep -E '^\[[^]]+\]: ' CHANGELOG.md; } >> notes.md
+      - run: cd dist && sha256sum -- * > SHA256SUMS
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/* --title "chicc ${GITHUB_REF_NAME#v}" --notes-file notes.md --verify-tag
