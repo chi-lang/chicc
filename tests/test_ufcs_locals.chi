@@ -77,7 +77,7 @@ test("a local shadowed by an inner one of another type is not called") {
     val msgs: array[any] = result.messages
     assertTrue(msgs.size() > 0)
     if msgs.size() > 0 {
-        assertEqual(msgs[1].code, "MEMBER_NOT_FOUND")
+        assertEqual(msgs[1].code, "SHADOWED_NAME")
     }
 }
 
@@ -88,7 +88,7 @@ test("a package function shadowed by an outer local is not called when an inner 
     val msgs: array[any] = result.messages
     assertTrue(msgs.size() > 0)
     if msgs.size() > 0 {
-        assertEqual(msgs[1].code, "MEMBER_NOT_FOUND")
+        assertEqual(msgs[1].code, "SHADOWED_NAME")
     }
 }
 

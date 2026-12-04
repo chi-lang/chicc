@@ -4,7 +4,7 @@ import std/lang { luaExpr, embedLua }
 import chicc/types { Type, TypeId, RecordField, tUnit, tBool, tInt, tFloat, tString, tAny, typeEquals, sumCreate, sumType, recordType, arrayType, functionType, polyType, mapType, intTypeId, floatTypeId, unfoldRecursive, typeToString, instantiate, sumListTypes }
 import chicc/source { Section, toCodePoint, sectionCodePoint }
 import chicc/ast { Expr, Target, DotTarget, localFnRunEnd, variableAccessExpr, localTarget, packageTarget, setExprType, setExprDotTarget, fieldDotTarget }
-import chicc/messages { notAFunction, groupMemberShadowsName }
+import chicc/messages { notAFunction, groupMemberShadowsName, ufcsTargetShadowed }
 import std/lang.map { emptyMap }
 import chicc/unification { unify, unifyWithUf, ufNew, ufResolve, ufAllBindings, ufLowerAbove, newConstraint }
 import chicc/inference_context { icFreshVariable, icGetTargetType, icWithNewLocalScope, icDefineLocalSymbol, icUpdateSymbolType, icListLocalFunctionsForType, icFittingLocalShadowed, icListCurrentPackageFunctionsForType, icListTypesPackageFunctionsForType, icListAllLoadedFunctionsForType }
@@ -764,6 +764,10 @@ fn typeTermImpl(term: any, level: int, constraints: any): Type {
             faResult
         } else {
             // UFCS: look for functions
+            if icFittingLocalShadowed(fieldName, finalReceiverType, unit) {
+                val msg = ufcsTargetShadowed(fieldName, sectionCodePoint(memberSection as Section | unit))
+                embedLua("error(msg)")
+            }
             val fn_: any = resolveUfcs(fieldName, finalReceiverType, unit)
             // The call would silently switch from its outer target to a later
             // group member
