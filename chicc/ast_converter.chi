@@ -574,7 +574,6 @@ fn convertNamedFnBody(node: any, sig: FnSignature, fnTarget: Target, pkg: any, t
     val args = node.paFormalArguments()
     val funcBodyNode: any = node.paFuncBody()
     val paramTypes = sig.paramTypes
-    val returnType = sig.returnType
     val funcType = sig.funcType
     val defaultArgCount = sig.defaultArgCount
     val argCount = args.size()
@@ -618,29 +617,12 @@ fn convertNamedFnBody(node: any, sig: FnSignature, fnTarget: Target, pkg: any, t
     val body: any = convert(funcBodyNode, pkg, tables)
     currentTypeLevel = currentTypeLevel - 1
 
-    // If the return type is a function type and the body ends with a block,
-    // convert that trailing block to a zero-arg lambda.
-    // In Chi, { ... } without -> in expression position is a zero-arg lambda
-    // when the context expects a function type (e.g. fn foo(): () -> int { { 42 } })
-    val retTag = luaExpr("returnType.tag") as string
-    if retTag == "fn" {
-        val bodyKind = luaExpr("body.kind") as string
-        if bodyKind == "block" {
-            val bodyCount = luaExpr("#body.blockBody") as int
-            if bodyCount > 0 {
-                val lastExpr = luaExpr("body.blockBody[bodyCount]") as any
-                val lastKind = luaExpr("lastExpr.kind") as string
-                if lastKind == "block" {
-                    val lambdaRetVar = variableType("_ret", effectiveTypeLevel())
-                    val lambdaType = functionType([lambdaRetVar] as array[Type], [] as array[string], 0)
-                    val lambdaParams: array[FnParam] = []
-                    val lambdaSec = luaExpr("lastExpr.section") as any
-                    val lambdaFn: any = fnExpr(lambdaParams, unit, lastExpr as Expr, lambdaSec as Section | unit)
-                    setExprType(lambdaFn as Expr, lambdaType as Type | unit)
-                    lambdaFn.expectedType = returnType
-                    embedLua("body.blockBody[bodyCount] = lambdaFn")
-                }
-            }
+    // A lambda ending the body is checked against the declared function
+    // result, so a `() -> unit` result discards the lambda's value (ADR 0001).
+    if sig.returnType.tag == "fn" && body.kind == "block" {
+        val stmts = body.blockBody as array[any]
+        if stmts.size() > 0 && stmts[stmts.size()].kind == "fn" {
+            stmts[stmts.size()].expectedType = sig.returnType
         }
     }
 
@@ -705,40 +687,7 @@ fn convertFnCallImpl(node: any, pkg: any, tables: any): Expr {
         i = i + 1
     }
 
-    val calleeTag = calleeNode.paTag()
-
-    // Wrap block arguments in zero-arg lambdas
-    // When a block { ... } is passed as a function argument, it should be treated
-    // as a zero-arg lambda { -> ... } (thunk), not as a bare block expression.
-    var wi = 1
-    val wCount = convertedArgs.size()
-    while wi <= wCount {
-        val arg: any = convertedArgs[wi]
-        val argKind = luaExpr("arg.kind") as string
-        if argKind == "block" {
-            val emptyParams: array[FnParam] = []
-            val blockSec: any = luaExpr("arg.section") as any
-            val wrappedFn = fnExpr(emptyParams, unit, arg as Expr, blockSec as Section | unit)
-            embedLua("convertedArgs[wi] = wrappedFn")
-        }
-        wi = wi + 1
-    }
-
-    // Wrap block callee in zero-arg lambda (IIFE pattern: { ... }())
-    // When a block is immediately invoked with no arguments, treat it as a thunk.
-    var wrappedCallee: any = callee
-    if calleeTag == "ParseBlock" {
-        if argCount == 0 {
-            val calleeKind = luaExpr("callee.kind") as string
-            if calleeKind == "block" {
-                val emptyParams: array[FnParam] = []
-                val calleeSec: any = luaExpr("callee.section") as any
-                wrappedCallee = fnExpr(emptyParams, unit, callee as Expr, calleeSec as Section | unit)
-            }
-        }
-    }
-
-    fnCallExpr(wrappedCallee as Expr, convertedArgs as array[Expr], sec as Section | unit)
+    fnCallExpr(callee as Expr, convertedArgs as array[Expr], sec as Section | unit)
 }
 
 convertFnCall = convertFnCallImpl
