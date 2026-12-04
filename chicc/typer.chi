@@ -835,10 +835,11 @@ fn typeTermImpl(term: any, level: int, constraints: any): Type {
         } else {
             icFreshVariable(level + 1)
         }
-        // A fn sees its own name in its body. Package-level fns are already
-        // defined, before any body is typed.
+        // A fn sees its own name in its body, generalized so that it can call
+        // itself at other types. Package-level fns are already defined, before
+        // any body is typed.
         if term.isNamedFn && term.target.tag == "local" {
-            icDefineLocalSymbol(term.declName, expectedType)
+            icDefineLocalSymbol(term.declName, polyType(level, expectedType as Type))
         }
         val value = term.value as any
         if value.kind == "fn" && expectedType.tag == "fn" {
