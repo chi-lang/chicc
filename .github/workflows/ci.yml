@@ -41,6 +41,12 @@ jobs:
       SHARDS: 4
     steps:
       - uses: actions/checkout@v4
+      # test_parser_compat parses the golden corpus from ./golden
+      - uses: actions/checkout@v4
+        with:
+          repository: chi-lang/golden
+          ref: 018e349c10d4e79157047da589d66724ebb6d719
+          path: golden
       - name: Install toolchain
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq luajit
