@@ -1263,17 +1263,11 @@ fn topLevelWrappable(expr: Expr): bool {
     wrappableKind && containsRawLuaCall(expr, true) == false
 }
 
-pub fn emitProgram(prog: Program, emitModule: bool): string {
-    val st = newState(prog)
-    st.trackSourceLines = emitModule
-    val progMod = prog.packageDef.moduleName
-    val progPkg = prog.packageDef.packageName
-    val packageQualifier = "$progMod/$progPkg"
-
-    if emitModule {
-        emit(st, "local _chi_line_map={};local function _chi_run()")
-    }
-
+// Registers the package and the descriptors of its symbols and types in
+// package.loaded, as `__P_`, `__S_` and `__T_`.
+fn emitPackageHeader(st: EmitterState) {
+    val prog = st.program
+    val packageQualifier = "${prog.packageDef.moduleName}/${prog.packageDef.packageName}"
     emit(st, "local __P_ = package.loaded['$packageQualifier'] or {_package={},_types={}};")
     emit(st, "package.loaded['$packageQualifier'] = __P_;")
     emit(st, "local __S_ = __P_._package;")
@@ -1281,19 +1275,32 @@ pub fn emitProgram(prog: Program, emitModule: bool): string {
 
     emitPackageInfo(st)
 
-    // Type aliases
-    val aliases = prog.typeAliases
-    val aliasCount = luaExpr("#aliases") as int
-    var ai = 1
-    while ai <= aliasCount {
-        val alias = luaExpr("aliases[ai]") as any
-        val aliasName = luaName(luaExpr("alias.typeId.name") as string)
-        val aliasType = luaExpr("alias.aliasType") as any
-        val aliasTypeId = luaExpr("alias.typeId") as any
+    for alias in prog.typeAliases {
+        val aliasName = luaName(alias.typeId.name)
+        val aliasType = alias.aliasType
+        val aliasTypeId = alias.typeId
         val encoded = luaExpr("require('chicc/type_writer').encodeTypeWithContext(aliasType, aliasTypeId)") as string
         emit(st, "__T_.$aliasName='$encoded';")
-        ai = ai + 1
     }
+}
+
+// Lua that makes the package's symbols and types known to the compiler
+// without running its code.
+pub fn emitPackageMetadata(prog: Program): string {
+    val st = newState(prog)
+    emitPackageHeader(st)
+    toString(st.sb)
+}
+
+pub fn emitProgram(prog: Program, emitModule: bool): string {
+    val st = newState(prog)
+    st.trackSourceLines = emitModule
+
+    if emitModule {
+        emit(st, "local _chi_line_map={};local function _chi_run()")
+    }
+
+    emitPackageHeader(st)
 
     // Requires (after _package and _types to avoid circular deps)
     collectRequires(st)

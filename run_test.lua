@@ -41,7 +41,7 @@ end
 
 -- std eval compiles through it.
 chi_compile = function(source)
-  local result = compiler.compileToLua(source, compiler.newLuaCompilationEnv())
+  local result = compiler.compileToLua(source, package.loaded['chicc/cli'].newEvalCompilationEnv())
   if result and result.luaCode then return result.luaCode end
   local parts = messagesOf(result)
   if #parts == 0 then return nil, "unknown compilation error" end

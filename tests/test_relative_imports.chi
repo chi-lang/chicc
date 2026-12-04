@@ -1,0 +1,282 @@
+import chicc/test_util { test, assertEqual, assertTrue, assertFalse, summary }
+import chicc/compiler { compileToLua, newLuaCompilationEnv, formatMessage, newRelativeImports, withRelativeImports, RelativeImports, RelativePackage }
+import chicc/lexer { tokenize }
+import chicc/parser { newParser, parseSingleImport }
+import chicc/cli { runFile, compileFile }
+import std/lang { luaExpr, embedLua, loadLuaCode }
+import std/lang.map { Map, emptyMap, put, get, has }
+import std/io.file { writeString, readString }
+
+// Relative imports over in-memory files. package.loaded keeps what earlier
+// tests loaded, so each test uses its own folder and package names.
+
+type Session = { imports: RelativeImports, reads: array[string], loads: array[string] }
+type SourceFile = { path: string, source: string }
+
+// Relative imports reading `files` (paths relative to `folder`) and running
+// each package as soon as it compiles, like the REPL does.
+fn sessionIn(folder: string, files: array[SourceFile]): Session {
+    sessionFrom(folder, "", files)
+}
+
+// A session compiling `entryFile` first.
+fn sessionFrom(folder: string, entryFile: string, files: array[SourceFile]): Session {
+    val contents: Map[string, string] = emptyMap()
+    for f in files {
+        contents.put("$folder${f.path}", f.source)
+    }
+    val reads: array[string] = []
+    val loads: array[string] = []
+    val imports = newRelativeImports({
+        folder: folder,
+        entryFile: entryFile,
+        readFile: { path: string ->
+            reads.push(path)
+            if contents.has(path) { contents.get(path) } else { unit }
+        },
+        loadPackage: { pkg: RelativePackage ->
+            loads.push(pkg.name)
+            loadLuaCode(pkg.luaCode)()
+            unit
+        }
+    })
+    { imports: imports, reads: reads, loads: loads }
+}
+
+fn compileIn(s: Session, src: string): any {
+    compileToLua(src, withRelativeImports(newLuaCompilationEnv(), s.imports))
+}
+
+fn messagesOf(result: any): string {
+    (result.messages as array[any]).map { m -> formatMessage(m) }.joinToStringWithSeparator(" | ")
+}
+
+// Field `r` of the package `src` compiles to.
+fn runIn(s: Session, src: string): any {
+    val result = compileIn(s, src)
+    assertEqual(messagesOf(result), "")
+    val pkg: any = loadLuaCode(result.luaCode as string)()
+    pkg.r
+}
+
+// ============================================================================
+// Syntax
+// ============================================================================
+
+test("import ./PACKAGE parses with module '.'") {
+    val src = "import ./lang.extra as e { a, b as c }\n"
+    val imp = parseSingleImport(newParser(tokenize(src), src))
+    assertEqual(imp.moduleName, ".")
+    assertEqual(imp.packageName, "lang.extra")
+    assertEqual(imp.packageAlias, "e")
+    assertEqual(imp.entries.size(), 2)
+    assertEqual(imp.entries[2].alias, "c")
+}
+
+// ============================================================================
+// Resolution
+// ============================================================================
+
+test("files without package declarations import each other as module user") {
+    val s = sessionIn("rel1/", [{ path: "rel1util.chi", source: "pub fn chars1(s: string): int { s.len() }" }])
+    val r = runIn(s, "import ./rel1util { chars1 }\nval r = chars1(\"abc\")")
+    assertEqual(r, 3)
+    assertEqual(s.loads.joinToStringWithSeparator(","), "user/rel1util")
+}
+
+test("the importing file's module names the package") {
+    val s = sessionIn("rel2/", [{ path: "util.chi", source: "package rel2/util\npub fn chars(s: string): int { s.len() }" }])
+    assertEqual(runIn(s, "package rel2/main\nimport ./util { chars }\nval r = chars(\"ab\")"), 2)
+    assertEqual(s.loads.joinToStringWithSeparator(","), "rel2/util")
+}
+
+test("a loaded file without package declaration takes the imported name") {
+    val s = sessionIn("rel3/", [{ path: "util.chi", source: "pub fn chars(s: string): int { s.len() }" }])
+    assertEqual(runIn(s, "package rel3/main\nimport ./util { chars }\nval r = chars(\"abcd\")"), 4)
+    assertEqual(s.loads.joinToStringWithSeparator(","), "rel3/util")
+}
+
+test("the program type-checks against the imported package's types") {
+    val s = sessionIn("rel4/", [{ path: "util.chi", source: "package rel4/util\npub fn chars(s: string): int { s.len() }" }])
+    val result = compileIn(s, "package rel4/main\nimport ./util { chars }\nval r: string = chars(\"ab\")")
+    assertEqual(result.luaCode, unit)
+    assertTrue(messagesOf(result).contains("TYPE_MISMATCH"))
+}
+
+test("dots in the package name do not create folders") {
+    val s = sessionIn("rel5/some/dir/", [{ path: "lang.extra.chi", source: "pub val seven = 7" }])
+    assertEqual(runIn(s, "package rel5/main\nimport ./lang.extra { seven }\nval r = seven"), 7)
+    assertEqual(s.reads.joinToStringWithSeparator(","), "rel5/some/dir/lang.extra.chi")
+    assertEqual(s.loads.joinToStringWithSeparator(","), "rel5/lang.extra")
+}
+
+test("a transitively imported package is compiled and loaded once") {
+    val s = sessionIn("rel6/", [
+        { path: "a.chi", source: "import ./b { one }\npub fn two(): int { one() + one() }" },
+        { path: "b.chi", source: "pub fn one(): int { 1 }" }
+    ])
+    assertEqual(runIn(s, "package rel6/main\nimport ./a { two }\nimport ./b { one }\nval r = two() + one()"), 3)
+    assertEqual(s.loads.joinToStringWithSeparator(","), "rel6/b,rel6/a")
+    assertEqual(s.reads.joinToStringWithSeparator(","), "rel6/a.chi,rel6/b.chi")
+}
+
+test("a later compilation in the session reuses loaded packages") {
+    val s = sessionIn("rel7/", [{ path: "u.chi", source: "pub fn five(): int { 5 }" }])
+    assertEqual(runIn(s, "package rel7/main\nimport ./u { five }\nval r = five()"), 5)
+    assertEqual(runIn(s, "package rel7/other\nimport ./u { five }\nval r = five() + 1"), 6)
+    assertEqual(s.loads.joinToStringWithSeparator(","), "rel7/u")
+}
+
+test("a package another session loaded is not reused") {
+    val first = sessionIn("rel16/", [{ path: "u.chi", source: "pub fn six(): int { 6 }" }])
+    assertEqual(runIn(first, "package rel16/main\nimport ./u { six }\nval r = six()"), 6)
+    val second = sessionIn("rel16/", [{ path: "u.chi", source: "pub fn six(): int { 6 }" }])
+    val result = compileIn(second, "package rel16/other\nimport ./u { six }\nval r = six()")
+    assertEqual(messagesOf(result), "[RELATIVE_IMPORT_NAME_TAKEN] 'rel16/u.chi' cannot be imported as 'rel16/u': the name belongs to an already loaded package (line 2, col 1)")
+    assertEqual(second.reads.size(), 0)
+}
+
+// ============================================================================
+// Errors
+// ============================================================================
+
+test("a missing file is reported at the import") {
+    val s = sessionIn("rel8/", [])
+    val result = compileIn(s, "package rel8/main\n\nimport ./missing { x }\nval r = x")
+    assertEqual(result.luaCode, unit)
+    assertEqual(messagesOf(result), "[RELATIVE_IMPORT_NOT_FOUND] Cannot read 'rel8/missing.chi' imported as 'rel8/missing' (line 3, col 1)")
+}
+
+test("a file declaring another package is reported at the import") {
+    val s = sessionIn("rel9/", [{ path: "util.chi", source: "package other/util\npub val x = 1" }])
+    val result = compileIn(s, "package rel9/main\nimport ./util { x }\nval r = x")
+    assertEqual(result.luaCode, unit)
+    assertEqual(messagesOf(result), "[RELATIVE_IMPORT_WRONG_PACKAGE] 'rel9/util.chi' declares package 'other/util' but is imported as 'rel9/util' (line 2, col 1)")
+}
+
+test("a cycle among relative imports is reported at the import closing it") {
+    val s = sessionIn("rel10/", [
+        { path: "a.chi", source: "import ./b { y }\npub val x = 1" },
+        { path: "b.chi", source: "\nimport ./a { x }\npub val y = 2" }
+    ])
+    val result = compileIn(s, "package rel10/main\nimport ./a { x }\nval r = x")
+    assertEqual(result.luaCode, unit)
+    assertEqual(messagesOf(result), "rel10/b.chi: [RELATIVE_IMPORT_CYCLE] Relative imports form a cycle: rel10/a.chi -> rel10/b.chi -> rel10/a.chi (line 2, col 1)")
+}
+
+test("a program importing its own file is a cycle") {
+    val s = sessionFrom("rel21/", "rel21/main.chi", [{ path: "main.chi", source: "import ./main { f }\npub fn f(): int { 1 }" }])
+    val result = compileIn(s, "import ./main { f }\npub fn f(): int { 1 }")
+    assertEqual(messagesOf(result), "[RELATIVE_IMPORT_CYCLE] Relative imports form a cycle: rel21/main.chi -> rel21/main.chi (line 1, col 1)")
+    assertEqual(s.reads.size(), 0)
+}
+
+test("one file reached under two package names is reported at the import") {
+    val s = sessionIn("rel11/", [{ path: "u.chi", source: "pub fn f(): int { 1 }" }])
+    assertEqual(runIn(s, "package rel11/main\nimport ./u { f }\nval r = f()"), 1)
+    val result = compileIn(s, "package rel12/main\nimport ./u { f }\nval r = f()")
+    assertEqual(result.luaCode, unit)
+    assertEqual(messagesOf(result), "[RELATIVE_IMPORT_TWO_NAMES] 'rel11/u.chi' is loaded as package 'rel11/u' and cannot be imported as 'rel12/u' (line 2, col 1)")
+}
+
+test("a file cannot be imported as the package of the importing file") {
+    val s = sessionIn("rel17/", [{ path: "main.chi", source: "pub fn f(): int { 1 }" }])
+    val result = compileIn(s, "package rel17/main\nimport ./main { f }\nval r = f()")
+    assertEqual(result.luaCode, unit)
+    assertEqual(messagesOf(result), "[RELATIVE_IMPORT_NAME_TAKEN] 'rel17/main.chi' cannot be imported as 'rel17/main': the name belongs to a package importing it (line 2, col 1)")
+}
+
+test("a file imported by a dependency cannot take the package name of the entry file") {
+    val s = sessionIn("rel20/", [
+        { path: "other.chi", source: "import ./util { u }\npub fn fo(): int { u() }" },
+        { path: "util.chi", source: "pub fn u(): int { 1 }" }
+    ])
+    val result = compileIn(s, "package rel20/util\nimport ./other { fo }\nval r = fo()")
+    assertEqual(result.luaCode, unit)
+    assertEqual(messagesOf(result), "rel20/other.chi: [RELATIVE_IMPORT_NAME_TAKEN] 'rel20/util.chi' cannot be imported as 'rel20/util': the name belongs to a package importing it (line 1, col 1)")
+}
+
+test("a file cannot be imported under the name of a loaded package") {
+    val s = sessionIn("rel18/", [{ path: "lang.array.chi", source: "pub fn f(): int { 1 }" }])
+    val result = compileIn(s, "package std/rel18\nimport ./lang.array { f }\nval r = f()")
+    assertEqual(result.luaCode, unit)
+    assertTrue(messagesOf(result).startsWith("[RELATIVE_IMPORT_NAME_TAKEN] 'rel18/lang.array.chi' cannot be imported as 'std/lang.array'"))
+    assertEqual(s.reads.size(), 0)
+}
+
+test("a file with syntax errors loads none of its relative imports") {
+    val s = sessionIn("rel19/", [{ path: "x.chi", source: "pub val x = 1" }])
+    val result = compileIn(s, "package rel19/main\nimport .x\nimport ./x { x }\nval r = x")
+    assertEqual(result.luaCode, unit)
+    assertTrue(messagesOf(result).contains("SYNTAX_ERROR"))
+    assertEqual(s.reads.size(), 0)
+}
+
+test("errors inside a loaded file are reported with its path") {
+    val s = sessionIn("rel13/", [{ path: "util.chi", source: "pub fn f(): int {\n  \"no\"\n}" }])
+    val result = compileIn(s, "package rel13/main\nimport ./util { f }\nval r = f()")
+    assertEqual(result.luaCode, unit)
+    val text = messagesOf(result)
+    assertTrue(text.startsWith("rel13/util.chi: ["))
+    assertEqual(s.loads.size(), 0)
+}
+
+test("a package the host fails to load is reported at the import") {
+    val imports = newRelativeImports({
+        folder: "rel14/",
+        entryFile: "",
+        readFile: { path: string -> "pub val x = 1" },
+        loadPackage: { pkg: RelativePackage -> "boom" }
+    })
+    val result = compileToLua("package rel14/main\nimport ./u { x }\nval r = x", withRelativeImports(newLuaCompilationEnv(), imports))
+    assertEqual(result.luaCode, unit)
+    assertEqual(messagesOf(result), "[RELATIVE_IMPORT_FAILED] Cannot load 'rel14/u.chi' as package 'rel14/u': boom (line 2, col 1)")
+}
+
+// ============================================================================
+// CLI
+// ============================================================================
+
+fn tempDir(): string {
+    val dir = luaExpr("os.tmpname()") as string
+    embedLua("os.remove(dir); os.execute('mkdir -p ' .. dir)")
+    dir
+}
+
+test("chi FILE runs a program importing a file next to it from another folder") {
+    val dir = tempDir()
+    writeString("$dir/util.chi", "pub fn chars(s: string): int { s.len() }")
+    writeString("$dir/main.chi", "import std/io.file { writeString }\nimport ./util { chars }\nwriteString(\"$dir/out.txt\", \"\${chars(\"abcde\")}\")")
+    assertEqual(runFile("$dir/main.chi"), 0)
+    assertEqual(readString("$dir/out.txt"), "5")
+}
+
+test("chi FILE fails to compile when an imported file is missing") {
+    val dir = tempDir()
+    writeString("$dir/main.chi", "import ./nothere { x }\nprintln(x)")
+    assertEqual(runFile("$dir/main.chi"), 1)
+}
+
+test("chi compile bundles imported packages so the output runs without their sources") {
+    val dir = tempDir()
+    writeString("$dir/b.chi", "package relc/b\npub fn one(): int { 1 }")
+    writeString("$dir/a.chi", "import ./b { one }\npub fn two(): int { one() + one() }")
+    writeString("$dir/main.chi", "package relc/main\nimport ./a { two }\nimport ./b { one }\nval r = two() + one()")
+    assertEqual(compileFile("$dir/main.chi", "$dir/main.lua"), 0)
+    embedLua("os.remove(dir .. '/a.chi'); os.remove(dir .. '/b.chi')")
+    embedLua("package.loaded['relc/a'] = nil; package.loaded['relc/b'] = nil; package.loaded['relc/main'] = nil")
+    val pkg: any = luaExpr("dofile(dir .. '/main.lua')")
+    assertEqual(pkg.r, 3)
+}
+
+test("runtime errors in a bundled program point at the program's source line") {
+    val dir = tempDir()
+    writeString("$dir/u.chi", "package reld/u\npub val x = 1")
+    writeString("$dir/main.chi", "package reld/main\nimport ./u { x }\n\nval boom: any = unit\nval r = boom.field")
+    assertEqual(compileFile("$dir/main.chi", "$dir/main.lua"), 0)
+    embedLua("__rel_ok, __rel_err = pcall(dofile, dir .. '/main.lua')")
+    assertFalse(luaExpr("__rel_ok") as bool)
+    assertTrue((luaExpr("tostring(__rel_err)") as string).contains("main.lua:5:"))
+}
+
+summary()

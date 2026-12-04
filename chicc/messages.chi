@@ -89,6 +89,33 @@ pub fn packageNotFound(qualifier: string, cp: { line: int, column: int } | unit)
     newMessage("PACKAGE_NOT_FOUND", "Package '$qualifier' was not found", cp)
 }
 
+pub fn relativeImportNotFound(path: string, qualifier: string, cp: { line: int, column: int } | unit): Message {
+    newMessage("RELATIVE_IMPORT_NOT_FOUND", "Cannot read '$path' imported as '$qualifier'", cp)
+}
+
+pub fn relativeImportWrongPackage(path: string, declared: string, qualifier: string, cp: { line: int, column: int } | unit): Message {
+    newMessage("RELATIVE_IMPORT_WRONG_PACKAGE", "'$path' declares package '$declared' but is imported as '$qualifier'", cp)
+}
+
+// `chain` lists the files of the cycle, like "a.chi -> b.chi -> a.chi", and
+// the package of code that is no file.
+pub fn relativeImportCycle(chain: string, cp: { line: int, column: int } | unit): Message {
+    newMessage("RELATIVE_IMPORT_CYCLE", "Relative imports form a cycle: $chain", cp)
+}
+
+pub fn relativeImportTwoNames(path: string, loadedAs: string, qualifier: string, cp: { line: int, column: int } | unit): Message {
+    newMessage("RELATIVE_IMPORT_TWO_NAMES", "'$path' is loaded as package '$loadedAs' and cannot be imported as '$qualifier'", cp)
+}
+
+// `owner` says what already has the package name, like "a package importing it".
+pub fn relativeImportNameTaken(path: string, qualifier: string, owner: string, cp: { line: int, column: int } | unit): Message {
+    newMessage("RELATIVE_IMPORT_NAME_TAKEN", "'$path' cannot be imported as '$qualifier': the name belongs to $owner", cp)
+}
+
+pub fn relativeImportFailed(path: string, qualifier: string, reason: string, cp: { line: int, column: int } | unit): Message {
+    newMessage("RELATIVE_IMPORT_FAILED", "Cannot load '$path' as package '$qualifier': $reason", cp)
+}
+
 // Reported when a name resolves to a public symbol in more than one package
 // (either imported from several packages, or reachable import-free in several
 // loaded packages). `candidates` is a human-readable list like
