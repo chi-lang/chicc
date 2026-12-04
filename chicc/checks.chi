@@ -7,7 +7,7 @@ import chicc/messages { unrecognizedName, ambiguousName, duplicateGroupMember, g
 import chicc/ast { exprChildren }
 import chicc/parse_ast { namedFnRunEnd }
 import chicc/symbols { CompileTables, ctIsFailedName, ctGetAliasedPackage, ctGetLocalSymbol, lookupLoadedPublicSymbolQualifiers }
-import std/lang.map { emptyMap }
+import std/lang.map { Map, emptyMap }
 
 // --- Module-level state for checkNames ---
 
@@ -18,14 +18,14 @@ type ScopeName = { group: { current: int }, index: int, resolvesOutside: bool }
 
 val plainName: ScopeName = { group: { current: 0 }, index: 0, resolvesOutside: false }
 
-var cnDefinedNames = emptyMap[string, ScopeName]()
+var cnDefinedNames: Map[string, ScopeName] = emptyMap()
 var cnMessages: any = unit
 var cnCtRef: any = unit
 // Number of weave templates enclosing the node being walked
 var cnWeaveDepth: int = 0
 
 fn cnInit(ct: any, messages: any) {
-    cnDefinedNames = emptyMap[string, ScopeName]()
+    cnDefinedNames = emptyMap()
     cnMessages = messages
     cnCtRef = ct
     cnWeaveDepth = 0
@@ -41,7 +41,7 @@ fn cnAddName(name: string) {
 
 fn cnWithNewScope(f: () -> unit) {
     val prevNames = cnDefinedNames
-    val newNames = emptyMap[string, ScopeName]()
+    val newNames: Map[string, ScopeName] = emptyMap()
     for name in prevNames.keys() { newNames.put(name, prevNames.get(name)) }
     cnDefinedNames = newNames
     f()

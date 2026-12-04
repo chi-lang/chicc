@@ -324,7 +324,7 @@ test("compileToLua: a handler for an undeclared effect fails at the case") {
 // ns = unit the loaded-package lookup is skipped and the ambiguity
 // can't be detected.
 test("compileToLua: ambiguous UFCS method on any receiver is reported") {
-    val src = "import std/lang.map { emptyMap }\nval m: any = emptyMap[string, int]()\nval s = m.size()"
+    val src = "import std/lang.map { emptyMap }\nval m: any = emptyMap()\nval s = m.size()"
     val result: any = compileToLua(src, newLuaCompilationEnv())
     val luaCode: any = luaExpr("result.luaCode")
     assertTrue(luaCode == unit)
@@ -335,7 +335,7 @@ test("compileToLua: ambiguous UFCS method on any receiver is reported") {
 }
 
 test("compileToLua: importing the method disambiguates an any receiver") {
-    val src = "import std/lang.map { emptyMap, size }\nval m: any = emptyMap[string, int]()\nval s = m.size()"
+    val src = "import std/lang.map { emptyMap, size }\nval m: any = emptyMap()\nval s = m.size()"
     val result: any = compileToLua(src, newLuaCompilationEnv())
     val msgCount: int = luaExpr("#result.messages")
     assertEqual(msgCount, 0)

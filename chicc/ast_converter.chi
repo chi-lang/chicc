@@ -1,6 +1,6 @@
 package chicc/ast_converter
 import std/lang { luaExpr, embedLua }
-import std/lang.map { emptyMap }
+import std/lang.map { Map, emptyMap }
 import std/math { finf }
 import chicc/source { Section, sectionCodePoint }
 import chicc/messages { unboundNameError }
@@ -441,7 +441,7 @@ fn convertLambdaImpl(node: any, pkg: any, tables: any): Expr {
     currentFnSymbolTable = fst
 
     var params: array[any] = []
-    val defaultArgs = emptyMap[string, any]()
+    val defaultArgs: Map[string, any] = emptyMap()
     var defaultArgCount = 0
     var fnTypes: array[any] = []
     var i = 1
@@ -585,7 +585,7 @@ fn convertNamedFnBody(node: any, sig: FnSignature, fnTarget: Target, pkg: any, t
 
     // Add arguments to the fn symbol table and build params
     var params: array[any] = []
-    val defaultArgs = emptyMap[string, any]()
+    val defaultArgs: Map[string, any] = emptyMap()
     var i = 1
     while i <= argCount {
         val arg = args[i]
@@ -1421,7 +1421,7 @@ pub fn orderTypeDeclarations(parseProg: ParseProgram): TypeDeclarationOrder {
         decls.push({ kind: "data", name: vdef.typeName, decl: vdef })
     }
 
-    val declOf = emptyMap[string, int]()
+    val declOf: Map[string, int] = emptyMap()
     for i, d in decls {
         for name in typeDeclarationNames(d) {
             declOf.put(name, i)

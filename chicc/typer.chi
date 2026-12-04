@@ -5,7 +5,7 @@ import chicc/types { Type, TypeId, RecordField, tUnit, tBool, tInt, tFloat, tStr
 import chicc/source { Section, toCodePoint, sectionCodePoint }
 import chicc/ast { Expr, Target, DotTarget, localFnRunEnd, variableAccessExpr, localTarget, packageTarget, setExprType, setExprDotTarget, fieldDotTarget }
 import chicc/messages { notAFunction, groupMemberShadowsName, ufcsTargetShadowed }
-import std/lang.map { emptyMap }
+import std/lang.map { Map, emptyMap }
 import chicc/unification { unify, unifyWithUf, ufNew, ufResolve, ufAllBindings, ufLowerAbove, newConstraint }
 import chicc/inference_context { icFreshVariable, icGetTargetType, icWithNewLocalScope, icDefineLocalSymbol, icUpdateSymbolType, icListLocalFunctionsForType, icFittingLocalShadowed, icListCurrentPackageFunctionsForType, icListTypesPackageFunctionsForType, icListAllLoadedFunctionsForType }
 
@@ -460,11 +460,11 @@ pub fn typeTerms(terms: any, constraints: any, level: int): array[any] {
 
 // The declared types of the local group members whose declarations are being
 // typed, defined ahead so that the members can call each other.
-val pendingGroupMembers = emptyMap[any, bool]()
+val pendingGroupMembers: Map[any, bool] = emptyMap()
 
 // The field accesses being typed as the callee of a call. Only these are
 // resolved as UFCS calls; any other member access reads a field.
-val ufcsCallees = emptyMap[any, bool]()
+val ufcsCallees: Map[any, bool] = emptyMap()
 
 // The function a UFCS call of `name` on `receiverType` resolves to, or unit;
 // a local binding whose type scheme is `skipped` is left out. A local binding

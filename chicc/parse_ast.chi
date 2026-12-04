@@ -203,7 +203,6 @@ type ParseAst = {
     body: array[any],
     funcBody: any,
     callee: any,
-    concreteTypeParams: array[any],
     arguments: array[any],
     isMutable: bool,
     symbolName: string,
@@ -242,7 +241,7 @@ fn emptyParseAst(nodeTag: string, sec: Section | unit): ParseAst {
       variableName: "", value: unit, variable: unit, indexExpr: unit, indexValue: unit,
       name: "", isPublic: false, typeParameters: [], formalArguments: [],
       returnTypeRef: unit, body: [], funcBody: unit, callee: unit,
-      concreteTypeParams: [], arguments: [],
+      arguments: [],
       isMutable: false, symbolName: "", symbolSection: unit, typeRef: unit,
       condition: unit, thenBody: unit, elseBody: unit, loopBody: unit,
       forVars: [], iterable: unit, forState: unit, forInit: unit, forBody: unit,
@@ -319,10 +318,9 @@ pub fn parseFuncWithName(isPub: bool, fnName: string, typeParams: array[any], ar
     p
 }
 
-pub fn parseFnCall(fn_: any, concreteTypes: array[any], callArgs: array[any], sec: Section | unit): ParseAst {
+pub fn newParseFnCall(fn_: any, callArgs: array[any], sec: Section | unit): ParseAst {
     val p = emptyParseAst("ParseFnCall", sec)
     p.callee = fn_
-    p.concreteTypeParams = concreteTypes
     p.arguments = callArgs
     p
 }
@@ -534,7 +532,6 @@ pub fn paReturnTypeRef(p: ParseAst): any { p.returnTypeRef }
 pub fn paBody(p: ParseAst): array[any] { p.body }
 pub fn paFuncBody(p: ParseAst): any { p.funcBody }
 pub fn paCallee(p: ParseAst): any { p.callee }
-pub fn paConcreteTypeParams(p: ParseAst): array[any] { p.concreteTypeParams }
 pub fn paArguments(p: ParseAst): array[any] { p.arguments }
 pub fn paIsMutable(p: ParseAst): bool { p.isMutable }
 pub fn paSymbolName(p: ParseAst): string { p.symbolName }

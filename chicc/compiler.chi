@@ -857,7 +857,7 @@ type ReplSession = {
 }
 
 pub fn newReplCompilationEnv(): ReplSession {
-    { imports: emptyMap[string, ParseImport]() }
+    { imports: emptyMap() }
 }
 
 // The imports in effect for the next REPL line. newCompileTables lets a later
