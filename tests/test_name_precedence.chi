@@ -1,4 +1,4 @@
-import chicc/test_util { test, assertEqual, summary, codesOf, runR }
+import chicc/test_util { test, assertEqual, summary, codesOf, runR, compileErrors }
 import chicc/compiler { compileToLua, newLuaCompilationEnv }
 
 // Name resolution precedence (issue #41): a local or parameter beats a
@@ -48,6 +48,29 @@ test("an aliased type import is visible under the alias") {
 
 test("a non-aliased type import is visible under the original name") {
     assertEqual(messageCodes("package t41/c5\nimport std/lang.option { Option }\nval x: Option[int] = \"s\"\n"), "TYPE_MISMATCH")
+}
+
+// A package alias and a top-level binding of the same name in one file
+// (issue #148) are an error at the binding, for reads and writes alike.
+
+test("a top-level var named like a package alias is reported at the var") {
+    assertEqual(compileErrors("package t148p/a1\nimport std/math as m\nvar m = { zz: 0.0 }\n"),
+        "[DUPLICATE_NAME] Name 'm' is the alias of package 'std/math' imported in this file. Rename the declaration or the alias. (line 3, col 5)")
+}
+
+test("a top-level val, fn, effect or data constructor named like a package alias is reported") {
+    assertEqual(messageCodes("package t148p/a2\nimport std/math as m\nval m = 1\n"), "DUPLICATE_NAME")
+    assertEqual(messageCodes("package t148p/a3\nimport std/math as m\nfn m(): int { 1 }\n"), "DUPLICATE_NAME")
+    assertEqual(messageCodes("package t148p/a4\nimport std/math as m\neffect m(): int\n"), "DUPLICATE_NAME")
+    assertEqual(messageCodes("package t148p/a5\nimport std/math as M\ndata Shape = M(r: int) | N\n"), "DUPLICATE_NAME")
+}
+
+test("a top-level binding named like a package alias is reported even where the alias is not used") {
+    assertEqual(messageCodes("package t148p/a6\nimport std/math as m\nval m = { pi: 2.0 }\nval r = m.pi\n"), "DUPLICATE_NAME")
+}
+
+test("a top-level binding not named like a package alias compiles") {
+    assertEqual(runR("package t148p/a7\nimport std/math as m\nval mm = { zz: 0.0 }\nmm.zz = 1.0\nval r = mm.zz\n"), 1.0)
 }
 
 summary()

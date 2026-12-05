@@ -1192,7 +1192,7 @@ pub fn collectRequires(st: EmitterState): string {
     var walk: (any) -> unit = { node -> }
     walk = { node: any ->
         if node != unit {
-            if luaExpr("node.kind == 'variable_access' and node.target ~= nil and node.target.tag == 'package'") as bool {
+            if luaExpr("(node.kind == 'variable_access' or node.kind == 'assignment') and node.target ~= nil and node.target.tag == 'package'") as bool {
                 val tm = luaExpr("node.target.moduleName") as string
                 val tp = luaExpr("node.target.packageName") as string
                 if tm != progMod || tp != progPkg {
