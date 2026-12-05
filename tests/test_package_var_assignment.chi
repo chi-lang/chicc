@@ -51,6 +51,13 @@ test("assigning a missing member through an alias reports an unrecognized name")
     assertEqual(messageCodes("package t148/b5\nimport t148/st as s\ns.nope = 5\n"), "UNRECOGNIZED_NAME")
 }
 
+test("assigning another module's private variable through an alias reports the name-import diagnostic") {
+    compileAndRun("package t148m/st\nvar priv = 3\n")
+    val viaName = messageCodes("package t148/b7\nimport t148m/st { priv }\npriv = 5\n")
+    assertEqual(viaName, "CANNOT_ACCESS_INTERNAL")
+    assertEqual(messageCodes("package t148/b8\nimport t148m/st as s\ns.priv = 5\n"), viaName)
+}
+
 test("assigning a value of the wrong type through an alias is a type mismatch") {
     compileAndRun(counter)
     assertEqual(messageCodes("package t148/b6\nimport t148/st as s\ns.n = \"x\"\n"), "TYPE_MISMATCH")

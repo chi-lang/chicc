@@ -467,7 +467,7 @@ fn exprSectionToCp(expr: any): { line: int, column: int } | unit {
 pub fn visibilityCheck(exprs: any, currentModule: string, ns: any, messages: any): unit {
     walkExprList(exprs, { expr: any ->
         val kind = luaExpr("expr.kind") as string
-        if kind == "variable_access" {
+        if kind == "variable_access" || kind == "assignment" {
             val target = luaExpr("expr.target") as any
             if target != unit {
                 val tTag = luaExpr("target.tag") as string
