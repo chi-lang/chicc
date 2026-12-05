@@ -11,4 +11,4 @@ For issue #95, `s[i]` reads the character at position `i` by the same count, so 
 - **A `s.chars()` generator instead of direct iteration.** Rejected so that there is one public form of character iteration.
 - **No string indexing.** `s[i]` as a compile error pointing to `substring(i, i)`. Rejected: the maintainer wants `s[i]` on strings, and the objection to it, a quadratic index loop, is answered by the offset cache.
 - **`unit` for an out-of-range index**, as arrays give today. The type would claim `string`, and the failure would surface far from the index that caused it.
-- **`""` for an out-of-range index**, as `substring` gives. Rejected: an empty string is not a value the program asked for.
+- **`""` for an out-of-range index**, as `substring` gives. Rejected: an empty string is not a character.
