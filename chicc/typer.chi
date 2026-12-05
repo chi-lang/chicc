@@ -1053,6 +1053,18 @@ fn typeTermImpl(term: any, level: int, constraints: any): Type {
             } else {
                 typerErr("Too many variable names!", termSection)
             }
+        } else if (finalIterableType as Type).typeEquals(tString) {
+            // String iteration: each step is one code point as a string,
+            // the optional index is its 1-based character position.
+            if varCount == 1 {
+                val vt1 = luaExpr("varTypes[1].varType") as any
+                addConstraint(constraints, tString, vt1, termSection)
+            } else {
+                val vt1 = luaExpr("varTypes[1].varType") as any
+                val vt2 = luaExpr("varTypes[2].varType") as any
+                addConstraint(constraints, tInt, vt1, termSection)
+                addConstraint(constraints, tString, vt2, termSection)
+            }
         } else if fitTag == "record" {
             // Record iteration
             if varCount != 2 {

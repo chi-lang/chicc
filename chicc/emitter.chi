@@ -3,7 +3,7 @@ package chicc/emitter
 import std/lang { luaExpr, embedLua }
 import chicc/util { newStringBuilder, StringBuilder, append, toString }
 import chicc/ast { Program, Expr, Target, DotTarget, HandleCase, FnParam, ExprField, exprChildren, localFnRunEnd, unannotated }
-import chicc/types { Type, tUnit, typeEquals }
+import chicc/types { Type, tUnit, tString, typeEquals }
 import std/lang.map { emptyMap, Map }
 import chicc/source { Section }
 
@@ -758,6 +758,11 @@ pub fn emitForLoop(st: EmitterState, expr: Expr): string {
             vars = "_,$varList"
         }
         elements = "ipairs($iterResult)"
+    } else if iterET != unit && (iterET as Type).typeEquals(tString) {
+        if varCount == 1 {
+            vars = "_,$varList"
+        }
+        elements = "chi_string_chars($iterResult)"
     } else if iterTypeTag == "record" {
         elements = "chi_record_pairs($iterResult)"
     } else if iterTypeTag == "fn" {

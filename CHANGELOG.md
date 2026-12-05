@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Relative imports: `import ./util { chars }` loads `util.chi` from the importing file's folder as package `<module>/util`, where `<module>` is the importing file's module (`user` for a file without a `package` declaration). The loaded file declares that package or none. `chi FILE`, `chi compile` and `chi build` resolve `./` against the input file's folder, the REPL and `eval()` against the current working directory. `chi compile` and `chi build` bundle the imported packages into their output, so it runs without the imported sources. A missing file, a different `package` declaration, a cycle, one file imported under two package names and a package name that is already taken (by an importing package, the stdlib, or the program when `eval()` imports the same name) are reported at the import as `RELATIVE_IMPORT_*` errors, and errors inside an imported file are prefixed with its path ([#100]).
+- `for ch in s` iterates a string by character, one Unicode code point as a one-character `string` per step, and `for i, ch in s` adds the 1-based character position, so `s.substring(i, i) == ch`: `for ch in "zó"` yields `"z"` and `"ó"` ([#96]).
 
 ### Fixed
 
@@ -192,6 +193,7 @@ Initial self-hosted release.
 [#87]: https://github.com/chi-lang/chicc/issues/87
 [#91]: https://github.com/chi-lang/chicc/issues/91
 [#92]: https://github.com/chi-lang/chicc/issues/92
+[#96]: https://github.com/chi-lang/chicc/issues/96
 [#100]: https://github.com/chi-lang/chicc/issues/100
 [#114]: https://github.com/chi-lang/chicc/pull/114
 [#117]: https://github.com/chi-lang/chicc/issues/117

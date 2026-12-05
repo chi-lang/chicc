@@ -1,0 +1,57 @@
+import chicc/test_util { test, assertEqual, summary, withinLimits }
+import chicc/compiler { compileToLua, newLuaCompilationEnv }
+import std/lang { loadLuaCode }
+
+// `for ch in s` iterates the characters of a string (issue #96).
+
+fn messagesOf(result: any): string {
+    val messages = result.messages as array[any]
+    messages.map { m -> "${m.code}: ${m.text}" }.joinToStringWithSeparator(",")
+}
+
+// Compiles `src`, expecting no messages, runs it and returns `pkg.out` joined.
+fn runOut(src: string): string {
+    val result: any = compileToLua(src, newLuaCompilationEnv())
+    assertEqual(messagesOf(result), "")
+    val run = loadLuaCode(result.luaCode as string) as () -> any
+    val pkg: any = run()
+    (pkg.out as array[string]).joinToStringWithSeparator(",")
+}
+
+test("for ch in s yields one code point per step") {
+    withinLimits(30) {
+        val src = "package t96/one\npub val out: array[string] = []\nfor ch in \"zó👍🏽\" { out.push(ch) }"
+        assertEqual(runOut(src), "z,ó,👍,🏽")
+    }
+}
+
+test("for i, ch in s yields the character position counted from 1") {
+    withinLimits(30) {
+        val src = "package t96/two\npub val out: array[string] = []\nval s = \"zó!\"\nfor i, ch in s {\n    val same = s.substring(i, i) == ch\n    out.push(\"\$i\$ch\$same\")\n}"
+        assertEqual(runOut(src), "1ztrue,2ótrue,3!true")
+    }
+}
+
+test("a string parameter is iterable") {
+    withinLimits(30) {
+        val src = "package t96/param\npub val out: array[string] = []\nfn each(s: string) {\n    for ch in s { out.push(ch) }\n}\neach(\"ab\")"
+        assertEqual(runOut(src), "a,b")
+    }
+}
+
+test("an empty string runs no iterations") {
+    withinLimits(30) {
+        val src = "package t96/empty\npub val out: array[string] = []\nfor ch in \"\" { out.push(ch) }"
+        assertEqual(runOut(src), "")
+    }
+}
+
+test("the character is a string") {
+    withinLimits(30) {
+        val src = "package t96/type\nfor ch in \"a\" { val n: int = ch }"
+        val result: any = compileToLua(src, newLuaCompilationEnv())
+        assertEqual(messagesOf(result) == "", false)
+    }
+}
+
+summary()
