@@ -311,6 +311,7 @@ fn resolveFlowType(t: Type, constraints: any): Type {
 
 fn indexesAsArray(t: Type): bool {
     if t.tag == "sum" { return t.sumListTypes().any { v -> indexesAsArray(v as Type) } }
+    if t.tag == "recursive" { return indexesAsArray(unfoldRecursive(t)) }
     t.tag == "array" || t.tag == "var" || t.typeEquals(tAny)
 }
 

@@ -113,6 +113,12 @@ test("a non-int array index is still a type mismatch") {
     }
 }
 
+test("a recursive array type is still indexed as an array") {
+    withinLimits(30) {
+        assertEqual(runR("package t95/tree\ntype Tree = array[Tree]\nval t: Tree = [[], [[]]]\nt[1] = [[]]\nval r = t[1].size() + t[2].size()") as int, 2)
+    }
+}
+
 test("a sum with an array variant is still indexed as an array") {
     withinLimits(30) {
         assertEqual(runR("package t95/optarr\nval a: array[int] | unit = [7, 8]\nval r = a[2]") as int, 8)
