@@ -1,0 +1,98 @@
+import chicc/test_util { test, assertEqual, summary, withinLimits, compileErrors, runCaptured, runR }
+
+// An `if` or `when` without `else` produces `T | unit`. Where that value
+// does not fit because of the missing `else`, the error names the `else`
+// at the keyword.
+
+test("a when without else as the result of an int fn names the missing else") {
+    withinLimits(30) {
+        val src = "package t94/whenfn\nfn f(x: int): int {\n    when {\n        x == 0 -> 1\n        x == 1 -> 2\n    }\n}\n"
+        assertEqual(compileErrors(src), "[MISSING_ELSE] 'when' may be missing an 'else' branch: expected 'int', found 'int | unit' (line 3, col 5)")
+    }
+}
+
+test("a when without else as an int val names the missing else") {
+    withinLimits(30) {
+        val src = "package t94/whenval\nval x = 0\nval y: int = when {\n    x == 0 -> 1\n    x == 1 -> 2\n}\n"
+        assertEqual(compileErrors(src), "[MISSING_ELSE] 'when' may be missing an 'else' branch: expected 'int', found 'int | unit' (line 3, col 14)")
+    }
+}
+
+test("a returned when without else names the missing else") {
+    withinLimits(30) {
+        val src = "package t94/whenret\nfn f(x: int): int {\n    return when {\n        x == 0 -> 1\n        x == 1 -> 2\n    }\n}\n"
+        assertEqual(compileErrors(src), "[MISSING_ELSE] 'when' may be missing an 'else' branch: expected 'int', found 'int | unit' (line 3, col 12)")
+    }
+}
+
+test("an if without else as the result of an int fn names the missing else") {
+    withinLimits(30) {
+        val src = "package t94/iffn\nfn f(x: int): int { if x == 0 { 1 } }\n"
+        assertEqual(compileErrors(src), "[MISSING_ELSE] 'if' may be missing an 'else' branch: expected 'int', found 'int | unit' (line 2, col 21)")
+    }
+}
+
+test("an if without else as an int val names the missing else") {
+    withinLimits(30) {
+        val src = "package t94/ifval\nval x = 0\nval y: int = if x == 0 { 1 }\n"
+        assertEqual(compileErrors(src), "[MISSING_ELSE] 'if' may be missing an 'else' branch: expected 'int', found 'int | unit' (line 3, col 14)")
+    }
+}
+
+test("a returned if without else names the missing else") {
+    withinLimits(30) {
+        val src = "package t94/ifret\nfn f(x: int): int {\n    return if x == 0 { 1 }\n}\n"
+        assertEqual(compileErrors(src), "[MISSING_ELSE] 'if' may be missing an 'else' branch: expected 'int', found 'int | unit' (line 3, col 12)")
+    }
+}
+
+test("an if without else whose branch returns names the missing else") {
+    withinLimits(30) {
+        val src = "package t94/ifreturns\nfn f(x: int): int { if x == 0 { return 1 } }\n"
+        assertEqual(compileErrors(src), "[MISSING_ELSE] 'if' may be missing an 'else' branch: expected 'int', found 'unit' (line 2, col 21)")
+    }
+}
+
+test("an argument of type int names the missing else") {
+    withinLimits(30) {
+        val src = "package t94/arg\nfn k(a: int): int { a }\nval x = 1\nk(when { x == 0 -> 1 })\n"
+        assertEqual(compileErrors(src), "[MISSING_ELSE] 'when' may be missing an 'else' branch: expected 'int', found 'int | unit' (line 4, col 3)")
+    }
+}
+
+test("a branch that does not fit is a type mismatch, not a missing else") {
+    withinLimits(30) {
+        val src = "package t94/badbranch\nfn f(x: int): int {\n    when {\n        x == 0 -> \"a\"\n    }\n}\n"
+        assertEqual(compileErrors(src), "[TYPE_MISMATCH] Expected type is 'int' but got 'string' (line 2, col 19)")
+    }
+}
+
+test("a val bound to a when without else is a type mismatch where it is used") {
+    withinLimits(30) {
+        val src = "package t94/bound\nfn f(x: int): int {\n    val r = when {\n        x == 0 -> 1\n    }\n    r\n}\n"
+        assertEqual(compileErrors(src), "[TYPE_MISMATCH] Expected type is 'int' but got 'unit' (line 2, col 19)")
+    }
+}
+
+test("a when without else fits a result type that admits unit") {
+    withinLimits(30) {
+        val src = "package t94/optional\nfn f(x: int): int | unit {\n    when {\n        x == 0 -> 1\n        x == 1 -> 2\n    }\n}\nprintln(f(0))\nprintln(f(7))\n"
+        assertEqual(runCaptured(src), "1\nunit\n")
+    }
+}
+
+test("a when without else is a statement in an implicit unit fn") {
+    withinLimits(30) {
+        val src = "package t94/statement\nfn g(x: int) {\n    when {\n        x == 0 -> println(\"zero\")\n        x == 1 -> println(\"one\")\n    }\n}\ng(0)\ng(5)\n"
+        assertEqual(runCaptured(src), "zero\n")
+    }
+}
+
+test("a when with else is the result of an int fn") {
+    withinLimits(30) {
+        val src = "package t94/withelse\nfn f(x: int): int {\n    when {\n        x == 0 -> 1\n        else -> 2\n    }\n}\npub val r = f(3)\n"
+        assertEqual(runR(src) as int, 2)
+    }
+}
+
+summary()
