@@ -205,6 +205,13 @@ test("a failed import in eval code reports the imported file's Chi line once") {
     assertTrue(output.contains("relrepl7.chi:10: attempt to index field 'r' (a nil value)"))
 }
 
+test("an error eval code mapped is reported once") {
+    writeString("relrepl8.chi", twoFailingFns)
+    val output = repl("eval(\"import ./relrepl8 { first }\\nfirst(1)\")\n")
+    embedLua("os.remove('relrepl8.chi')")
+    assertEqual(output, "Runtime error: relrepl8.chi:5: attempt to call local 'f' (a nil value)")
+}
+
 test("eval run by an imported file cannot give its own package name to a file") {
     writeString("relrepl3a.chi", "eval(\"package user/relrepl3k\\nimport ./relrepl3k as K\\nval z = 1\")")
     writeString("relrepl3k.chi", "pub fn kk(): int { 7 }")
