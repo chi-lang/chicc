@@ -1,6 +1,6 @@
 import chicc/test_util { test, assertEqual, summary, withinLimits, runR, compileErrors }
 
-// Indexing a sum compiles only if every variant is indexable (issue #161).
+// Indexing a sum compiles only if every variant is an array (issue #161).
 
 test("reading an index of a sum with a non-array variant is TYPE_NOT_INDEXABLE") {
     withinLimits(30) {
@@ -23,6 +23,12 @@ test("a sum of an array and a string is TYPE_NOT_INDEXABLE") {
 test("a sum of arrays is indexed") {
     withinLimits(30) {
         assertEqual(runR("package t161/arrays\nval a: array[int] | array[string] = [7, 8]\nval r = a[2]") as int, 8)
+    }
+}
+
+test("a sum whose recursive variant unfolds to arrays is indexed") {
+    withinLimits(30) {
+        assertEqual(runR("package t161/recarrays\ntype R = array[R] | array[int]\nval a: R | array[string] = [3, 4]\nval r = a[1]") as int, 3)
     }
 }
 

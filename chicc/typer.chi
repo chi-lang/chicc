@@ -55,18 +55,31 @@ fn ufcsCandidateQualifiers(candidates: any): array[string] {
     luaExpr("(function() local seen = {}; local out = {}; for _, c in ipairs(candidates) do local dt = c.dotTarget; if dt then local q = (dt.moduleName or '') .. '/' .. (dt.packageName or ''); if not seen[q] then seen[q] = true; out[#out + 1] = q end end end; table.sort(out); return out end)()") as array[string]
 }
 
+// --- Helper: unfold the recursive variants of a sum ---
+// Each recursive type is unfolded at most once on a path, so that
+// `type K = K | int` terminates.
+fn unfoldVariants(t: Type, seen: array[Type]): Type {
+    if t.tag == "sum" {
+        return sumType(t.ids, unfoldVariants(t.lhs as Type, seen), unfoldVariants(t.rhs as Type, seen), t.typeParams)
+    }
+    if t.tag != "recursive" || seen.any { s -> s.typeEquals(t) } { return t }
+    seen.push(t)
+    val unfolded = unfoldVariants(unfoldRecursive(t), seen)
+    seen.pop()
+    unfolded
+}
+
 // --- Helper: find a field's type within a sum type's variants ---
-// Every variant (unfolding recursive variants) must be a record declaring
-// the field. Returns the sum of their field types, or unit if any variant
-// lacks the field.
+// unit when a variant lacks the field. An `any` variant has every field.
 fn sumFieldType(sumT: Type, fieldName: string): Type | unit {
     var result: any = unit
-    for v in sumT.sumListTypes() {
-        val uv: Type = if v.tag == "recursive" { unfoldRecursive(v) } else { v }
-        if uv.tag != "record" { return unit }
-        var fieldType: any = unit
-        for f in uv.fields {
-            if f.name == fieldName { fieldType = f.fieldType }
+    for v in unfoldVariants(sumT, []).sumListTypes() {
+        val variant = v as Type
+        var fieldType: any = if variant.typeEquals(tAny) { tAny } else { unit }
+        if variant.tag == "record" {
+            for f in variant.fields {
+                if f.name == fieldName { fieldType = f.fieldType }
+            }
         }
         if fieldType == unit { return unit }
         result = if result == unit { fieldType } else { sumCreate([] as array[TypeId], result as Type, fieldType as Type, [] as array[string]) }
@@ -232,9 +245,7 @@ fn filterFlowType(source: Type, tested: Type, keepMatches: bool): FlowFilter {
 }
 
 fn refinedFlowType(source: Type, tested: Type, keepMatches: bool): Type {
-    // The variants of a recursive data type are on its unfolded body.
-    val unfolded = if source.tag == "recursive" { unfoldRecursive(source) } else { source }
-    val filtered = filterFlowType(unfolded, tested, keepMatches)
+    val filtered = filterFlowType(unfoldVariants(source, []), tested, keepMatches)
     // An impossible branch keeps the pre-test type instead of inventing a
     // bottom or unit binding type.
     if filtered.hasValues { filtered.resultType } else { source }
@@ -306,9 +317,7 @@ fn isArrayOrUnknown(t: Type): bool {
 }
 
 fn indexesAsArray(t: Type): bool {
-    val u = if t.tag == "recursive" { unfoldRecursive(t) } else { t }
-    if u.tag == "sum" { return u.sumListTypes().all { v -> isArrayOrUnknown(v as Type) } }
-    isArrayOrUnknown(u)
+    unfoldVariants(t, []).sumListTypes().all { v -> isArrayOrUnknown(v as Type) }
 }
 
 // Raises TYPE_NOT_INDEXABLE unless `receiver`, of type `t`, is indexed as an

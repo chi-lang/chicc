@@ -109,6 +109,15 @@ test("mutable bindings and non-binding expressions are not narrowed") {
     }
 }
 
+test("is narrows a recursive data inside a sum") {
+    withinLimits(30) {
+        val src = "package t161/recsum\ndata IList = Cons(head: int, tail: IList) | Nil\nfn h(l: IList | unit): int { if l is Cons { l.head } else { 0 } }\npub val some = h(Cons(5, Nil))\npub val none = h(unit)\n"
+        val pkg: any = compileAndRun(src)
+        assertEqual(pkg.some as int, 5)
+        assertEqual(pkg.none as int, 0)
+    }
+}
+
 test("a sum type test evaluates its source expression once") {
     withinLimits(30) {
         val src = "package t22/once\nvar calls = 0\nfn next(): any { calls += 1\n\"matched\" }\npub val result = next() is int | string\npub val callCount = calls\n"
