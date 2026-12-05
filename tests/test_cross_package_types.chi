@@ -13,7 +13,8 @@ fn messageCodes(src: string): string {
 }
 
 // Compiles and runs `src`, so its package is in package.loaded for importers.
-fn loadPackage(src: string) {
+// Returns the package table.
+fn loadPackage(src: string): any {
     val result: any = compileToLua(src, newLuaCompilationEnv())
     val messages = result.messages as array[any]
     assertEqual(messages.map { m -> "${m.code}: ${m.text}" }.joinToStringWithSeparator("\n"), "")
@@ -59,6 +60,31 @@ test("is tells imported variants apart") {
         loadPackage("package t63/vd\nimport t63/vc { Circle, Square }\nval s = Square(1.0)\npub val isCircle = s is Circle\npub val isSquare = s is Square")
         assertEqual(luaExpr("package.loaded['t63/vd'].isCircle") as bool, false)
         assertEqual(luaExpr("package.loaded['t63/vd'].isSquare") as bool, true)
+    }
+}
+
+// Variants named alike in two packages are different types (issue #140).
+loadPackage("package t140/pa\ndata pub X(a: int)")
+loadPackage("package t140/pb\ndata pub X(a: int)")
+
+test("a variant from another package with the same name is a different type") {
+    withinLimits(30) {
+        assertEqual(messageCodes("package t140/c1\nimport t140/pa { X as AX }\nimport t140/pb { X as BX }\nval c: AX = BX(3)"), "TYPE_MISMATCH")
+    }
+}
+
+test("is tells apart same-named variants from different packages") {
+    withinLimits(30) {
+        val pkg = loadPackage("package t140/c2\nimport t140/pa { X as AX }\nimport t140/pb { X as BX }\nval c: any = BX(3)\npub val isA = c is AX\npub val isB = c is BX")
+        assertEqual(pkg.isA as bool, false)
+        assertEqual(pkg.isB as bool, true)
+    }
+}
+
+test("is on a statically known variant from another package is false") {
+    withinLimits(30) {
+        val pkg = loadPackage("package t140/c3\nimport t140/pa { X as AX }\nimport t140/pb { X as BX }\nval c = BX(3)\npub val isA = c is AX")
+        assertEqual(pkg.isA as bool, false)
     }
 }
 

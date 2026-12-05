@@ -213,7 +213,7 @@ test("emitIs - check array type") {
 
 test("emitIs - check record type") {
     val st = freshState()
-    embedLua("test_is8 = {kind='is', castExpr={kind='atom', atomValue='x', exprType={tag='primitive',ids={{name='int'}}}}, checkedType={tag='record',ids={}}}")
+    embedLua("test_is8 = {kind='is', castExpr={kind='atom', atomValue='x', exprType={tag='primitive',ids={{name='int'}}}}, checkedType={tag='record',ids={},name=''}}")
     val e: any = luaExpr("test_is8")
     val result = emitIs(st, e)
     assertEqual(result, "chi_is_record((x))")
