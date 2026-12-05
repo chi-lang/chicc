@@ -3,7 +3,7 @@ package chicc/emitter
 import std/lang { luaExpr, embedLua }
 import chicc/util { newStringBuilder, StringBuilder, append, toString }
 import chicc/ast { Program, Expr, Target, DotTarget, HandleCase, FnParam, ExprField, exprChildren, localFnRunEnd, unannotated }
-import chicc/types { Type, tUnit, tString, typeEquals }
+import chicc/types { Type, tUnit, tString, typeEquals, variantKey }
 import std/lang.map { emptyMap, Map }
 import chicc/source { Section }
 
@@ -910,16 +910,14 @@ pub fn emitCreateRecord(st: EmitterState, expr: Expr): string {
     }
     val name = nextTmpName(st)
     emit(st, "local $name={$contents};")
-    // A variant constructor's body carries the variant name; it gets the
-    // per-variant metatable (which still reports isRecord) so `is`/`as` can
-    // discriminate it nominally. Plain records get the shared record metatable.
-    // Read via luaExpr with a default so Exprs built without the field (nil)
-    // are treated as plain records, not a variant named "unit".
-    val variantName = luaExpr("expr.variantName or ''") as string
-    if variantName == "" {
+    // A variant constructor's body gets the per-variant metatable (which
+    // still reports isRecord) so `is`/`as` can discriminate it nominally.
+    // Plain records get the shared record metatable.
+    val variant = expr.variant
+    if variant == unit {
         emit(st, "setmetatable($name, record_meta_table);")
     } else {
-        emit(st, "setmetatable($name, chi_variant_meta(\"$variantName\"));")
+        emit(st, "setmetatable($name, chi_variant_meta(\"${variantKey(variant as Type)}\"));")
     }
     name
 }
@@ -930,6 +928,10 @@ pub fn emitIndexOperator(st: EmitterState, expr: Expr): string {
     val variableResult = emitExpr(st, variable)
     val indexResult = emitExpr(st, index)
     val name = nextTmpName(st)
+    if expr.indexesString {
+        emit(st, "local $name=chi_string_index($variableResult,$indexResult);")
+        return name
+    }
     emit(st, "local $name=")
     emit(st, variableResult)
     emit(st, "[")
@@ -1007,9 +1009,9 @@ fn emitIsAgainstType(value: string, valueType: any, checkedType: any): string {
 
     // Variant records need their nominal tag check before the same-tag
     // shortcut, which would otherwise make different variants always match.
-    val checkedVariantName = if checkedType != unit { luaExpr("(checkedType.tag == 'record' and checkedType.name) or ''") as string } else { "" }
-    if checkedVariantName != "" {
-        return "chi_is_variant($value, \"$checkedVariantName\")"
+    val checkedVariant = if checkedType != unit { variantKey(checkedType as Type) } else { "" }
+    if checkedVariant != "" {
+        return "chi_is_variant($value, \"$checkedVariant\")"
     }
 
     val valueTag = if valueType != unit { luaExpr("valueType.tag") as string } else { "unknown" }

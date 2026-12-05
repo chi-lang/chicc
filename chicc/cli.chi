@@ -10,7 +10,7 @@ import std/lang.map { Map, emptyMap, fromRecord, remove }
 import chicc/compiler { newLuaCompilationEnv, newReplCompilationEnv, compileToLua, compileReplLine, commitReplLine, saveReplMetadata, restoreReplMetadata, formatMessage, ReplNamedFn, newRelativeImports, withRelativeImports, RelativePackage }
 import chicc/emitter { luaName, emitPackageMetadata }
 import chicc/version { chiVersion }
-import chicc/types { Type, sumListTypes, typeEquals, typeToStringByName, unfoldRecursive, variantNameOf, tAny, tInt, tFloat, tBool, tString, tUnit }
+import chicc/types { Type, sumListTypes, typeEquals, typeToStringByName, unfoldRecursive, variantNameOf, variantKey, tAny, tInt, tFloat, tBool, tString, tUnit }
 
 // ============================================================================
 // Diagnostics output
@@ -315,7 +315,7 @@ fn luaTypeOf(v: any): string {
     luaExpr("type(v)") as string
 }
 
-// The variant whose constructor built `v`.
+// The variant whose constructor built `v`, qualified ("mod/pkg.Name").
 fn replVariantOf(v: any): string | unit {
     luaExpr("(getmetatable(v) or {}).variantName") as string | unit
 }
@@ -371,10 +371,7 @@ fn replValueFits(v: any, t: Type): bool {
     } else if tag == "record" {
         val variant = replVariantOf(v)
         if variant != unit {
-            // Instantiating a generic type (Option[Shape]) drops the variant
-            // name from the type; the type id is the constructor's.
-            val variantName = variant as string
-            ty.ids.size() > 0 && ty.ids[1].name == variantName
+            variantKey(ty) == variant
         } else if kind != "table" || variantNameOf(ty) != unit {
             false
         } else {
@@ -453,7 +450,9 @@ fn replShow(v: any, t: Type | unit, seen: Map[any, bool]): string {
             }
             val fields = parts.joinToStringWithSeparator(", ")
             result = if variant != unit {
-                if parts.isEmpty() { variant as string } else { "$variant($fields)" }
+                val segments = (variant as string).split(".")
+                val name = segments[segments.size()]
+                if parts.isEmpty() { name } else { "$name($fields)" }
             } else if parts.isEmpty() {
                 "{}"
             } else {

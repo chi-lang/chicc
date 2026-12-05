@@ -112,6 +112,8 @@ type Expr = {
     indexVariable: Expr | unit,
     indexExpr: Expr | unit,
     indexValue: Expr | unit,
+    // Set by the typer on an index_op that reads a character of a string
+    indexesString: bool,
     effectModuleName: string,
     effectPackageName: string,
     effectName: string,
@@ -120,9 +122,10 @@ type Expr = {
     handleCases: array[any],
     returnValue: Expr | unit,
     blockBody: array[any],
-    // Non-empty on a "create_record" produced by a variant constructor: the
-    // variant name (e.g. "Circle"). Drives the per-variant metatable at codegen.
-    variantName: string
+    // Set on a "create_record" produced by a variant constructor: the
+    // variant's record type. Gives the literal the variant's type and its
+    // per-variant metatable at codegen.
+    variant: Type | unit
 }
 
 type HandleCase = {
@@ -148,10 +151,10 @@ fn emptyExpr(kind: string, section: Section | unit): Expr {
       prefixExpr: unit, castExpr: unit, targetType: unit, checkedType: unit,
       loopCondition: unit, loopBody: unit, forVars: [], iterable: unit,
       forState: unit, forInit: unit, forBody: unit, indexVariable: unit,
-      indexExpr: unit, indexValue: unit, effectModuleName: "",
+      indexExpr: unit, indexValue: unit, indexesString: false, effectModuleName: "",
       effectPackageName: "", effectName: "", effectParams: [],
       handleBody: unit, handleCases: [], returnValue: unit, blockBody: [],
-      variantName: "" }
+      variant: unit }
 }
 
 pub fn atomExpr(value: string, typ: Type | unit, section: Section | unit): Expr {
@@ -173,14 +176,11 @@ pub fn createRecordExpr(fields: array[ExprField], section: Section | unit): Expr
     e
 }
 
-// A variant constructor's body: a record literal tagged with the variant name.
-// Same shape as createRecordExpr; the variantName drives the per-variant
-// metatable in emitCreateRecord. Discrimination (is/as) is keyed on the
-// resolved variant type, not on this field.
-pub fn createVariantExpr(fields: array[ExprField], variantName: string, section: Section | unit): Expr {
+// A variant constructor's body.
+pub fn createVariantExpr(fields: array[ExprField], variant: Type, section: Section | unit): Expr {
     val e = emptyExpr("create_record", section)
     e.recordFields = fields
-    e.variantName = variantName
+    e.variant = variant
     e
 }
 
@@ -394,7 +394,6 @@ pub fn exprSection(e: Expr): Section | unit { e.section }
 pub fn exprAtomValue(e: Expr): string { e.atomValue }
 pub fn exprParts(e: Expr): array[Expr] { e.parts }
 pub fn exprRecordFields(e: Expr): array[ExprField] { e.recordFields }
-pub fn exprVariantName(e: Expr): string { e.variantName }
 pub fn exprArrayValues(e: Expr): array[Expr] { e.arrayValues }
 pub fn exprTarget(e: Expr): Target | unit { e.target }
 pub fn exprReceiver(e: Expr): Expr | unit { e.receiver }

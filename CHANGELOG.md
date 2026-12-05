@@ -10,15 +10,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - An `if` or `when` without `else` whose value does not fit the expected type because of the missing `else` reports `MISSING_ELSE` at the `if` or `when` keyword instead of a `TYPE_MISMATCH` elsewhere: `fn f(x: int): int { if x == 0 { 1 } }` reports `'if' may be missing an 'else' branch: expected 'int', found 'int | unit'`. Such an expression still has type `T | unit`, so it fits a type that admits `unit` ([#94]).
+- A `data` variant type accepts only values built by its constructor: a plain record is a `TYPE_MISMATCH` (`data X(a: int)` then `val x: X = { a: 1 }`), and variants with the same name from different packages are different types, also for `is` at runtime. A variant is still accepted where a structural record type is expected. Code compiled by an earlier version must be recompiled for `is` to recognise its variants ([#140]).
 
 ### Added
 
 - Relative imports: `import ./util { chars }` loads `util.chi` from the importing file's folder as package `<module>/util`, where `<module>` is the importing file's module (`user` for a file without a `package` declaration). The loaded file declares that package or none. `chi FILE`, `chi compile` and `chi build` resolve `./` against the input file's folder, the REPL and `eval()` against the current working directory. `chi compile` and `chi build` bundle the imported packages into their output, so it runs without the imported sources. A missing file, a different `package` declaration, a cycle, one file imported under two package names and a package name that is already taken (by an importing package, the stdlib, or the program when `eval()` imports the same name) are reported at the import as `RELATIVE_IMPORT_*` errors, and errors inside an imported file are prefixed with its path ([#100]).
 - `for ch in s` iterates a string by character, one Unicode code point as a one-character `string` per step, and `for i, ch in s` adds the 1-based character position, so `s.substring(i, i) == ch`: `for ch in "zó"` yields `"z"` and `"ó"` ([#96]).
+- `s[i]` reads the character at position `i` of a string, counted in code points from 1 like `len` and `substring`: `"zażółć"[3]` is `"ż"`. A negative `i` counts from the end (`"abc"[-1]` is `"c"`); any other index outside the string, including `0`, is a runtime error naming the index and the string's length. A loop that indexes one or two strings takes linear time. `s[i] = x` on a string, and indexing a value that is neither an array, a string nor `any`, report `TYPE_NOT_INDEXABLE` (`Type 'int' cannot be indexed`) instead of a reversed `TYPE_MISMATCH` ([#95]).
 
 ### Fixed
 
 - `run_chicc.sh` reports a single error line when `std.chim` is a directory or loads without defining the standard library ([#123]).
+- Type arguments of a generic `type` alias or `data` type are substituted simultaneously, so a fn type parameter named like a parameter of that type is no longer rewritten: with `type Pair[A, B] = { first: A, second: B }`, `fn f[B](p: Pair[B, string]): B { p.first }` returns `int` for `f({ first: 1, second: "s" })` instead of failing with `TYPE_MISMATCH` ([#134]).
+- `chi build -o PATH` makes the output executable for any path, including one with `'`, a space, `$`, `;` or a leading `-`, and never passes the path to a shell. When the output cannot be made executable, it prints `Error: cannot make PATH executable: <reason>` and exits with 1 instead of printing `Built:` ([#150]).
 - Assigning another package's `pub var` works through a package alias, `import ./st as s` then `s.n = 7`, instead of failing with an internal error, and assigning a `pub val` or `pub fn` that way reports `CANNOT_CHANGE_IMMUTABLE` like the name-imported form. A file or REPL line whose only use of a package is an assignment to its variable (`n = 5`) no longer fails at runtime with `attempt to index global` ([#148]).
 
 ## [0.3.0] - 2026-12-04
@@ -199,6 +203,7 @@ Initial self-hosted release.
 [#91]: https://github.com/chi-lang/chicc/issues/91
 [#92]: https://github.com/chi-lang/chicc/issues/92
 [#94]: https://github.com/chi-lang/chicc/issues/94
+[#95]: https://github.com/chi-lang/chicc/issues/95
 [#96]: https://github.com/chi-lang/chicc/issues/96
 [#100]: https://github.com/chi-lang/chicc/issues/100
 [#114]: https://github.com/chi-lang/chicc/pull/114
@@ -206,4 +211,7 @@ Initial self-hosted release.
 [#123]: https://github.com/chi-lang/chicc/issues/123
 [#126]: https://github.com/chi-lang/chicc/issues/126
 [#127]: https://github.com/chi-lang/chicc/issues/127
+[#134]: https://github.com/chi-lang/chicc/issues/134
+[#140]: https://github.com/chi-lang/chicc/issues/140
 [#148]: https://github.com/chi-lang/chicc/issues/148
+[#150]: https://github.com/chi-lang/chicc/issues/150
