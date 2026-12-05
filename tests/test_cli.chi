@@ -239,7 +239,7 @@ test("built programs report the Chi line of an imported file") {
     assertEqual(builtErr, "$dir/built149.chi:7: attempt to call local 'f' (a nil value)")
 }
 
-test("a mapped runtime error passing through another module is not mapped again") {
+test("a mapped runtime error passing through another package is not mapped again") {
     val dir = runtimeTempDir()
     // Many short statements, so the generated Lua has a line 9 that maps to
     // another Chi line.
@@ -266,7 +266,7 @@ test("a runtime error in a function from eval keeps its chunk name") {
     assertFalse(output.contains("__P_"))
 }
 
-test("modules sharing one file chunk do not lend their line maps to other handlers") {
+test("packages sharing one file chunk do not lend their line maps to other packages") {
     val dir = runtimeTempDir()
     writeString("$dir/one149.chi", "package amb149/one\npub fn f(): int { 1 }\n")
     writeString("$dir/two149.chi", "package amb149/two\n\n\npub val x = 2\n")
