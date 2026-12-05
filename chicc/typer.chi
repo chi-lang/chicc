@@ -527,21 +527,27 @@ fn unfolded(t: any): any {
     if t.tag == "recursive" { unfoldRecursive(t as Type) } else { t }
 }
 
-// `expected` as a type with `tag`: itself, or the only branch of a sum with
-// that tag; unit when there is none.
-fn expectedOfTag(expected: any, tag: string): any {
-    val t = unfolded(expected)
-    if t.tag == tag { return t }
-    if t.tag != "sum" { return unit }
-    var found: any = unit
-    for branch in sumListTypes(t as Type) {
-        val b = unfolded(branch)
-        if b.tag == tag {
-            if found != unit { return unit }
-            found = b
-        }
+// Collects into `found` the branches of `t` with `tag`, looking into sums and
+// unfolded recursive types; `seen` stops at a recursive type met before.
+fn collectBranchesOfTag(t: any, tag: string, seen: array[any], found: array[any]) {
+    if t.tag == "recursive" {
+        for r in seen { if r == t { return unit } }
+        seen.push(t)
     }
-    found
+    val u = unfolded(t)
+    if u.tag == tag {
+        found.push(u)
+    } else if u.tag == "sum" {
+        for branch in sumListTypes(u as Type) { collectBranchesOfTag(branch, tag, seen, found) }
+    }
+}
+
+// `expected` as a type with `tag`: itself, or the only branch of a sum with
+// that tag; unit when there is none or several.
+fn expectedOfTag(expected: any, tag: string): any {
+    val found: array[any] = []
+    collectBranchesOfTag(expected, tag, [], found)
+    if found.size() == 1 { found[1] } else { unit }
 }
 
 // Hands `expected` to the lambdas and array literals that make up `value`,
