@@ -10,5 +10,5 @@ An import whose module is `.`, the importing file's module; it names a package s
 _Avoid_: local import, sibling import, file import
 
 **Character**:
-One Unicode code point of a `string`, given to Chi code as a one-character `string`. Iteration, `len` and `substring` count characters, so `"zó"` has two. A multi-code-point grapheme such as `"👍🏽"` is two characters.
+One Unicode code point of a `string`, given to Chi code as a one-character `string`. Iteration, indexing, `len` and `substring` count characters, so `"zó"` has two. A multi-code-point grapheme such as `"👍🏽"` is two characters.
 _Avoid_: byte, grapheme, char
