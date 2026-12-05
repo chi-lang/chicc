@@ -540,7 +540,8 @@ pub fn immutabilityCheck(exprs: any, currentModule: string, currentPackage: stri
                         }
                     } else {
                         val sym = luaExpr("ns ~= nil and ns.getSymbol and ns.getSymbol(tMod, tPkg, tName) or nil") as any
-                        if sym != unit {
+                        // visibilityCheck already reports another module's internal symbol
+                        if sym != unit && (tMod == currentModule || sym.isPublic == true) {
                             isMutable = luaExpr("sym.isMutable") as any
                         }
                     }

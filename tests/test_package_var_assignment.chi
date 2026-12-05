@@ -58,6 +58,13 @@ test("assigning another module's private variable through an alias reports the n
     assertEqual(messageCodes("package t148/b8\nimport t148m/st as s\ns.priv = 5\n"), viaName)
 }
 
+test("assigning another module's private value through an alias reports the name-import diagnostic") {
+    compileAndRun("package t148m/sv\nval pv = 3\n")
+    val viaName = messageCodes("package t148/b9\nimport t148m/sv { pv }\npv = 5\n")
+    assertEqual(viaName, "CANNOT_ACCESS_INTERNAL")
+    assertEqual(messageCodes("package t148/b10\nimport t148m/sv as s\ns.pv = 5\n"), viaName)
+}
+
 test("assigning a value of the wrong type through an alias is a type mismatch") {
     compileAndRun(counter)
     assertEqual(messageCodes("package t148/b6\nimport t148/st as s\ns.n = \"x\"\n"), "TYPE_MISMATCH")
