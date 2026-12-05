@@ -232,8 +232,11 @@ test("built programs report the Chi line of an imported file") {
     // What chi build and the launcher do with the program: dump it to
     // bytecode and run the loaded bytecode.
     embedLua("local bytecode = string.dump(assert(loadfile(dir .. '/main.lua'))); __cli_built_ok, __cli_built_err = pcall(assert(load(bytecode, '=payload')))")
-    assertFalse(luaExpr("__cli_built_ok") as bool)
-    assertEqual(luaExpr("tostring(__cli_built_err)") as string, "$dir/built149.chi:7: attempt to call local 'f' (a nil value)")
+    val builtOk = luaExpr("__cli_built_ok") as bool
+    val builtErr = luaExpr("tostring(__cli_built_err)") as string
+    embedLua("__cli_built_ok = nil; __cli_built_err = nil")
+    assertFalse(builtOk)
+    assertEqual(builtErr, "$dir/built149.chi:7: attempt to call local 'f' (a nil value)")
 }
 
 test("a mapped runtime error passing through another module is not mapped again") {
@@ -244,6 +247,35 @@ test("a mapped runtime error passing through another module is not mapped again"
     assertEqual(compileFile("$dir/inner149.chi", "$dir/inner149.lua"), 0)
     val output = runCapturedCli("$dir/outer149.chi", "import std/lang { embedLua }\nembedLua(\"dofile('$dir/inner149.lua')\")\n")
     assertTrue(output.startsWith("Runtime error: $dir/inner149.lua:9:"))
+}
+
+test("a runtime error in a function from eval keeps its chunk name") {
+    val dir = runtimeTempDir()
+    val output = runCapturedCli("$dir/eval149.chi", "import std/lang { eval }\nval p = eval(\"\\n\\n\\npub fn g(x: int): int {\\n    val f = unit as (int) -> int\\n    f(x)\\n}\") as { g: (int) -> int }\nprintln(p.g(1))\n")
+    assertTrue(output.startsWith("Runtime error: [string \"local _chi_line_map={};"))
+    assertTrue(output.endsWith("attempt to call local 'f' (a nil value)\n"))
+    assertFalse(output.contains("__P_"))
+}
+
+test("modules sharing one file chunk do not lend their line maps to other handlers") {
+    val dir = runtimeTempDir()
+    writeString("$dir/one149.chi", "package amb149/one\npub fn f(): int { 1 }\n")
+    writeString("$dir/two149.chi", "package amb149/two\n\n\npub val x = 2\n")
+    assertEqual(compileFile("$dir/one149.chi", "$dir/one149.lua"), 0)
+    assertEqual(compileFile("$dir/two149.chi", "$dir/two149.lua"), 0)
+    val one = readString("$dir/one149.lua")
+    val two = readString("$dir/two149.lua")
+    val bundled = "(function() $one\nend)();(function() $two\nend)()"
+    writeString("$dir/both149.lua", bundled)
+    embedLua("dofile(dir .. '/both149.lua')")
+    assertEqual(luaExpr("__chi_line_maps.chunks[dir .. '/both149.lua']"), false)
+}
+
+test("a runtime error location matches a whole chunk name, not one ending it") {
+    embedLua("__chi_line_maps.chunks['ta149.chi'] = { source = 'ta149.chi', map = { [2] = 20 } }; __chi_line_maps.chunks['a149.chi'] = { source = 'a149.chi', map = { [1] = 10 } }")
+    val mapped = luaExpr("__chi_line_maps.map('ta149.chi:1: boom', 'none149', { source = 'none149', map = {} })") as string
+    embedLua("__chi_line_maps.chunks['ta149.chi'] = nil; __chi_line_maps.chunks['a149.chi'] = nil")
+    assertEqual(mapped, "ta149.chi:1: boom")
 }
 
 test("cliMain run and compile return 1 for an unknown type, writing nothing") {
