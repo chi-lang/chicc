@@ -7,12 +7,13 @@ import chicc/messages { unboundNameError, nonUniformDataReference }
 import chicc/types { Type, TypeId, RecordField, rebuildRecord, tAny, tUnit, tBool, tInt, tFloat, tString, variableType, functionType, recordType, sumType, arrayType, recursiveType, polyType, occursIn, newTypeId, variantNameOf, sumListTypes }
 import chicc/ast { Expr, Target, FnParam, HandleCase, ExprField, localTarget, localTargetWithMutability, packageTarget, packageTargetWithMutability, setExprType, atomExpr, interpolatedStringExpr, createRecordExpr, createVariantExpr, createArrayExpr, variableAccessExpr, fieldAccessExpr, fieldAssignmentExpr, variableAssignmentExpr, declarationExpr, fnExpr, blockExpr, fnCallExpr, ifElseExpr, infixOpExpr, prefixOpExpr, castExpr_, annotationExpr, whileLoopExpr, forLoopExpr, breakExpr, continueExpr, indexOpExpr, indexedAssignmentExpr, isExpr, effectDefinitionExpr, handleExpr, returnExpr, newHandleCase, newExprField, newFnParam }
 import chicc/parse_ast { ParseAst, ParseProgram, ParseTypeAlias, ParseVariantTypeDefinition, VariantConstructor, namedFnRunEnd, paArguments, paArrayValues, paBody, paBoolValue, paCallee, paCondition, paEffectCases, paElseBody, paElseCase, paFloatValue, paForBody, paForInit, paForState, paForVars, paFormalArguments, paFuncBody, paHandleBody, paIndexExpr, paIndexValue, paInterpValue, paIsMutable, paIsPublic, paIterable, paLeft, paLongValue, paLoopBody, paMemberName, paMemberSection, paName, paOp, paOpTemplate, paParts, paReceiver, paReceiverName, paRecordFields, paReturnTypeRef, paReturnValue, paRight, paSection, paStringValue, paSymbolName, paTag, paThenBody, paTypeParameters, paTypeRef, paValue, paVariable, paVariableName, paWhenCases }
-import chicc/symbols { FnSymbolTable, Symbol, newFnSymbolTable, fstAddLocal, fstAddArgument, fstGet, fstRemove, newSymbol, ctGetLocalSymbol, ctDefineSymbol, ctRemoveSymbol, ctGetAliasedPackage, lookupLoadedPublicSymbol, CompileTables, TypeTable, resolveType, arrayContains }
+import chicc/symbols { FnSymbolTable, Symbol, newFnSymbolTable, fstAddLocal, fstAddArgument, fstGet, fstRemove, newSymbol, ctGetLocalSymbol, ctDefineSymbol, ctRemoveSymbol, ctGetAliasedPackage, lookupLoadedPublicSymbol, CompileTables, TypeTable, RigidVar, resolveType, resolveTypeWithRigidVars, arrayContains }
 
 // --- State (module-level mutable variables) ---
 
 var currentFnSymbolTable: any = unit
 var currentTypeSchemeVars: array[string] = []
+var currentRigidVars: array[RigidVar] = []
 var typeSchemeLevel: any = unit
 var currentTypeLevel: int = 0
 var nextTempVarId: int = 0
@@ -356,7 +357,7 @@ pub fn convert(node: any, pkg: any, tables: any): Expr {
         if typeRef == unit {
             inner
         } else {
-            val targetType = resolveType(getTypeTable(tables), currentTypeSchemeVars, typeRef, effectiveTypeLevel())
+            val targetType = resolveTypeWithRigidVars(getTypeTable(tables), currentTypeSchemeVars, currentRigidVars, typeRef, effectiveTypeLevel())
             annotationExpr(inner, targetType, sec)
         }
     } else if tag == "ParseIfElse" {
@@ -396,12 +397,12 @@ pub fn convert(node: any, pkg: any, tables: any): Expr {
     } else if tag == "ParseCast" {
         val inner = convert(node.paValue(), pkg, tables)
         val tt = getTypeTable(tables)
-        val targetType = resolveType(tt, currentTypeSchemeVars, node.paTypeRef(), effectiveTypeLevel())
+        val targetType = resolveTypeWithRigidVars(tt, currentTypeSchemeVars, currentRigidVars, node.paTypeRef(), effectiveTypeLevel())
         castExpr_(inner, targetType, sec)
     } else if tag == "ParseIs" {
         val inner = convert(node.paValue(), pkg, tables)
         val tt = getTypeTable(tables)
-        val checkedType = resolveType(tt, currentTypeSchemeVars, node.paTypeRef(), effectiveTypeLevel())
+        val checkedType = resolveTypeWithRigidVars(tt, currentTypeSchemeVars, currentRigidVars, node.paTypeRef(), effectiveTypeLevel())
         isExpr(inner, checkedType, sec)
     } else if tag == "ParseFieldAccess" {
         convertFieldAccess(node, pkg, tables)
@@ -488,7 +489,7 @@ fn convertLambdaImpl(node: any, pkg: any, tables: any): Expr {
         var argType: any = unit
         if argTypeRef != unit {
             val tt = getTypeTable(tables)
-            argType = resolveType(tt, currentTypeSchemeVars, argTypeRef, effectiveTypeLevel())
+            argType = resolveTypeWithRigidVars(tt, currentTypeSchemeVars, currentRigidVars, argTypeRef, effectiveTypeLevel())
         }
 
         if argDefValue != unit {
@@ -515,8 +516,10 @@ fn convertLambdaImpl(node: any, pkg: any, tables: any): Expr {
     val retVar = variableType("_ret", 1)
     fnTypes.push(retVar)
 
-    // Convert body
+    // Typed as a block, one level in
+    currentTypeLevel = currentTypeLevel + 1
     val bodyExprs = convertStatements(bodyNodes, pkg, tables)
+    currentTypeLevel = currentTypeLevel - 1
 
     currentFnSymbolTable = prevFst
 
@@ -542,14 +545,23 @@ fn typeParamNames(node: any): array[string] {
     node.paTypeParameters().map { tp -> tp.name as string }
 }
 
+fn withRigidVars(names: array[string], level: int): array[RigidVar] {
+    val result: array[RigidVar] = []
+    currentRigidVars.forEach { v -> result.push(v) }
+    names.forEach { n -> result.push({ name: n, level: level }) }
+    result
+}
+
 fn fnSignature(node: any, tables: any): FnSignature {
     val args = node.paFormalArguments()
     val retTypeRef: any = node.paReturnTypeRef()
     val tpNames = typeParamNames(node)
     val prevTypeSchemeVars = currentTypeSchemeVars
     val prevTypeSchemeLevel = typeSchemeLevel
+    val prevRigidVars = currentRigidVars
     currentTypeSchemeVars = tpNames
     typeSchemeLevel = currentTypeLevel + 1
+    currentRigidVars = withRigidVars(tpNames, currentTypeLevel + 1)
 
     val tt = getTypeTable(tables)
     var paramTypes: array[any] = []
@@ -561,7 +573,7 @@ fn fnSignature(node: any, tables: any): FnSignature {
         val argTypeRef = luaExpr("arg.typeRef") as any
         val argDefValue = luaExpr("arg.defaultValue") as any
         if argTypeRef != unit {
-            val resolved = resolveType(tt, currentTypeSchemeVars, argTypeRef, effectiveTypeLevel())
+            val resolved = resolveTypeWithRigidVars(tt, currentTypeSchemeVars, currentRigidVars, argTypeRef, effectiveTypeLevel())
             paramTypes.push(resolved)
         } else {
             paramTypes.push(variableType("_p$i", effectiveTypeLevel()))
@@ -574,7 +586,7 @@ fn fnSignature(node: any, tables: any): FnSignature {
 
     var returnType: any = tUnit
     if retTypeRef != unit {
-        returnType = resolveType(tt, currentTypeSchemeVars, retTypeRef, effectiveTypeLevel())
+        returnType = resolveTypeWithRigidVars(tt, currentTypeSchemeVars, currentRigidVars, retTypeRef, effectiveTypeLevel())
     }
 
     // Build function type: [paramTypes..., returnType]
@@ -590,6 +602,7 @@ fn fnSignature(node: any, tables: any): FnSignature {
 
     currentTypeSchemeVars = prevTypeSchemeVars
     typeSchemeLevel = prevTypeSchemeLevel
+    currentRigidVars = prevRigidVars
     { typeParams: tpNames, paramTypes: paramTypes, returnType: returnType as Type, funcType: funcType, defaultArgCount: defaultArgCount }
 }
 
@@ -605,8 +618,10 @@ fn convertNamedFnBody(node: any, sig: FnSignature, fnTarget: Target, pkg: any, t
 
     val prevTypeSchemeVars = currentTypeSchemeVars
     val prevTypeSchemeLevel = typeSchemeLevel
+    val prevRigidVars = currentRigidVars
     currentTypeSchemeVars = sig.typeParams
     typeSchemeLevel = currentTypeLevel + 1
+    currentRigidVars = withRigidVars(sig.typeParams, currentTypeLevel + 1)
 
     // Create FnSymbolTable for the function
     val parentFst = currentFnSymbolTable
@@ -656,6 +671,7 @@ fn convertNamedFnBody(node: any, sig: FnSignature, fnTarget: Target, pkg: any, t
     // Restore type scheme state
     currentTypeSchemeVars = prevTypeSchemeVars
     typeSchemeLevel = prevTypeSchemeLevel
+    currentRigidVars = prevRigidVars
 
     val defaults: any = if defaultArgCount > 0 { defaultArgs } else { unit }
     val fnBody = fnExpr(params as array[FnParam], defaults, body as Expr, sec as Section | unit)
@@ -782,14 +798,14 @@ fn convertNameDeclarationImpl(node: any, pkg: any, tables: any): Expr {
     val typeRef: any = node.paTypeRef()
     val valNode: any = node.paValue()
 
-    val val_ = convert(valNode, pkg, tables)
-
+    // The value is typed one level in
     currentTypeLevel = currentTypeLevel + 1
+    val val_ = convert(valNode, pkg, tables)
 
     var expType: any = unit
     if typeRef != unit {
         val tt = getTypeTable(tables)
-        expType = resolveType(tt, currentTypeSchemeVars, typeRef, effectiveTypeLevel())
+        expType = resolveTypeWithRigidVars(tt, currentTypeSchemeVars, currentRigidVars, typeRef, effectiveTypeLevel())
     }
 
     // Register the symbol

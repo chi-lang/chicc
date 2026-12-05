@@ -1,7 +1,7 @@
 // chicc/chicc/unification.chi
 package chicc/unification
 import std/lang { luaExpr, embedLua }
-import chicc/types { Type, TypeId, RecordField, tAny, tUnit, primitiveType, sumListTypes, functionType, recordType, rebuildRecord, sumCreate, arrayType, recursiveType, polyType, variableType, typeIdEquals, typeToString, variantKey }
+import chicc/types { Type, TypeId, RecordField, tAny, tUnit, primitiveType, sumListTypes, typeChildren, functionType, recordType, rebuildRecord, sumCreate, arrayType, recursiveType, polyType, variableType, typeIdEquals, typeToString, variableDisplayName, variantKey }
 import std/lang.map { Map, emptyMap, remove }
 import chicc/messages { Message, typeMismatch, missingElse, functionArityError, infiniteType }
 import chicc/source { Section, toCodePoint }
@@ -51,7 +51,7 @@ fn typeDescr(t: Type): string {
     } else if tag == "array" {
         "array"
     } else if tag == "var" {
-        t.name
+        variableDisplayName(t)
     } else if tag == "recursive" {
         "recursive"
     } else {
@@ -84,6 +84,10 @@ fn idsIntersect(a: array[TypeId], b: array[TypeId]): bool {
         i = i + 1
     }
     false
+}
+
+fn isAnyType(t: Type): bool {
+    t.tag == "primitive" && t.ids.size() > 0 && t.ids[1].name == "any"
 }
 
 // Throw a Message as a Lua error
@@ -269,7 +273,7 @@ pub fn ufLowerAbove(uf: any, t: Type, level: int): bool {
     val tag = t.tag
     var moved = false
     if tag == "var" {
-        if t.level > level {
+        if t.level > level && t.rigid != true {
             ufBind(uf, t, lowerVariable(t, level))
             moved = true
         }
@@ -302,13 +306,27 @@ pub fn ufLowerAbove(uf: any, t: Type, level: int): bool {
 // scope is left to an inner declaration to generalize: of two variables
 // the inner one is bound, and the variables of `t` from scopes inner to
 // `variable` move down to its level.
+// A rigid variable is never bound, nor moved down.
 fn ufBindVariable(uf: any, variable: Type, t: Type) {
-    if t.tag == "var" && t.level > variable.level {
+    if t.tag == "var" && t.rigid != true && t.level > variable.level {
         ufBind(uf, t, variable)
     } else {
         ufLowerAbove(uf, t, variable.level)
         ufBind(uf, variable, t)
     }
+}
+
+// Whether `t` holds a rigid variable of a scope inner to `level`: bound to a
+// variable of `level`, it would escape its generic fn.
+fn holdsRigidAbove(t: Type, level: int): bool {
+    if t.tag == "var" { return t.rigid == true && t.level > level }
+    val children = typeChildren(t)
+    var i = 1
+    while i <= children.size() {
+        if holdsRigidAbove(children[i] as Type, level) { return true }
+        i = i + 1
+    }
+    false
 }
 
 // Resolve a constraint's expected and actual types through the union-find
@@ -524,17 +542,37 @@ fn unifyCore(constraints: array[any], uf: any, outerAssumed: Assumed | unit): Me
                 val nc = newConstraint(newExpected, newActual, section, newHistory)
                 queue.insertAt(pos, nc)
             }
+        } else if expected.tag == "var" && expected.rigid == true {
+            // A rigid variable fits only itself.
+            if actual.tag == "var" && actual.rigid != true {
+                if holdsRigidAbove(expected, actual.level) {
+                    return mismatchFailure(uf, constraint, actual, typeDescr(expected), typeDescr(actual))
+                }
+                ufBindVariable(uf, actual, expected)
+            } else if actual.tag == "sum" {
+                val newHistory = copyHistoryWith(history, constraint)
+                queue.insertAt(pos, newConstraint(expected, actual.lhs, section, newHistory))
+                queue.insertAt(pos + 1, newConstraint(expected, actual.rhs, section, newHistory))
+            } else if isAnyType(actual) == false {
+                return mismatchFailure(uf, constraint, actual, typeDescr(expected), typeDescr(actual))
+            }
         } else if expected.tag == "var" {
             if expected.occursInExcludingSumBranches(actual) {
                 val cp = sectionToCodePoint(section)
                 return infiniteType(expected.name, typeDescr(actual), cp)
             }
+            if holdsRigidAbove(actual, expected.level) {
+                return mismatchFailure(uf, constraint, actual, typeDescr(expected), typeDescr(actual))
+            }
             ufBindVariable(uf, expected, actual)
             // No queue rebuild needed — next iteration resolves via union-find
-        } else if actual.tag == "var" {
+        } else if actual.tag == "var" && actual.rigid != true {
             if actual.occursInExcludingSumBranches(expected) {
                 val cp = sectionToCodePoint(section)
                 return infiniteType(actual.name, typeDescr(expected), cp)
+            }
+            if holdsRigidAbove(expected, actual.level) {
+                return mismatchFailure(uf, constraint, actual, typeDescr(expected), typeDescr(actual))
             }
             ufBindVariable(uf, actual, expected)
             // No queue rebuild needed — next iteration resolves via union-find

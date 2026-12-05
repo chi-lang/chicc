@@ -1,0 +1,111 @@
+import chicc/test_util { test, assertEqual, summary, runR, compileErrors }
+
+// Inside a generic fn its type parameters are rigid: each one unifies only
+// with itself. Callers still instantiate the fn with fresh variables.
+
+test("rigid: a type parameter does not fit int in the body") {
+    val src = "package t141/a1\nfn bad[T](x: T): int { (x: int) }\nval r = bad(\"s\")\n"
+    assertEqual(compileErrors(src), "[TYPE_MISMATCH] Expected type is 'int' but got 'T' (line 2, col 25)")
+}
+
+test("rigid: a type parameter does not fit a concrete type argument") {
+    val src = "package t141/a2\ndata Box141a2[T](value: T)\nfn bad[T](x: T): Box141a2[int] { Box141a2(x) }\nval r = bad(\"s\").value + 1\n"
+    assertEqual(compileErrors(src), "[TYPE_MISMATCH] Expected type is 'int' but got 'T' (line 3, col 32)")
+}
+
+test("rigid: a generic call result does not fit another type") {
+    val src = "package t141/a3\nfn h[T](x: T): T { x }\nfn k[T](x: T): string { h(x) }\nval r = k(5)\n"
+    assertEqual(compileErrors(src), "[TYPE_MISMATCH] Expected type is 'string' but got 'T' (line 3, col 23)")
+}
+
+test("rigid: an is test does not narrow a type parameter") {
+    val src = "package t141/a4\nfn g[T](x: T): int { if x is int { x + 1 } else { 0 } }\nval r = g(\"s\")\n"
+    assertEqual(compileErrors(src), "[TYPE_MISMATCH] Expected type is 'T' but got 'int' (line 2, col 40)")
+}
+
+test("rigid: a cast still turns a type parameter into a concrete type") {
+    val src = "package t141/a5\nfn g[T](x: T): int { if x is int { (x as int) + 1 } else { 0 } }\nval r = \"\${g(41)} \${g(\"s\")}\"\n"
+    assertEqual(runR(src), "42 0")
+}
+
+test("rigid: two type parameters are distinct") {
+    val src = "package t141/a6\nfn swap[A, B](a: A, b: B): A { b }\nval r = swap(1, 2)\n"
+    assertEqual(compileErrors(src), "[TYPE_MISMATCH] Expected type is 'A' but got 'B' (line 2, col 30)")
+}
+
+test("rigid: a type parameter fits any") {
+    val src = "package t141/a7\nfn show(x: any): string { \"\$x\" }\nfn g[T](x: T): string { show(x) }\nval r = g(5)\n"
+    assertEqual(runR(src), "5")
+}
+
+test("rigid: a type parameter value is not compared with unit") {
+    val src = "package t141/a8\nfn orElse[T](x: T, d: T): T { if x == unit { d } else { x } }\nval r = orElse(1, 2)\n"
+    assertEqual(compileErrors(src), "[TYPE_MISMATCH] Expected type is 'T' but got 'unit' (line 2, col 39)")
+}
+
+test("rigid: a type parameter does not escape through an outer binding") {
+    val src = "package t141/a9\nvar holder = []\nfn put[T](x: T) { holder.push(x) }\nfn get[T](): T { holder[1] }\nput(\"s\")\nval n: int = get()\n"
+    assertEqual(compileErrors(src), "[TYPE_MISMATCH] Expected type is 'T' but got 'a2@1' (line 3, col 30) | [TYPE_MISMATCH] Expected type is 'T' but got 'a2@1' (line 4, col 16)")
+}
+
+test("rigid: a type parameter does not escape into a generic effect") {
+    val src = "package t141/a11\neffect emit141a11[T](x: T): unit\nfn emitAll[T](xs: array[T]) {\n    for x in xs { emit141a11(x) }\n}\n"
+    assertEqual(compileErrors(src), "[TYPE_MISMATCH] Expected type is 'T' but got 'T' (line 4, col 29)")
+}
+
+test("rigid: a field read on a type parameter stays a dynamic access") {
+    val src = "package t141/a10\nfn name[T](x: T): any { x.name }\nval r = name({ name: 1 })\n"
+    assertEqual(runR(src), 1)
+}
+
+test("rigid: a lambda in the body sees the type parameter as rigid") {
+    val src = "package t141/b1\nfn g[T](x: T): int {\n    val f = { y: T -> y }\n    f(x) + 1\n}\nval r = g(1)\n"
+    assertEqual(compileErrors(src), "[TYPE_MISMATCH] Expected type is 'T' but got 'int' (line 4, col 12)")
+}
+
+test("rigid: a nested fn sees the outer type parameter as rigid") {
+    val src = "package t141/b2\nfn g[T](x: T): int {\n    fn inner141b2(y: T): int { y }\n    inner141b2(x)\n}\nval r = g(1)\n"
+    assertEqual(compileErrors(src), "[TYPE_MISMATCH] Expected type is 'int' but got 'T' (line 3, col 30)")
+}
+
+test("rigid: a nested fn uses the outer type parameter") {
+    val src = "package t141/b3\nfn g[T](x: T): array[T] {\n    fn pair141b3(y: T): array[T] { [y, x] }\n    val f = { z: T -> z }\n    pair141b3(f(x))\n}\nval r = g(\"s\").size()\n"
+    assertEqual(runR(src), 2)
+}
+
+test("rigid: generic fns that only pass their parameters on still compile") {
+    val src = "package t141/c1\ndata Box141c1[T](value: T)\nfn id[T](x: T): T { x }\nfn wrap[T](x: T): Box141c1[T] { Box141c1(x) }\nfn first[T](xs: array[T]): T { xs[1] }\nfn opt[T](x: T): T | unit { x }\nval r = \"\${id(1)} \${wrap(\"w\").value} \${first([true])} \${opt(2)}\"\n"
+    assertEqual(runR(src), "1 w true 2")
+}
+
+test("rigid: a recursive generic fn calls itself at its own and other types") {
+    val src = "package t141/c2\nfn count[T](xs: array[T], i: int): int { if i > xs.size() { i - 1 } else { count(xs, i + 1) } }\nfn show[T](x: T, again: bool): string { if again { show(\"s\", false) } else { \"ok\" } }\nval r = \"\${count([1, 2, 3], 1)} \${show(1, true)}\"\n"
+    assertEqual(runR(src), "3 ok")
+}
+
+test("rigid: a generic fn is called through UFCS on a type parameter") {
+    val src = "package t141/c4\nfn twice[T](x: T): array[T] { [x, x] }\nfn g[T](x: T): array[T] { x.twice() }\nval r = g(1).size()\n"
+    assertEqual(runR(src), 2)
+}
+
+test("rigid: a fn taking a concrete type is not called through UFCS on a type parameter") {
+    val src = "package t141/c5\nfn inc(x: int): int { x + 1 }\nfn g[T](x: T): int { x.inc() }\nval r = g(1)\n"
+    assertEqual(compileErrors(src), "[MEMBER_NOT_FOUND] Type T does not have field 'inc' (line 3, col 24)")
+}
+
+test("rigid: a generic fn declared in a lambda, a when case or a handle body is called at two types") {
+    val src = "package t141/c6\nval inLambda = {\n    fn id141c6a[T](x: T): T { x }\n    \"\${id141c6a(1)}\${id141c6a(\"a\")}\"\n}\nval inWhen = when {\n    true -> {\n        fn id141c6b[T](x: T): T { x }\n        \"\${id141c6b(2)}\${id141c6b(\"b\")}\"\n    }\n    else -> \"\"\n}\nval inHandle = handle {\n    fn id141c6c[T](x: T): T { x }\n    \"\${id141c6c(3)}\${id141c6c(\"c\")}\"\n} with { }\nval r = \"\${inLambda()} \$inWhen \$inHandle\"\n"
+    assertEqual(runR(src), "1a 2b 3c")
+}
+
+test("rigid: a bare generic alias in the body does not unlock a same-named type parameter") {
+    val src = "package t141/c7\ntype Holder141c7[T] = { v: T }\nfn f[T](x: T): int {\n    val h: Holder141c7 = { v: 5 }\n    val y: int = x\n    y\n}\nval r = f(\"s\")\n"
+    assertEqual(compileErrors(src), "[TYPE_MISMATCH] Expected type is 'int' but got 'T' (line 5, col 18)")
+}
+
+test("rigid: calls from non-generic code infer as before") {
+    val src = "package t141/c3\nfn id[T](x: T): T { x }\nfn first[T](xs: array[T]): T { xs[1] }\nfn use(): int { id(1) + first([2]) }\nval y = id(\"s\")\nval r = \"\${use()} \$y\"\n"
+    assertEqual(runR(src), "3 s")
+}
+
+summary()

@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - An `if` or `when` without `else` whose value does not fit the expected type because of the missing `else` reports `MISSING_ELSE` at the `if` or `when` keyword instead of a `TYPE_MISMATCH` elsewhere: `fn f(x: int): int { if x == 0 { 1 } }` reports `'if' may be missing an 'else' branch: expected 'int', found 'int | unit'`. Such an expression still has type `T | unit`, so it fits a type that admits `unit` ([#94]).
+- Inside a generic `fn`, its type parameters are rigid: `T` fits only `T` and `any`, so `fn bad[T](x: T): int { (x: int) }` and `fn k[T](x: T): string { h(x) }` for `fn h[T](x: T): T` are a `TYPE_MISMATCH`, and so is comparing a `T` value with `unit`. `x is int` does not narrow `x: T`; cast it with `(x as int)`. A UFCS call on `x: T` that no fn fits is a `MEMBER_NOT_FOUND` error, and a `T` value stored in a binding declared outside the fn, or passed to a generic effect, whose type parameter is one type for the whole package ([#142]), is a `TYPE_MISMATCH`. Lambdas and nested `fn`s in the body see the parameters as rigid too, and a nested `fn` can name them in its signature. Callers still instantiate a generic `fn` at each call ([#141]).
 - A field read on a sum compiles only if every variant has the field, and its type is the sum of the variants' field types. An `any` variant has every field. A variant without it, including `unit`, is a `MEMBER_NOT_FOUND` error at the field instead of a runtime error or `unit`: `r.a` on `{ a: int } | unit` or on `{ a: int } | { b: int }` is rejected. Test `r != unit` first to read the field; `is` now also narrows a recursive `data` type, so `if l is Cons { l.head }` compiles for `data IList = Cons(head: int, tail: IList) | Nil`. Likewise indexing a sum, read or write, compiles only if every variant is an array: `a[1]` on `array[int] | float` or `array[int] | unit` is a `TYPE_NOT_INDEXABLE` error, `a[1]` on `array[int] | array[string]` still compiles ([#161]).
 - A `data` variant type accepts only values built by its constructor: a plain record is a `TYPE_MISMATCH` (`data X(a: int)` then `val x: X = { a: 1 }`), and variants with the same name from different packages are different types, also for `is` at runtime. A variant is still accepted where a structural record type is expected. Code compiled by an earlier version must be recompiled for `is` to recognise its variants ([#140]).
 
@@ -215,6 +216,8 @@ Initial self-hosted release.
 [#127]: https://github.com/chi-lang/chicc/issues/127
 [#134]: https://github.com/chi-lang/chicc/issues/134
 [#140]: https://github.com/chi-lang/chicc/issues/140
+[#141]: https://github.com/chi-lang/chicc/issues/141
+[#142]: https://github.com/chi-lang/chicc/issues/142
 [#147]: https://github.com/chi-lang/chicc/issues/147
 [#148]: https://github.com/chi-lang/chicc/issues/148
 [#150]: https://github.com/chi-lang/chicc/issues/150

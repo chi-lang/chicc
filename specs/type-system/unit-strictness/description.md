@@ -29,7 +29,9 @@ During unification, `unit` is an ordinary primitive type:
   `int | unit` accepts `unit`; `int | string` does not.
 - `unit` vs a record, array, function, or other primitive — `TYPE_MISMATCH`,
   in both directions.
-- A type variable unifies with `unit` like with any other type.
+- A type variable unifies with `unit` like with any other type. A generic
+  fn's own type parameter, inside the fn's body, does not: it fits only
+  itself.
 
 An actual sum fits an expected type only when every actual variant fits
 the whole expected type. Thus `int | unit` does not fit `int`, but it does
