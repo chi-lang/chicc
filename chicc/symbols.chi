@@ -350,7 +350,7 @@ pub fn resolveType(typeTable: TypeTable, typeSchemeVars: array[string], ref: any
         if baseTag == "TypeNameRef" && baseRef.trName() == "array" {
             val elemRef = typeParams[1]
             val elemType = resolveType(typeTable, typeSchemeVars, elemRef, level)
-            arrayType(elemType, [])
+            arrayType(elemType, typeSchemeVars)
         } else {
             // General type constructor: resolve base type alias and substitute type params
             val baseName = if baseTag == "TypeNameRef" { baseRef.trName() } else { "" }
