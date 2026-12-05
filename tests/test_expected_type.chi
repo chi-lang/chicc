@@ -224,6 +224,13 @@ test("an array literal of a recursive type that is its own sum branch") {
     }
 }
 
+test("an array literal in a sum that reaches one array branch twice") {
+    withinLimits(30) {
+        val src = "package t133/twice\n${xy}type R = array[R | X | Y] | unit\ntype S = R | string\nval a: R | S = [X(1), Y(2, 3)]\nval r = a as array[X | Y]\n"
+        assertEqual(sizesOf(runR(src)), "12")
+    }
+}
+
 // ---- Without an expected type ----
 
 test("a lambda without an expected type infers its result") {

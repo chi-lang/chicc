@@ -524,12 +524,12 @@ fn isSyntacticValue(value: any): bool {
 }
 
 // `expected` as a type with `tag`: itself, or the only branch of a sum with
-// that tag; unit when there is none or several.
+// that tag; unit when there is none or several different ones.
 fn expectedOfTag(expected: any, tag: string): any {
     var found: any = unit
     for branch in unfoldVariants(expected as Type, []).sumListTypes() {
         if branch.tag == tag {
-            if found != unit { return unit }
+            if found != unit && !typeEquals(found as Type, branch as Type) { return unit }
             found = branch
         }
     }
