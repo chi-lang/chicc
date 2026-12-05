@@ -190,6 +190,39 @@ test("an imported file that fails at runtime leaves nothing behind") {
     assertTrue(output.contains("UNRECOGNIZED_NAME"))
 }
 
+val twoFailingFns = "// one\n// two\npub fn first(x: int): int {\n    val f = unit as (int) -> int\n    f(x)\n}\n// three\npub fn second(x: int): int {\n    val f = unit as (int) -> int\n    f(x)\n}\n"
+
+test("runtime errors in functions of an imported file report its Chi lines") {
+    writeString("relrepl5.chi", twoFailingFns)
+    val output = repl("import ./relrepl5 { first, second }\nfirst(1)\nsecond(1)\n")
+    embedLua("os.remove('relrepl5.chi')")
+    assertEqual(output, "Runtime error: relrepl5.chi:5: attempt to call local 'f' (a nil value)\nRuntime error: relrepl5.chi:10: attempt to call local 'f' (a nil value)")
+}
+
+test("an imported file fixed after a failed import reports the lines of its new code") {
+    writeString("relrepl6.chi", "pub val a = 1\nval r = unit as { a: int }\nprintln(r.a)\n")
+    // A REPL line rewrites the file between the two imports.
+    val output = repl("import ./relrepl6 { a }\nimport std/io.file { writeString }\nwriteString(\"relrepl6.chi\", \"// fixed\\n// one\\n// two\\npub fn first(x: int): int {\\n    val f = unit as (int) -> int\\n    f(x)\\n}\\n\")\nimport ./relrepl6 { first }\nfirst(1)\n")
+    embedLua("os.remove('relrepl6.chi')")
+    val lines = output.split("\n")
+    assertTrue(lines[1].contains("relrepl6.chi:3: attempt to index field 'r' (a nil value)"))
+    assertEqual(lines[lines.size()], "Runtime error: relrepl6.chi:6: attempt to call local 'f' (a nil value)")
+}
+
+test("a failed import in eval code reports the imported file's Chi line once") {
+    writeString("relrepl7.chi", "pub val a = 1\nval b = 2\nval c = 3\nval d = 4\nval e = 5\nval f = 6\nval g = 7\nval h = 8\nval r = unit as { a: int }\nprintln(r.a)\n")
+    val output = repl("eval(\"import ./relrepl7 { a }\\n1\")\n")
+    embedLua("os.remove('relrepl7.chi')")
+    assertTrue(output.contains("relrepl7.chi:10: attempt to index field 'r' (a nil value)"))
+}
+
+test("an error eval code mapped is reported once") {
+    writeString("relrepl8.chi", twoFailingFns)
+    val output = repl("eval(\"import ./relrepl8 { first }\\nfirst(1)\")\n")
+    embedLua("os.remove('relrepl8.chi')")
+    assertEqual(output, "Runtime error: relrepl8.chi:5: attempt to call local 'f' (a nil value)")
+}
+
 test("eval run by an imported file cannot give its own package name to a file") {
     writeString("relrepl3a.chi", "eval(\"package user/relrepl3k\\nimport ./relrepl3k as K\\nval z = 1\")")
     writeString("relrepl3k.chi", "pub fn kk(): int { 7 }")

@@ -513,9 +513,14 @@ pub fn runRepl(): int {
                     eprintln("Error: $errStr")
                 } else {
                     val saved = saveReplMetadata()
+                    embedLua("if __chi_line_maps then __chi_line_maps.rethrown = nil end")
                     embedLua("__repl_ok, __repl_val = pcall(__repl_chunk)")
                     val runOk = luaExpr("__repl_ok") as bool
                     if runOk == false {
+                        // Functions of imported files fail here, outside the
+                        // handlers of their packages. Mapped after the stack
+                        // unwound: a stack overflow leaves no room before.
+                        embedLua("local maps = __chi_line_maps; if maps and __repl_val ~= maps.rethrown then __repl_val = maps.map(__repl_val) end")
                         restoreReplMetadata(saved)
                         val errStr = luaExpr("tostring(__repl_val)") as string
                         eprintln("Runtime error: $errStr")

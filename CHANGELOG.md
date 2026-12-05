@@ -27,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `chi build -o PATH` makes the output executable for any path, including one with `'`, a space, `$`, `;` or a leading `-`, and never passes the path to a shell. When the output cannot be made executable, it prints `Error: cannot make PATH executable: <reason>` and exits with 1 instead of printing `Built:` ([#150]).
 - A lambda or array literal gets its expected type wherever that type is known, not only in `val x: T = ...`: in a `return` value, an `if`/`when` branch, a call argument, a default value, an assignment, an array value or a record field, also through a sum with one array or fn branch and a generic alias. `fn g(): array[X | Y] { [X(1), Y(2, 3)] }` no longer fails with `Expected type is 'X' but got 'Y'`. A generic array alias takes its type argument (`val o: Arr[int] = ["s"]` is a `TYPE_MISMATCH`), and a mismatched `return` names both types instead of `'fn' but got 'fn'` ([#133]).
 - Assigning another package's `pub var` works through a package alias, `import ./st as s` then `s.n = 7`, instead of failing with an internal error, and assigning a `pub val` or `pub fn` that way reports `CANNOT_CHANGE_IMMUTABLE` like the name-imported form. A file or REPL line whose only use of a package is an assignment to its variable (`n = 5`) no longer fails at runtime with `attempt to index global`. A top-level `val`, `var`, `fn`, `effect` or `data` constructor named like a package alias imported in the same file is a `DUPLICATE_NAME` error at the declaration, for example `var m = { pi: 0.0 }` after `import std/math as m`, where `m.pi = 1.0` used to write the variable and `m.pi` read the package. Locals and parameters still shadow an alias ([#148]).
+- A runtime error in a function of an imported package reports that package's Chi source line instead of the generated Lua line, also when another package or a REPL line calls it and in `chi build` executables: `Runtime error: dep.chi:7: attempt to call local 'f' (a nil value)` instead of `dep.chi:4:` ([#149]).
 
 ## [0.3.0] - 2026-12-04
 
@@ -219,5 +220,6 @@ Initial self-hosted release.
 [#140]: https://github.com/chi-lang/chicc/issues/140
 [#147]: https://github.com/chi-lang/chicc/issues/147
 [#148]: https://github.com/chi-lang/chicc/issues/148
+[#149]: https://github.com/chi-lang/chicc/issues/149
 [#150]: https://github.com/chi-lang/chicc/issues/150
 [#161]: https://github.com/chi-lang/chicc/issues/161
