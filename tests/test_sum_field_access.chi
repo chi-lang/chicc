@@ -4,8 +4,8 @@ import chicc/types { typeToString }
 import chicc/type_writer { decodeType }
 import std/lang { luaExpr }
 
-// Field access on a sum of records (issue #53): the field is typed from
-// every record variant that declares it, variants without it stay ignored.
+// Field access on a sum of records (issues #53, #161): the field must be
+// declared by every variant; its type is the sum of their field types.
 
 fn messageCodes(src: string): string {
     codesOf(compileToLua(src, newLuaCompilationEnv()))
@@ -45,10 +45,46 @@ test("equal field types collapse to one type") {
     }
 }
 
-test("a unit variant is ignored by field access") {
+test("a field missing from a unit variant is MEMBER_NOT_FOUND") {
     withinLimits(30) {
-        val src = "package t53/opt\nfn get(c: bool): {a: int} | unit {\n    if c { {a: 1} } else { unit }\n}\npub val x = get(true).a"
-        assertEqual(exportedType(compileAndRun(src), "x"), "int")
+        val src = "fn get(c: bool): {a: int} | unit {\n    if c { {a: 1} } else { unit }\n}\nval x = get(true).a"
+        assertEqual(messageCodes(src), "MEMBER_NOT_FOUND")
+    }
+}
+
+test("a field missing from one record variant is MEMBER_NOT_FOUND") {
+    withinLimits(30) {
+        assertEqual(messageCodes("val r: {a: int} | {b: int} = {b: 1}\nprintln(r.a)"), "MEMBER_NOT_FOUND")
+    }
+}
+
+test("a field missing from one data variant is MEMBER_NOT_FOUND") {
+    withinLimits(30) {
+        assertEqual(messageCodes("data S = A(x: int) | B(y: int)\nval s: S = B(1)\nprintln(s.x)"), "MEMBER_NOT_FOUND")
+    }
+}
+
+test("the missing field is reported at the field name") {
+    withinLimits(30) {
+        val result = compileToLua("val r: {a: int} | unit = unit\nval x = r.a", newLuaCompilationEnv())
+        val msg: any = luaExpr("result.messages[1]")
+        assertEqual("${msg.code} ${msg.codePoint.line}:${msg.codePoint.column}", "MEMBER_NOT_FOUND 2:11")
+    }
+}
+
+test("a field shared by every data variant is read from any of them") {
+    withinLimits(30) {
+        val pkg: any = compileAndRun("package t161/variants\ndata S = A(x: int) | B(x: int, y: int)\nval s: S = B(4, 5)\npub val x = s.x")
+        assertEqual(pkg.x as int, 4)
+    }
+}
+
+test("a field read through a unit check compiles") {
+    withinLimits(30) {
+        val src = "package t161/narrow\nfn get(q: {a: int} | unit): int { if q != unit { q.a } else { 0 } }\npub val some = get({a: 3})\npub val none = get(unit)"
+        val pkg: any = compileAndRun(src)
+        assertEqual(pkg.some as int, 3)
+        assertEqual(pkg.none as int, 0)
     }
 }
 

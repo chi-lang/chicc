@@ -56,31 +56,20 @@ fn ufcsCandidateQualifiers(candidates: any): array[string] {
 }
 
 // --- Helper: find a field's type within a sum type's variants ---
-// Narrows a sum (e.g. `Section | unit`) for field access by scanning its
-// variants for records (unfolding recursive variants) that declare the
-// field. Returns the sum of their field types, or unit if no variant has it.
-// Variants without the field are ignored.
+// Every variant (unfolding recursive variants) must be a record declaring
+// the field. Returns the sum of their field types, or unit if any variant
+// lacks the field.
 fn sumFieldType(sumT: Type, fieldName: string): Type | unit {
-    val variants = sumT.sumListTypes()
-    val count = variants.size()
     var result: any = unit
-    var i = 1
-    while i <= count {
-        val v = variants[i] as Type
+    for v in sumT.sumListTypes() {
         val uv: Type = if v.tag == "recursive" { unfoldRecursive(v) } else { v }
-        if uv.tag == "record" {
-            val flds = uv.fields
-            val fcount = flds.size()
-            var fj = 1
-            while fj <= fcount {
-                val f = flds[fj]
-                if f.name == fieldName {
-                    result = if result == unit { f.fieldType } else { sumCreate([] as array[TypeId], result as Type, f.fieldType, [] as array[string]) }
-                }
-                fj = fj + 1
-            }
+        if uv.tag != "record" { return unit }
+        var fieldType: any = unit
+        for f in uv.fields {
+            if f.name == fieldName { fieldType = f.fieldType }
         }
-        i = i + 1
+        if fieldType == unit { return unit }
+        result = if result == unit { fieldType } else { sumCreate([] as array[TypeId], result as Type, fieldType as Type, [] as array[string]) }
     }
     result
 }
@@ -332,8 +321,9 @@ fn checkIndexReceiver(receiver: any, t: Type, constraints: any, assigns: bool): 
 }
 
 fn flowRefinementForBranch(condition: any, branchIsTrue: bool, constraints: any): any {
-    val guard = guardForCondition(condition)
-    if guard == unit { return unit }
+    val maybeGuard = guardForCondition(condition)
+    if maybeGuard == unit { return unit }
+    val guard = maybeGuard as FlowGuard
     val matches = (guard.matchesWhenTrue as bool) == branchIsTrue
     val sourceType = resolveFlowType(guard.sourceType as Type, constraints)
     val testedType = resolveFlowType(guard.testedType as Type, constraints)
