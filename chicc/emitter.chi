@@ -3,7 +3,7 @@ package chicc/emitter
 import std/lang { luaExpr, embedLua }
 import chicc/util { newStringBuilder, StringBuilder, append, toString }
 import chicc/ast { Program, Expr, Target, DotTarget, HandleCase, FnParam, ExprField, exprChildren, localFnRunEnd, unannotated }
-import chicc/types { Type, tUnit, tString, typeEquals }
+import chicc/types { Type, tUnit, tString, typeEquals, variantKey }
 import std/lang.map { emptyMap, Map }
 import chicc/source { Section }
 
@@ -154,8 +154,14 @@ pub fn packagePath(mod: string, pkg: string): string {
     "${modName(mod)}__${pkgName(pkg)}"
 }
 
+// Name segments start with a letter, so `_0` (escaped `_`) never stands
+// for `.` followed by a segment, and an encoded name contains no `__`.
+fn localNamePart(name: string): string {
+    name.replace("_", "_0").replace(".", "_")
+}
+
 pub fn localPackagePath(mod: string, pkg: string): string {
-    "__${packagePath(mod, pkg)}"
+    "__${localNamePart(mod)}__${localNamePart(pkg)}"
 }
 
 pub fn localQualifiedName(mod: string, pkg: string, name: string): string {
@@ -164,6 +170,12 @@ pub fn localQualifiedName(mod: string, pkg: string, name: string): string {
 
 pub fn normaliseEffectName(name: string): string {
     name.replace(".", "_")
+}
+
+// The key an effect yields under and its handlers are registered with.
+// Effects of packages whose names differ only by `.` and `_` share it.
+fn effectKey(mod: string, pkg: string, name: string): string {
+    normaliseEffectName("__${packagePath(mod, pkg)}.${luaName(name)}")
 }
 
 // Forward declaration for emitExpr — will be filled in by later tasks
@@ -910,16 +922,14 @@ pub fn emitCreateRecord(st: EmitterState, expr: Expr): string {
     }
     val name = nextTmpName(st)
     emit(st, "local $name={$contents};")
-    // A variant constructor's body carries the variant name; it gets the
-    // per-variant metatable (which still reports isRecord) so `is`/`as` can
-    // discriminate it nominally. Plain records get the shared record metatable.
-    // Read via luaExpr with a default so Exprs built without the field (nil)
-    // are treated as plain records, not a variant named "unit".
-    val variantName = luaExpr("expr.variantName or ''") as string
-    if variantName == "" {
+    // A variant constructor's body gets the per-variant metatable (which
+    // still reports isRecord) so `is`/`as` can discriminate it nominally.
+    // Plain records get the shared record metatable.
+    val variant = expr.variant
+    if variant == unit {
         emit(st, "setmetatable($name, record_meta_table);")
     } else {
-        emit(st, "setmetatable($name, chi_variant_meta(\"$variantName\"));")
+        emit(st, "setmetatable($name, chi_variant_meta(\"${variantKey(variant as Type)}\"));")
     }
     name
 }
@@ -1011,9 +1021,9 @@ fn emitIsAgainstType(value: string, valueType: any, checkedType: any): string {
 
     // Variant records need their nominal tag check before the same-tag
     // shortcut, which would otherwise make different variants always match.
-    val checkedVariantName = if checkedType != unit { luaExpr("(checkedType.tag == 'record' and checkedType.name) or ''") as string } else { "" }
-    if checkedVariantName != "" {
-        return "chi_is_variant($value, \"$checkedVariantName\")"
+    val checkedVariant = if checkedType != unit { variantKey(checkedType as Type) } else { "" }
+    if checkedVariant != "" {
+        return "chi_is_variant($value, \"$checkedVariant\")"
     }
 
     val valueTag = if valueType != unit { luaExpr("valueType.tag") as string } else { "unknown" }
@@ -1075,7 +1085,7 @@ pub fn emitEffectDefinition(st: EmitterState, expr: Expr): string {
     val varName = topLevelName(name)
     val eMod = expr.effectModuleName
     val ePkg = expr.effectPackageName
-    val yieldKey = normaliseEffectName(localQualifiedName(eMod, ePkg, name))
+    val yieldKey = effectKey(eMod, ePkg, name)
     emit(st, "function $varName(...) return coroutine.yield(\"$yieldKey\", {...}) end;")
     "nil"
 }
@@ -1095,7 +1105,7 @@ pub fn emitHandle(st: EmitterState, expr: Expr): string {
         val cMod = hcase.moduleName
         val cPkg = hcase.packageName
         val cName = hcase.effectName
-        val handlerKey = normaliseEffectName(localQualifiedName(cMod, cPkg, cName))
+        val handlerKey = effectKey(cMod, cPkg, cName)
         emit(st, "$handlerKey=function(__A_) ")
         emit(st, "local function resume(x) return x end;")
         val argNames = hcase.argumentNames
