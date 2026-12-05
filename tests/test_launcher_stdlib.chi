@@ -68,4 +68,21 @@ test("launcher reports a std.chim that throws without a traceback") {
     }
 }
 
+test("launcher reports a std.chim directory without a traceback") {
+    withTempDir { dir ->
+        val home = "$dir/home"
+        sh("mkdir -p '$home/lib/std.chim'")
+        assertLauncherRejects(dir, home, "Error: cannot read $home/lib/std.chim")
+    }
+}
+
+test("launcher reports an empty std.chim without a traceback") {
+    withTempDir { dir ->
+        val home = "$dir/home"
+        sh("mkdir -p '$home/lib'")
+        writeString("$home/lib/std.chim", "")
+        assertLauncherRejects(dir, home, "Error loading $home/lib/std.chim: it does not define the standard library")
+    }
+}
+
 summary()
