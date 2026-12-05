@@ -21,11 +21,11 @@ dofile(buildLua)
 local code = chi_build('main.chi', 'print(1)', out)
 local ffi = require('ffi')
 ffi.cdef('int access(const char *path, int mode);')
-io.stderr:write('code=' .. code .. '\\n')
-io.stderr:write('exec=' .. tostring(ffi.C.access(out, 1) == 0) .. '\\n')
+local r = io.open(dir .. '/result', 'wb')
+r:write(code, ' ', tostring(ffi.C.access(out, 1) == 0)); r:close()
 "
 
-type BuildResult = { out: string, err: string }
+type BuildResult = { code: string, executable: string, out: string, err: string }
 
 fn withTempDir(body: (string) -> unit) {
     val dir = sh("mktemp -d").trim()
@@ -39,17 +39,24 @@ fn withTempDir(body: (string) -> unit) {
 fn build(dir: string, output: string): BuildResult {
     writeString("$dir/path", output)
     sh("cd '$dir' && luajit driver.lua '$dir' '$repoRoot/native/chi_build.lua' >stdout 2>stderr")
-    { out: readString("$dir/stdout"), err: readString("$dir/stderr") }
+    val result = readString("$dir/result").split(" ")
+    { code: result[1], executable: result[2],
+      out: readString("$dir/stdout"), err: readString("$dir/stderr") }
 }
 
 fn isRoot(): bool { sh("id -u").trim() == "0" }
 
+fn assertBuilt(r: BuildResult, output: string) {
+    assertEqual(r.code, "0")
+    assertEqual(r.executable, "true")
+    assertTrue(r.out.startsWith("Built: $output ("))
+    assertEqual(r.err, "")
+}
+
 test("chi_build makes an ordinary output path executable") {
     withTempDir { dir ->
         val r = build(dir, "$dir/app")
-        assertTrue(r.err.contains("code=0\n"))
-        assertTrue(r.err.contains("exec=true"))
-        assertTrue(r.out.startsWith("Built: $dir/app ("))
+        assertBuilt(r, "$dir/app")
         assertTrue(readString("$dir/app").startsWith("#!/bin/sh\necho ran\nexit 0\n"))
         assertEqual(sh("'$dir/app'"), "ran\n")
     }
@@ -61,9 +68,8 @@ test("chi_build makes output paths with shell characters executable") {
     for name in names {
         withTempDir { dir ->
             val r = build(dir, name)
-            assertTrue(r.err.contains("code=0\n"))
-            assertTrue(r.err.contains("exec=true"))
-            assertTrue(r.out.startsWith("Built: $name ("))
+            assertBuilt(r, name)
+            assertEqual(sh("cd '$dir' && \"./\$(cat path)\""), "ran\n")
             assertFalse(sh("test -e '$dir/pwned' && echo yes || echo no") == "yes\n")
         }
     }
@@ -75,9 +81,9 @@ test("chi_build fails without Built when the output cannot be made executable") 
     if !isRoot() {
         withTempDir { dir ->
             val r = build(dir, "/dev/null")
-            assertTrue(r.err.contains("code=1\n"))
-            assertTrue(r.err.startsWith("Error: cannot make /dev/null executable: "))
-            assertFalse(r.out.contains("Built:"))
+            assertEqual(r.code, "1")
+            assertEqual(r.err, "Error: cannot make /dev/null executable: Operation not permitted\n")
+            assertEqual(r.out, "")
         }
     }
 }
