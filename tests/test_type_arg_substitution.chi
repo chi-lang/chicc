@@ -1,0 +1,47 @@
+import chicc/test_util { test, assertEqual, assertTrue, summary, compileErrors, runCaptured }
+
+// Type arguments of one type reference are substituted simultaneously, so a
+// fn type parameter named like a parameter of the referenced type is not
+// rewritten by that type's own substitution.
+
+val aliasDecl = "type Pair[A, B] = { first: A, second: B }\n"
+val dataDecl = "data Pair[A, B](first: A, second: B)\n"
+val recursiveDecl = "type Pair[A, B] = { first: A, second: B, next: Pair[A, B] | unit }\n"
+
+fn startsWithMismatch(errors: string): bool {
+    errors.startsWith("[TYPE_MISMATCH]")
+}
+
+fn checkKind(kind: string, decl: string, mk: (string, string) -> string) {
+    test("$kind: fn parameter B in the first argument position") {
+        val src = "${decl}fn f[B](p: Pair[B, string]): B { p.first }\nval n: int = f(${mk("1", "\"s\"")})\nprintln(n)\n"
+        assertEqual(runCaptured(src), "1\n")
+    }
+
+    test("$kind: fn parameter A in the second argument position") {
+        val src = "${decl}fn f[A](p: Pair[string, A]): A { p.second }\nval n: int = f(${mk("\"s\"", "1")})\nprintln(n)\n"
+        assertEqual(runCaptured(src), "1\n")
+    }
+
+    test("$kind: fn parameters [A, B] swapped in the result") {
+        val src = "${decl}fn swap[A, B](p: Pair[A, B]): Pair[B, A] { ${mk("p.second", "p.first")} }\n" +
+            "val s: Pair[string, int] = swap(${mk("1", "\"s\"")})\nprintln(s.first)\nprintln(s.second)\n"
+        assertEqual(runCaptured(src), "s\n1\n")
+    }
+
+    test("$kind: fn parameters [B, A] in reverse order") {
+        val src = "${decl}fn f[B, A](p: Pair[A, B]): B { p.second }\nval n: int = f(${mk("\"s\"", "1")})\nprintln(n)\n"
+        assertEqual(runCaptured(src), "1\n")
+    }
+
+    test("$kind: a real mismatch still fails") {
+        val src = "${decl}fn f[B](p: Pair[B, string]): B { p.first }\nval n: string = f(${mk("1", "\"s\"")})\n"
+        assertTrue(startsWithMismatch(compileErrors(src)))
+    }
+}
+
+checkKind("type alias", aliasDecl) { a, b -> "{ first: $a, second: $b }" }
+checkKind("data", dataDecl) { a, b -> "Pair($a, $b)" }
+checkKind("recursive alias", recursiveDecl) { a, b -> "{ first: $a, second: $b, next: unit }" }
+
+summary()

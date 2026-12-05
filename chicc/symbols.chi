@@ -374,7 +374,7 @@ pub fn resolveType(typeTable: TypeTable, typeSchemeVars: array[string], ref: any
                     pi = pi + 1
                 }
                 if paramCount > 0 {
-                    luaExpr("require('chicc/types').mapType(aliasType, replacements)")
+                    luaExpr("require('chicc/types').substituteSimultaneously(aliasType, replacements)")
                 } else {
                     aliasType
                 }

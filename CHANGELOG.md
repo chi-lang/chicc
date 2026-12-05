@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - `run_chicc.sh` reports a single error line when `std.chim` is a directory or loads without defining the standard library ([#123]).
+- Type arguments of a generic `type` alias or `data` type are substituted simultaneously, so a fn type parameter named like a parameter of that type is no longer rewritten: with `type Pair[A, B] = { first: A, second: B }`, `fn f[B](p: Pair[B, string]): B { p.first }` returns `int` for `f({ first: 1, second: "s" })` instead of failing with `TYPE_MISMATCH` ([#134]).
 
 ## [0.3.0] - 2026-12-04
 
@@ -205,3 +206,4 @@ Initial self-hosted release.
 [#123]: https://github.com/chi-lang/chicc/issues/123
 [#126]: https://github.com/chi-lang/chicc/issues/126
 [#127]: https://github.com/chi-lang/chicc/issues/127
+[#134]: https://github.com/chi-lang/chicc/issues/134
