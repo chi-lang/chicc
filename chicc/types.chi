@@ -49,6 +49,9 @@ type Type = {
     // Variable fields
     name: string,
     level: int,
+    // A rigid variable is a generic fn's own type parameter while its body
+    // is typed: it unifies only with itself.
+    rigid: bool,
     // Recursive fields
     variable: Type | unit,
     innerType: Type | unit,
@@ -63,19 +66,19 @@ type RecordField = { name: string, fieldType: Type }
 pub fn primitiveType(ids: array[TypeId]): Type {
     { tag: "primitive", ids: ids, types: [], typeParams: [], defaults: 0,
       fields: [], lhs: unit, rhs: unit, elementType: unit,
-      name: "", level: 0, variable: unit, innerType: unit, body: unit }
+      name: "", level: 0, rigid: false, variable: unit, innerType: unit, body: unit }
 }
 
 pub fn functionType(paramAndReturn: array[Type], tps: array[string], defs: int): Type {
     { tag: "fn", ids: [], types: paramAndReturn, typeParams: tps, defaults: defs,
       fields: [], lhs: unit, rhs: unit, elementType: unit,
-      name: "", level: 0, variable: unit, innerType: unit, body: unit }
+      name: "", level: 0, rigid: false, variable: unit, innerType: unit, body: unit }
 }
 
 pub fn recordType(ids: array[TypeId], flds: array[RecordField], tps: array[string]): Type {
     { tag: "record", ids: ids, types: [], typeParams: tps, defaults: 0,
       fields: flds, lhs: unit, rhs: unit, elementType: unit,
-      name: "", level: 0, variable: unit, innerType: unit, body: unit }
+      name: "", level: 0, rigid: false, variable: unit, innerType: unit, body: unit }
 }
 
 // A record with `t`'s identity (ids, type parameters, variant name) and new fields.
@@ -88,31 +91,37 @@ pub fn rebuildRecord(t: Type, flds: array[RecordField]): Type {
 pub fn sumType(ids: array[TypeId], l: Type, r: Type, tps: array[string]): Type {
     { tag: "sum", ids: ids, types: [], typeParams: tps, defaults: 0,
       fields: [], lhs: l, rhs: r, elementType: unit,
-      name: "", level: 0, variable: unit, innerType: unit, body: unit }
+      name: "", level: 0, rigid: false, variable: unit, innerType: unit, body: unit }
 }
 
 pub fn arrayType(elem: Type, tps: array[string]): Type {
     { tag: "array", ids: [arrayTypeId], types: [], typeParams: tps, defaults: 0,
       fields: [], lhs: unit, rhs: unit, elementType: elem,
-      name: "", level: 0, variable: unit, innerType: unit, body: unit }
+      name: "", level: 0, rigid: false, variable: unit, innerType: unit, body: unit }
 }
 
 pub fn variableType(n: string, lvl: int): Type {
     { tag: "var", ids: [], types: [], typeParams: [], defaults: 0,
       fields: [], lhs: unit, rhs: unit, elementType: unit,
-      name: n, level: lvl, variable: unit, innerType: unit, body: unit }
+      name: n, level: lvl, rigid: false, variable: unit, innerType: unit, body: unit }
+}
+
+pub fn rigidVariableType(n: string, lvl: int): Type {
+    val v = variableType(n, lvl)
+    v.rigid = true
+    v
 }
 
 pub fn recursiveType(v: Type, inner: Type): Type {
     { tag: "recursive", ids: [], types: [], typeParams: [], defaults: 0,
       fields: [], lhs: unit, rhs: unit, elementType: unit,
-      name: "", level: 0, variable: v, innerType: inner, body: unit }
+      name: "", level: 0, rigid: false, variable: v, innerType: inner, body: unit }
 }
 
 pub fn polyType(lvl: int, b: Type): Type {
     { tag: "poly", ids: [], types: [], typeParams: [], defaults: 0,
       fields: [], lhs: unit, rhs: unit, elementType: unit,
-      name: "", level: lvl, variable: unit, innerType: unit, body: b }
+      name: "", level: lvl, rigid: false, variable: unit, innerType: unit, body: b }
 }
 
 // Well-known types

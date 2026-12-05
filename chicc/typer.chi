@@ -876,6 +876,12 @@ fn typeTermImpl(term: any, level: int, constraints: any): Type {
                         val fnType2 = luaExpr("ufcsCandidate.typeScheme") as any
                         setExprDotTarget(term as Expr, dotTarget2)
                         (fnType2 as Type).instantiate(level, icFreshVariable)
+                    } else if effectiveReceiverType.rigid == true {
+                        // A type parameter of the enclosing fn has no fields.
+                        val cp = luaExpr("memberSection and require('chicc/source').toCodePoint(memberSection) or nil") as any
+                        val receiverDesc = typeToString(finalReceiverType as Type)
+                        embedLua("error(require('chicc/messages').memberDoesNotExist(receiverDesc, fieldName, cp))")
+                        tAny // unreachable
                     } else {
                         setExprDotTarget(term as Expr, fieldDotTarget(fieldName))
                         // The field type is unknown; yield `any` (not a fresh var) so

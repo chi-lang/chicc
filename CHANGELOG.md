@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - An `if` or `when` without `else` whose value does not fit the expected type because of the missing `else` reports `MISSING_ELSE` at the `if` or `when` keyword instead of a `TYPE_MISMATCH` elsewhere: `fn f(x: int): int { if x == 0 { 1 } }` reports `'if' may be missing an 'else' branch: expected 'int', found 'int | unit'`. Such an expression still has type `T | unit`, so it fits a type that admits `unit` ([#94]).
+- Inside a generic `fn`, its type parameters are rigid: `T` fits only `T` and `any`, so `fn bad[T](x: T): int { (x: int) }` and `fn k[T](x: T): string { h(x) }` for `fn h[T](x: T): T` are a `TYPE_MISMATCH`, and so is comparing a `T` value with `unit`. `x is int` does not narrow `x: T`; cast it with `(x as int)`. A UFCS call or field read on `x: T` that nothing fits is a `MEMBER_NOT_FOUND` error. Lambdas and nested `fn`s in the body see the parameters as rigid too, and a nested `fn` can name them in its signature. Callers still instantiate a generic `fn` at each call ([#141]).
 
 ### Added
 
@@ -210,4 +211,5 @@ Initial self-hosted release.
 [#126]: https://github.com/chi-lang/chicc/issues/126
 [#127]: https://github.com/chi-lang/chicc/issues/127
 [#134]: https://github.com/chi-lang/chicc/issues/134
+[#141]: https://github.com/chi-lang/chicc/issues/141
 [#150]: https://github.com/chi-lang/chicc/issues/150
