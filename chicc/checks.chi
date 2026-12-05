@@ -3,7 +3,7 @@ package chicc/checks
 import std/lang { luaExpr, embedLua }
 import chicc/types { Type, tUnit, typeEquals }
 import chicc/unification { newConstraint, unifyFailure }
-import chicc/messages { Message, unrecognizedName, ambiguousName, duplicateGroupMember, groupMemberShadowsName, cannotAccessInternalName, notAFunction, cannotChangeImmutableVariable, typeMismatch, genericError }
+import chicc/messages { Message, unrecognizedName, ambiguousName, duplicateGroupMember, groupMemberShadowsName, packageAliasTaken, cannotAccessInternalName, notAFunction, cannotChangeImmutableVariable, typeMismatch, genericError }
 import chicc/ast { exprChildren }
 import chicc/parse_ast { namedFnRunEnd }
 import chicc/symbols { CompileTables, ctIsFailedName, ctGetAliasedPackage, ctGetLocalSymbol, lookupLoadedPublicSymbolQualifiers }
@@ -414,6 +414,41 @@ pub fn importConflictCheck(imports: any, messages: any): unit {
     }
 }
 
+// A package alias and a top-level binding of the same name in one source have
+// no precedence rule, so the binding is reported. `imports` are the source's
+// own imports; `nodes` and `variantTypes` are its top-level code and `data`
+// declarations.
+pub fn packageAliasConflictCheck(imports: any, nodes: any, variantTypes: any, messages: any): unit {
+    val aliases: Map[string, string] = emptyMap()
+    for imp in imports as array[any] {
+        val alias: any = imp.packageAlias
+        if alias != unit && alias != "" {
+            aliases.put(alias as string, "${imp.moduleName}/${imp.packageName}")
+        }
+    }
+    if aliases.size() == 0 { return unit }
+    val report = { name: string, sec: any ->
+        val qualifier = aliases.get(name)
+        if qualifier != unit {
+            (messages as array[any]).push(packageAliasTaken(name, qualifier as string, cnSectionToCp(sec)))
+        }
+    }
+    for node in nodes as array[any] {
+        val tag = node.tag as string
+        if tag == "ParseNameDeclaration" {
+            val symSec: any = node.symbolSection
+            report(node.symbolName as string, if symSec != unit { symSec } else { node.section })
+        } else if tag == "ParseFuncWithName" || tag == "ParseEffectDefinition" {
+            report(node.name as string, node.section)
+        }
+    }
+    for vt in variantTypes as array[any] {
+        for ctor in vt.constructors as array[any] {
+            report(ctor.name as string, ctor.section)
+        }
+    }
+}
+
 pub fn checkNames(nodes: any, ct: any, messages: any): unit {
     cnInit(ct, messages)
     cnWalkStatements(nodes as array[any], true)
@@ -467,7 +502,7 @@ fn exprSectionToCp(expr: any): { line: int, column: int } | unit {
 pub fn visibilityCheck(exprs: any, currentModule: string, ns: any, messages: any): unit {
     walkExprList(exprs, { expr: any ->
         val kind = luaExpr("expr.kind") as string
-        if kind == "variable_access" {
+        if kind == "variable_access" || kind == "assignment" {
             val target = luaExpr("expr.target") as any
             if target != unit {
                 val tTag = luaExpr("target.tag") as string
@@ -540,7 +575,8 @@ pub fn immutabilityCheck(exprs: any, currentModule: string, currentPackage: stri
                         }
                     } else {
                         val sym = luaExpr("ns ~= nil and ns.getSymbol and ns.getSymbol(tMod, tPkg, tName) or nil") as any
-                        if sym != unit {
+                        // visibilityCheck already reports another module's internal symbol
+                        if sym != unit && (tMod == currentModule || sym.isPublic == true) {
                             isMutable = luaExpr("sym.isMutable") as any
                         }
                     }

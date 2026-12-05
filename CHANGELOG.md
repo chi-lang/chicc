@@ -10,6 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - An `if` or `when` without `else` whose value does not fit the expected type because of the missing `else` reports `MISSING_ELSE` at the `if` or `when` keyword instead of a `TYPE_MISMATCH` elsewhere: `fn f(x: int): int { if x == 0 { 1 } }` reports `'if' may be missing an 'else' branch: expected 'int', found 'int | unit'`. Such an expression still has type `T | unit`, so it fits a type that admits `unit` ([#94]).
+- A field read on a sum compiles only if every variant has the field, and its type is the sum of the variants' field types. An `any` variant has every field. A variant without it, including `unit`, is a `MEMBER_NOT_FOUND` error at the field instead of a runtime error or `unit`: `r.a` on `{ a: int } | unit` or on `{ a: int } | { b: int }` is rejected. Test `r != unit` first to read the field; `is` now also narrows a recursive `data` type, so `if l is Cons { l.head }` compiles for `data IList = Cons(head: int, tail: IList) | Nil`. Likewise indexing a sum, read or write, compiles only if every variant is an array: `a[1]` on `array[int] | float` or `array[int] | unit` is a `TYPE_NOT_INDEXABLE` error, `a[1]` on `array[int] | array[string]` still compiles ([#161]).
+- A `data` variant type accepts only values built by its constructor: a plain record is a `TYPE_MISMATCH` (`data X(a: int)` then `val x: X = { a: 1 }`), and variants with the same name from different packages are different types, also for `is` at runtime. A variant is still accepted where a structural record type is expected. Code compiled by an earlier version must be recompiled for `is` to recognise its variants ([#140]).
 
 ### Added
 
@@ -20,6 +22,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - `run_chicc.sh` reports a single error line when `std.chim` is a directory or loads without defining the standard library ([#123]).
+- A program importing two packages whose names differ only by `.` and `_`, such as `./a.b` and `./a_b`, calls each package's own functions; before, both imports reached the same package ([#147]).
+- Type arguments of a generic `type` alias or `data` type are substituted simultaneously, so a fn type parameter named like a parameter of that type is no longer rewritten: with `type Pair[A, B] = { first: A, second: B }`, `fn f[B](p: Pair[B, string]): B { p.first }` returns `int` for `f({ first: 1, second: "s" })` instead of failing with `TYPE_MISMATCH` ([#134]).
+- `chi build -o PATH` makes the output executable for any path, including one with `'`, a space, `$`, `;` or a leading `-`, and never passes the path to a shell. When the output cannot be made executable, it prints `Error: cannot make PATH executable: <reason>` and exits with 1 instead of printing `Built:` ([#150]).
+- Assigning another package's `pub var` works through a package alias, `import ./st as s` then `s.n = 7`, instead of failing with an internal error, and assigning a `pub val` or `pub fn` that way reports `CANNOT_CHANGE_IMMUTABLE` like the name-imported form. A file or REPL line whose only use of a package is an assignment to its variable (`n = 5`) no longer fails at runtime with `attempt to index global`. A top-level `val`, `var`, `fn`, `effect` or `data` constructor named like a package alias imported in the same file is a `DUPLICATE_NAME` error at the declaration, for example `var m = { pi: 0.0 }` after `import std/math as m`, where `m.pi = 1.0` used to write the variable and `m.pi` read the package. Locals and parameters still shadow an alias ([#148]).
 - A runtime error in a function of an imported package reports that package's Chi source line instead of the generated Lua line, also when another package or a REPL line calls it and in `chi build` executables: `Runtime error: dep.chi:7: attempt to call local 'f' (a nil value)` instead of `dep.chi:4:` ([#149]).
 
 ## [0.3.0] - 2026-12-04
@@ -208,4 +214,10 @@ Initial self-hosted release.
 [#123]: https://github.com/chi-lang/chicc/issues/123
 [#126]: https://github.com/chi-lang/chicc/issues/126
 [#127]: https://github.com/chi-lang/chicc/issues/127
+[#134]: https://github.com/chi-lang/chicc/issues/134
+[#140]: https://github.com/chi-lang/chicc/issues/140
+[#147]: https://github.com/chi-lang/chicc/issues/147
+[#148]: https://github.com/chi-lang/chicc/issues/148
 [#149]: https://github.com/chi-lang/chicc/issues/149
+[#150]: https://github.com/chi-lang/chicc/issues/150
+[#161]: https://github.com/chi-lang/chicc/issues/161

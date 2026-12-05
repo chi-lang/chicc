@@ -104,8 +104,26 @@ test("nested guards, lambda captures, and shadowed parameters keep binding ident
 
 test("mutable bindings and non-binding expressions are not narrowed") {
     withinLimits(30) {
-        val src = "package t22/noextra\ndata Shape = Circle(r: int) | Rect(w: int, h: int)\nfn mutable(s: Shape): int { var v: Shape = s\n if v is Circle { v.w } else { 0 } }\nfn compound(s: Shape): int { if s is Circle && true { s.w } else { 0 } }\nfn field(h: { shape: Shape }): int { if h.shape is Circle { h.shape.w } else { 0 } }\n"
-        assertEqual(messageCodes(src), "")
+        val src = "package t22/noextra\ndata Shape = Circle(r: int) | Rect(w: int, h: int)\nfn mutable(s: Shape): int { var v: Shape = s\n if v is Circle { v.r } else { 0 } }\nfn compound(s: Shape): int { if s is Circle && true { s.r } else { 0 } }\nfn field(h: { shape: Shape }): int { if h.shape is Circle { h.shape.r } else { 0 } }\n"
+        assertEqual(messageCodes(src), "MEMBER_NOT_FOUND,MEMBER_NOT_FOUND,MEMBER_NOT_FOUND")
+    }
+}
+
+test("is narrows a recursive data inside a sum") {
+    withinLimits(30) {
+        val src = "package t161/recsum\ndata IList = Cons(head: int, tail: IList) | Nil\nfn h(l: IList | unit): int { if l is Cons { l.head } else { 0 } }\npub val some = h(Cons(5, Nil))\npub val none = h(unit)\n"
+        val pkg: any = compileAndRun(src)
+        assertEqual(pkg.some as int, 5)
+        assertEqual(pkg.none as int, 0)
+    }
+}
+
+test("is a recursive type narrows both branches") {
+    withinLimits(30) {
+        val src = "package t161/isrec\ntype Node = { v: int, next: Node | unit }\ndata IList = Cons(head: int, tail: IList) | Nil\nfn g(n: Node | int): int { if n is Node { n.v } else { n } }\nfn f(v: IList | int): int { if v is IList { 0 } else { v + 1 } }\npub val fromInt = g(8)\npub val listInt = f(2)\n"
+        val pkg: any = compileAndRun(src)
+        assertEqual(pkg.fromInt as int, 8)
+        assertEqual(pkg.listInt as int, 3)
     }
 }
 
