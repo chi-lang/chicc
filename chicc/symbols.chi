@@ -1,7 +1,7 @@
 package chicc/symbols
 import std/lang { luaExpr, embedLua }
 import std/lang.map { Map, emptyMap, remove }
-import chicc/types { Type, RecordField, tAny, tUnit, tBool, tInt, tFloat, tString, variableType, functionType, recordType, sumType, arrayType, recursiveType, newTypeId }
+import chicc/types { Type, RecordField, tAny, tUnit, tBool, tInt, tFloat, tString, variableType, functionType, recordType, sumType, arrayType, recursiveType, newTypeId, substituteSimultaneously }
 import chicc/parse_ast { TypeRef, trArgumentTypeRefs, trBaseType, trFields, trLhs, trName, trReturnType, trRhs, trSection, trTag, trTypeParameters }
 import chicc/messages { Message, unknownType }
 import chicc/source { sectionCodePoint }
@@ -374,7 +374,7 @@ pub fn resolveType(typeTable: TypeTable, typeSchemeVars: array[string], ref: any
                     pi = pi + 1
                 }
                 if paramCount > 0 {
-                    luaExpr("require('chicc/types').substituteSimultaneously(aliasType, replacements)")
+                    substituteSimultaneously(aliasType, replacements)
                 } else {
                     aliasType
                 }

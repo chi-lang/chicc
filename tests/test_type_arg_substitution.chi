@@ -44,4 +44,20 @@ checkKind("type alias", aliasDecl) { a, b -> "{ first: $a, second: $b }" }
 checkKind("data", dataDecl) { a, b -> "Pair($a, $b)" }
 checkKind("recursive alias", recursiveDecl) { a, b -> "{ first: $a, second: $b, next: unit }" }
 
+test("an alias defined by another alias swaps the arguments") {
+    val src = "${aliasDecl}type Swap[A, B] = Pair[B, A]\nval s: Swap[int, string] = { first: \"s\", second: 1 }\nprintln(s.first)\nprintln(s.second + 1)\n"
+    assertEqual(runCaptured(src), "s\n2\n")
+}
+
+test("an alias defined by another alias rejects unswapped arguments") {
+    val src = "${aliasDecl}type Swap[A, B] = Pair[B, A]\nval s: Swap[int, string] = { first: 1, second: \"s\" }\n"
+    assertTrue(startsWithMismatch(compileErrors(src)))
+}
+
+test("an effect parameter named like an alias parameter") {
+    val src = "${aliasDecl}effect pick[B](p: Pair[B, string]): B\n" +
+        "val r: int = handle { pick({ first: 3, second: \"s\" }) } with { pick(p) -> resume(p.first) }\nprintln(r)\n"
+    assertEqual(runCaptured(src), "3\n")
+}
+
 summary()

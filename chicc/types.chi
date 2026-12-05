@@ -546,18 +546,20 @@ fn bulkReplace(t: Type, lookup: Map[string, Type], memo: Map[any, Type], resubst
     if tag == "var" {
         val key = "${t.name}:${t.level}"
         val sub: any = lookup.get(key)
-        if sub != unit && !resubstitute {
-            result = sub
-        } else if sub != unit {
-            val replacedVar: any = memo.get(key)
-            if replacedVar != unit {
-                result = replacedVar
+        if sub != unit {
+            if !resubstitute {
+                result = sub
             } else {
-                // Temporarily remove from lookup to prevent infinite recursion on recursive types
-                lookup.remove(key)
-                result = bulkReplace(sub as Type, lookup, emptyMap(), resubstitute)
-                lookup.put(key, sub as Type)
-                memo.put(key, result as Type)
+                val replacedVar: any = memo.get(key)
+                if replacedVar != unit {
+                    result = replacedVar
+                } else {
+                    // Temporarily remove from lookup to prevent infinite recursion on recursive types
+                    lookup.remove(key)
+                    result = bulkReplace(sub as Type, lookup, emptyMap(), resubstitute)
+                    lookup.put(key, sub as Type)
+                    memo.put(key, result as Type)
+                }
             }
         }
     } else if tag == "primitive" {
