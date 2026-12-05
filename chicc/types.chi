@@ -146,6 +146,23 @@ pub fn variantNameOf(t: Type): string | unit {
     }
 }
 
+// The qualified identity of the variant `t` ("mod/pkg.Name"), or "" for a
+// type that is not a variant. Variant lowering gives the record the
+// constructor's id; aliases of the type insert their own ids before it, so
+// the constructor's id is the last one bearing the variant name. A variant
+// record without that id keys on its bare name.
+pub fn variantKey(t: Type): string {
+    if t.tag != "record" || t.name == "" { return "" }
+    val ids = t.ids
+    var i = ids.size()
+    while i >= 1 {
+        val id = ids[i]
+        if id.name == t.name { return "${id.moduleName}/${id.packageName}.${id.name}" }
+        i = i - 1
+    }
+    t.name
+}
+
 // Field accessors
 pub fn typeIds(t: Type): array[TypeId] { t.ids }
 pub fn typeTypes(t: Type): array[Type] { t.types }
@@ -217,6 +234,7 @@ pub fn typeEquals(a: Type, b: Type): bool {
         true
     } else if tagA == "record" {
         if a.name != b.name { return false }
+        if a.name != "" && variantKey(a) != variantKey(b) { return false }
         val aFields = a.fields
         val bFields = b.fields
         val aLen = aFields.size()
