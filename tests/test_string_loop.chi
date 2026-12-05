@@ -46,6 +46,13 @@ test("a string parameter is iterable") {
     }
 }
 
+test("a string field read from a sum is iterable") {
+    withinLimits(30) {
+        val src = "package t96/sumfield\npub val out: array[string] = []\ndata Animal = Dog(name: string) | Cat(name: string)\nval p: Animal = Cat(\"zó\")\nfor ch in p.name { out.push(ch) }"
+        assertEqual(runOut(src), "z,ó")
+    }
+}
+
 test("break and continue work in a string loop") {
     withinLimits(30) {
         val src = "package t96/brk\npub val out: array[string] = []\nfor i, ch in \"abcde\" {\n    if ch == \"b\" { continue }\n    if i == 4 { break }\n    out.push(ch)\n}"
