@@ -171,6 +171,13 @@ test("import ./PACKAGE loads the file from the current working directory") {
     assertEqual(output, "42")
 }
 
+test("a line that only assigns an imported package variable sets it") {
+    writeString("relrepl148.chi", "pub var n = 1\npub fn get(): int { n }")
+    val output = repl("import ./relrepl148 { n, get }\nn = 5\nget()\n")
+    embedLua("os.remove('relrepl148.chi')")
+    assertEqual(output, "5")
+}
+
 test("an imported file that fails at runtime leaves nothing behind") {
     writeString("relrepl2.chi", "val h = unit as () -> int\nh()\npub fn kk(): int { 7 }")
     val output = repl("import ./relrepl2 { kk }\nkk()\n")

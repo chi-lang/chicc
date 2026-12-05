@@ -1,0 +1,71 @@
+import chicc/test_util { test, assertEqual, summary, codesOf, runR, compileAndRun }
+import chicc/compiler { compileToLua, newLuaCompilationEnv }
+
+// Assigning another package's `pub var` (issue #148): through a package
+// alias, and in a chunk where the assignment is the only use of that package.
+
+fn messageCodes(src: string): string {
+    codesOf(compileToLua(src, newLuaCompilationEnv()))
+}
+
+val counter = "package t148/st\npub var n = 1\npub val v = 2\npub fn get(): int { n }\n"
+
+test("assigning through a package alias sets the package variable") {
+    compileAndRun(counter)
+    assertEqual(runR("package t148/a1\nimport t148/st as s\ns.n = 7\nval r = s.get()\n"), 7)
+}
+
+test("compound assignment through a package alias updates the package variable") {
+    compileAndRun(counter)
+    assertEqual(runR("package t148/a2\nimport t148/st as s\ns.n = 7\ns.n += 3\nval r = s.get()\n"), 10)
+}
+
+test("an assignment as the only use of a package requires that package") {
+    compileAndRun(counter)
+    compileAndRun("package t148/a3\nimport t148/st { n }\nn = 5\n")
+    assertEqual(runR("package t148/a4\nimport t148/st { get }\nval r = get()\n"), 5)
+}
+
+test("an alias assignment as the only use of a package requires that package") {
+    compileAndRun(counter)
+    compileAndRun("package t148/a5\nimport t148/st as s\ns.n = 6\n")
+    assertEqual(runR("package t148/a6\nimport t148/st { get }\nval r = get()\n"), 6)
+}
+
+test("assigning a pub val through an alias reports the name-import diagnostic") {
+    compileAndRun(counter)
+    val viaName = messageCodes("package t148/b1\nimport t148/st { v }\nv = 5\n")
+    assertEqual(viaName, "CANNOT_CHANGE_IMMUTABLE")
+    assertEqual(messageCodes("package t148/b2\nimport t148/st as s\ns.v = 5\n"), viaName)
+}
+
+test("assigning a pub fn through an alias reports the name-import diagnostic") {
+    compileAndRun(counter)
+    val viaName = messageCodes("package t148/b3\nimport t148/st { get }\nget = { 1 }\n")
+    assertEqual(viaName, "CANNOT_CHANGE_IMMUTABLE")
+    assertEqual(messageCodes("package t148/b4\nimport t148/st as s\ns.get = { 1 }\n"), viaName)
+}
+
+test("assigning a missing member through an alias reports an unrecognized name") {
+    compileAndRun(counter)
+    assertEqual(messageCodes("package t148/b5\nimport t148/st as s\ns.nope = 5\n"), "UNRECOGNIZED_NAME")
+}
+
+test("assigning a value of the wrong type through an alias is a type mismatch") {
+    compileAndRun(counter)
+    assertEqual(messageCodes("package t148/b6\nimport t148/st as s\ns.n = \"x\"\n"), "TYPE_MISMATCH")
+}
+
+test("a parameter named like an alias shadows it in a field assignment") {
+    compileAndRun(counter)
+    val src = "package t148/c1\nimport t148/st as s\nfn f(s: {n: int}): int {\n    s.n = 3\n    s.n\n}\nval x = f({n: 1})\nval r = \"\${x} \${s.get()}\"\n"
+    assertEqual(runR(src), "3 1")
+}
+
+test("a local named like an alias shadows it in a field assignment") {
+    compileAndRun(counter)
+    val src = "package t148/c2\nimport t148/st as s\nfn f(): int {\n    val s = {n: 1}\n    s.n = 4\n    s.n\n}\nval x = f()\nval r = \"\${x} \${s.get()}\"\n"
+    assertEqual(runR(src), "4 1")
+}
+
+summary()

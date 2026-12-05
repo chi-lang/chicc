@@ -117,6 +117,27 @@ fn isFnLocal(name: string): bool {
     fst != unit && fstGet(fst as FnSymbolTable, name) != unit
 }
 
+// The package target of `receiverName.memberName` when `receiverName` is a
+// package alias not shadowed by a function local, else unit.
+fn aliasedMemberTarget(receiverName: string, memberName: string, tables: any): Target | unit {
+    val aliasedPkg: any = if isFnLocal(receiverName) { unit } else { ctGetAliasedPackage(tables as CompileTables, receiverName) }
+    if aliasedPkg == unit { return unit }
+    val aliasMod = luaExpr("aliasedPkg.moduleName") as string
+    val aliasPkg = luaExpr("aliasedPkg.packageName") as string
+    // Check if the member exists as a symbol in that package
+    val ns = luaExpr("tables.ns") as any
+    if ns != unit {
+        val pkgSym = luaExpr("ns.getSymbol and ns.getSymbol(aliasMod, aliasPkg, memberName) or nil") as any
+        if pkgSym != unit {
+            val sMod = luaExpr("pkgSym.moduleName") as string
+            val sPkg = luaExpr("pkgSym.packageName") as string
+            return packageTarget(sMod, sPkg, memberName)
+        }
+    }
+    // Even without ns, treat as package access
+    packageTarget(aliasMod, aliasPkg, memberName)
+}
+
 // Raises instead of returning a local target, which the emitter would write
 // as a Lua global.
 fn getSymbolSkippingLocals(name: string, sec: Section | unit, tables: any): Target {
@@ -389,10 +410,16 @@ pub fn convert(node: any, pkg: any, tables: any): Expr {
     } else if tag == "ParseFieldAccess" {
         convertFieldAccess(node, pkg, tables)
     } else if tag == "ParseFieldAssignment" {
-        val recv = convert(node.paReceiver(), pkg, tables)
         val memName = node.paMemberName()
-        val val_ = convert(node.paValue(), pkg, tables)
-        fieldAssignmentExpr(recv, memName, val_, sec)
+        val aliasTarget = aliasedMemberTarget(node.paReceiverName(), memName, tables)
+        if aliasTarget != unit {
+            val val_ = convert(node.paValue(), pkg, tables)
+            variableAssignmentExpr(aliasTarget as Target, false, val_, sec)
+        } else {
+            val recv = convert(node.paReceiver(), pkg, tables)
+            val val_ = convert(node.paValue(), pkg, tables)
+            fieldAssignmentExpr(recv, memName, val_, sec)
+        }
     } else if tag == "ParseCreateArray" {
         val values = node.paArrayValues()
         var converted: array[any] = []
@@ -895,24 +922,10 @@ fn convertFieldAccessImpl(node: any, pkg: any, tables: any): Expr {
     val memberName = node.paMemberName()
     val memberSec = node.paMemberSection()
 
-    val aliasedPkg: any = if isFnLocal(receiverName) { unit } else { ctGetAliasedPackage(tables as CompileTables, receiverName) }
-    if aliasedPkg != unit {
-        val aliasMod = luaExpr("aliasedPkg.moduleName") as string
-        val aliasPkg = luaExpr("aliasedPkg.packageName") as string
-        // Check if the member exists as a symbol in that package
-        val ns = luaExpr("tables.ns") as any
-        if ns != unit {
-            val pkgSym = luaExpr("ns.getSymbol and ns.getSymbol(aliasMod, aliasPkg, memberName) or nil") as any
-            if pkgSym != unit {
-                val sMod = luaExpr("pkgSym.moduleName") as string
-                val sPkg = luaExpr("pkgSym.packageName") as string
-                val recvSection = luaExpr("node.receiver and node.receiver.section or nil") as any
-                return variableAccessExpr(packageTarget(sMod, sPkg, memberName), recvSection as Section | unit)
-            }
-        }
-        // Even without ns, treat as package access
+    val aliasTarget = aliasedMemberTarget(receiverName, memberName, tables)
+    if aliasTarget != unit {
         val recvSection = luaExpr("node.receiver and node.receiver.section or nil") as any
-        return variableAccessExpr(packageTarget(aliasMod, aliasPkg, memberName), recvSection as Section | unit)
+        return variableAccessExpr(aliasTarget as Target, recvSection as Section | unit)
     }
 
     // Regular field access

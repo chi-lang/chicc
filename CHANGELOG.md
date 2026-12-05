@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - `run_chicc.sh` reports a single error line when `std.chim` is a directory or loads without defining the standard library ([#123]).
+- Assigning another package's `pub var` works through a package alias, `import ./st as s` then `s.n = 7`, instead of failing with an internal error, and assigning a `pub val` or `pub fn` that way reports `CANNOT_CHANGE_IMMUTABLE` like the name-imported form. A file or REPL line whose only use of a package is an assignment to its variable (`n = 5`) no longer fails at runtime with `attempt to index global` ([#148]).
 
 ## [0.3.0] - 2026-12-04
 
@@ -205,3 +206,4 @@ Initial self-hosted release.
 [#123]: https://github.com/chi-lang/chicc/issues/123
 [#126]: https://github.com/chi-lang/chicc/issues/126
 [#127]: https://github.com/chi-lang/chicc/issues/127
+[#148]: https://github.com/chi-lang/chicc/issues/148
