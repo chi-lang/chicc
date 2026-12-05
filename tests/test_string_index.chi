@@ -1,20 +1,17 @@
-import chicc/test_util { test, assertEqual, assertTrue, summary, withinLimits, runR, runCaptured, compileErrors, compileAndRun }
+import chicc/test_util { test, assertEqual, assertTrue, summary, withinLimits, runR, runCaptured, compileErrors, compileAndRun, codesOf }
 import chicc/compiler { compileToLua, newLuaCompilationEnv }
 import std/lang { luaExpr, embedLua, loadLuaCode }
 
 // `s[i]` reads the character at code point position `i` (issue #95).
 
-// The line and text of the error `src` raises at runtime, or "no error".
+// The error `src` raises at runtime, or "no error".
 fn runtimeError(src: string): string {
     val result: any = compileToLua(src, newLuaCompilationEnv())
-    assertEqual(compileErrors(src), "compiled")
+    assertEqual(codesOf(result), "")
     val run = loadLuaCode(result.luaCode as string) as () -> any
     // Chi has no try/catch.
     embedLua("__si_ok, __si_err = pcall(run)")
-    if luaExpr("__si_ok") as bool { return "no error" }
-    // The message starts with the chunk name, here the whole Lua source:
-    // keep the line number and the text.
-    luaExpr("tostring(__si_err):match(':(%d+: [^\\n]*)\$')") as string
+    if luaExpr("__si_ok") as bool { "no error" } else { luaExpr("tostring(__si_err)") as string }
 }
 
 test("the repro from the issue prints b") {
@@ -53,10 +50,10 @@ test("the index is any int expression") {
 
 test("an index outside the string is a runtime error naming the index and the length") {
     withinLimits(30) {
-        assertEqual(runtimeError("package t95/past\nval s = \"abc\"\nval r = s[4]"), "3: string index 4 is out of range for a string of length 3")
-        assertEqual(runtimeError("package t95/zero\nval s = \"zó\"\nval r = s[0]"), "3: string index 0 is out of range for a string of length 2")
-        assertEqual(runtimeError("package t95/tooneg\nval s = \"abc\"\nval r = s[-4]"), "3: string index -4 is out of range for a string of length 3")
-        assertEqual(runtimeError("package t95/empty\nval r = \"\"[1]"), "2: string index 1 is out of range for a string of length 0")
+        assertTrue(runtimeError("package t95/past\nval s = \"abc\"\nval r = s[4]").endsWith(":3: string index 4 is out of range for a string of length 3"))
+        assertTrue(runtimeError("package t95/zero\nval s = \"zó\"\nval r = s[0]").endsWith(":3: string index 0 is out of range for a string of length 2"))
+        assertTrue(runtimeError("package t95/tooneg\nval s = \"abc\"\nval r = s[-4]").endsWith(":3: string index -4 is out of range for a string of length 3"))
+        assertTrue(runtimeError("package t95/empty\nval r = \"\"[1]").endsWith(":2: string index 1 is out of range for a string of length 0"))
     }
 }
 
