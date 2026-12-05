@@ -62,6 +62,31 @@ test("is tells imported variants apart") {
     }
 }
 
+// Variants named alike in two packages are different types (issue #140).
+loadPackage("package t140/pa\ndata pub X(a: int)")
+loadPackage("package t140/pb\ndata pub X(a: int)")
+
+test("a variant from another package with the same name is a different type") {
+    withinLimits(30) {
+        assertEqual(messageCodes("package t140/c1\nimport t140/pa { X as AX }\nimport t140/pb { X as BX }\nval c: AX = BX(3)"), "TYPE_MISMATCH")
+    }
+}
+
+test("is tells apart same-named variants from different packages") {
+    withinLimits(30) {
+        loadPackage("package t140/c2\nimport t140/pa { X as AX }\nimport t140/pb { X as BX }\nval c: any = BX(3)\npub val isA = c is AX\npub val isB = c is BX")
+        assertEqual(luaExpr("package.loaded['t140/c2'].isA") as bool, false)
+        assertEqual(luaExpr("package.loaded['t140/c2'].isB") as bool, true)
+    }
+}
+
+test("is on a statically known variant from another package is false") {
+    withinLimits(30) {
+        loadPackage("package t140/c3\nimport t140/pa { X as AX }\nimport t140/pb { X as BX }\nval c = BX(3)\npub val isA = c is AX")
+        assertEqual(luaExpr("package.loaded['t140/c3'].isA") as bool, false)
+    }
+}
+
 // A UFCS call on a receiver of a recursive type finds the fn in the package
 // that defines the type, whatever expression gives the receiver (issue #81).
 // Both packages export `total`, so only the type's package can decide.

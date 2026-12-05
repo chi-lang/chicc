@@ -1243,7 +1243,7 @@ pub fn lowerVariantType(vdef: any, pkg: any, tables: any): array[Expr] {
 
         if fieldCount == 0 {
             val valueTarget = addLocalSymbol(ctorName, false, ctorIsPub, dataType, pkg, tables)
-            val value = createVariantExpr([] as array[ExprField], ctorName, ctorSec as Section | unit)
+            val value = createVariantExpr([] as array[ExprField], ctorRecords[ci], ctorSec as Section | unit)
             decls.push(declarationExpr(ctorIsPub, valueTarget, false, dataType as Type | unit, value, ctorSec as Section | unit))
             ci = ci + 1
             continue
@@ -1285,7 +1285,7 @@ pub fn lowerVariantType(vdef: any, pkg: any, tables: any): array[Expr] {
 
         currentFnSymbolTable = parentFst
 
-        val body = createVariantExpr(exprFields as array[ExprField], ctorName, ctorSec as Section | unit)
+        val body = createVariantExpr(exprFields as array[ExprField], ctorRecords[ci], ctorSec as Section | unit)
         val fnBody = fnExpr(params as array[FnParam], unit, body as Expr, ctorSec as Section | unit)
         val decl = declarationExpr(ctorIsPub, ctorTarget, false, funcType as Type | unit, fnBody as Expr, ctorSec as Section | unit)
         decls.push(decl)

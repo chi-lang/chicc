@@ -1,7 +1,7 @@
 // chicc/chicc/typer.chi
 package chicc/typer
 import std/lang { luaExpr, embedLua }
-import chicc/types { Type, TypeId, RecordField, tUnit, tBool, tInt, tFloat, tString, tAny, typeEquals, sumCreate, sumType, recordType, arrayType, functionType, polyType, mapType, intTypeId, floatTypeId, unfoldRecursive, typeToString, instantiate, sumListTypes }
+import chicc/types { Type, TypeId, RecordField, tUnit, tBool, tInt, tFloat, tString, tAny, typeEquals, sumCreate, sumType, recordType, arrayType, functionType, polyType, mapType, intTypeId, floatTypeId, unfoldRecursive, typeToString, instantiate, sumListTypes, variantKey, rebuildRecord }
 import chicc/source { Section, toCodePoint, sectionCodePoint }
 import chicc/ast { Expr, Target, DotTarget, localFnRunEnd, unannotated, variableAccessExpr, localTarget, packageTarget, setExprType, setExprDotTarget, fieldDotTarget }
 import chicc/messages { notAFunction, groupMemberShadowsName, ufcsTargetShadowed }
@@ -171,12 +171,12 @@ fn runtimeTestOutcome(source: Type, tested: Type): TypeTestOutcome {
         return { mayMatch: lhs.mayMatch || rhs.mayMatch, mayMiss: lhs.mayMiss && rhs.mayMiss }
     }
 
-    val variantName = if tested.tag == "record" { tested.name } else { "" }
-    if variantName != "" {
+    val testedVariant = variantKey(tested)
+    if testedVariant != "" {
         if source.tag == "record" {
-            val sourceVariantName = source.name
-            if sourceVariantName == "" { return uncertainTypeTest() }
-            if sourceVariantName == variantName { return alwaysMatchingTypeTest() }
+            val sourceVariant = variantKey(source)
+            if sourceVariant == "" { return uncertainTypeTest() }
+            if sourceVariant == testedVariant { return alwaysMatchingTypeTest() }
             return neverMatchingTypeTest()
         }
         if isUnknownFlowSource(source) { return uncertainTypeTest() }
@@ -533,7 +533,12 @@ fn typeTermImpl(term: any, level: int, constraints: any): Type {
             newFields.push(rf)
             i = i + 1
         }
-        recordType([] as array[TypeId], newFields, [] as array[string])
+        val variant = term.variant as Type | unit
+        if variant != unit {
+            rebuildRecord(variant as Type, newFields)
+        } else {
+            recordType([] as array[TypeId], newFields, [] as array[string])
+        }
     } else if kind == "create_array" {
         // 4. create_array: each value must fit the element type. Without a
         // declared one, the first value fixes it, so the values of a sum
