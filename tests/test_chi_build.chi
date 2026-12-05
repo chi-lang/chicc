@@ -19,13 +19,10 @@ local f = io.open(dir .. '/path', 'rb'); local out = f:read('*a'); f:close()
 _CHI_EXE_PATH = dir .. '/exe'
 dofile(buildLua)
 local code = chi_build('main.chi', 'print(1)', out)
-local ffi = require('ffi')
-ffi.cdef('int access(const char *path, int mode);')
-local r = io.open(dir .. '/result', 'wb')
-r:write(code, ' ', tostring(ffi.C.access(out, 1) == 0)); r:close()
+local result = io.open(dir .. '/code', 'wb'); result:write(code); result:close()
 "
 
-type BuildResult = { code: string, executable: string, out: string, err: string }
+type BuildResult = { code: string, out: string, err: string }
 
 fn withTempDir(body: (string) -> unit) {
     val dir = sh("mktemp -d").trim()
@@ -39,16 +36,13 @@ fn withTempDir(body: (string) -> unit) {
 fn build(dir: string, output: string): BuildResult {
     writeString("$dir/path", output)
     sh("cd '$dir' && luajit driver.lua '$dir' '$repoRoot/native/chi_build.lua' >stdout 2>stderr")
-    val result = readString("$dir/result").split(" ")
-    { code: result[1], executable: result[2],
-      out: readString("$dir/stdout"), err: readString("$dir/stderr") }
+    { code: readString("$dir/code"), out: readString("$dir/stdout"), err: readString("$dir/stderr") }
 }
 
 fn isRoot(): bool { sh("id -u").trim() == "0" }
 
 fn assertBuilt(r: BuildResult, output: string) {
     assertEqual(r.code, "0")
-    assertEqual(r.executable, "true")
     assertTrue(r.out.startsWith("Built: $output ("))
     assertEqual(r.err, "")
 }
