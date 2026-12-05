@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Relative imports: `import ./util { chars }` loads `util.chi` from the importing file's folder as package `<module>/util`, where `<module>` is the importing file's module (`user` for a file without a `package` declaration). The loaded file declares that package or none. `chi FILE`, `chi compile` and `chi build` resolve `./` against the input file's folder, the REPL and `eval()` against the current working directory. `chi compile` and `chi build` bundle the imported packages into their output, so it runs without the imported sources. A missing file, a different `package` declaration, a cycle, one file imported under two package names and a package name that is already taken (by an importing package, the stdlib, or the program when `eval()` imports the same name) are reported at the import as `RELATIVE_IMPORT_*` errors, and errors inside an imported file are prefixed with its path ([#100]).
 - `for ch in s` iterates a string by character, one Unicode code point as a one-character `string` per step, and `for i, ch in s` adds the 1-based character position, so `s.substring(i, i) == ch`: `for ch in "zó"` yields `"z"` and `"ó"` ([#96]).
+- `s[i]` reads the character at position `i` of a string, counted in code points from 1 like `len` and `substring`: `"zażółć"[3]` is `"ż"`. A negative `i` counts from the end (`"abc"[-1]` is `"c"`); any other index outside the string, including `0`, is a runtime error naming the index and the string's length. A loop that indexes one or two strings takes linear time. `s[i] = x` on a string, and indexing a value that is neither an array, a string nor `any`, report `TYPE_NOT_INDEXABLE` (`Type 'int' cannot be indexed`) instead of a reversed `TYPE_MISMATCH` ([#95]).
 
 ### Fixed
 
@@ -199,6 +200,7 @@ Initial self-hosted release.
 [#91]: https://github.com/chi-lang/chicc/issues/91
 [#92]: https://github.com/chi-lang/chicc/issues/92
 [#94]: https://github.com/chi-lang/chicc/issues/94
+[#95]: https://github.com/chi-lang/chicc/issues/95
 [#96]: https://github.com/chi-lang/chicc/issues/96
 [#100]: https://github.com/chi-lang/chicc/issues/100
 [#114]: https://github.com/chi-lang/chicc/pull/114

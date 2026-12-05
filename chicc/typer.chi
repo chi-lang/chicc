@@ -4,7 +4,7 @@ import std/lang { luaExpr, embedLua }
 import chicc/types { Type, TypeId, RecordField, tUnit, tBool, tInt, tFloat, tString, tAny, typeEquals, sumCreate, sumType, recordType, arrayType, functionType, polyType, mapType, intTypeId, floatTypeId, unfoldRecursive, typeToString, instantiate, sumListTypes, variantKey, rebuildRecord }
 import chicc/source { Section, toCodePoint, sectionCodePoint }
 import chicc/ast { Expr, Target, DotTarget, localFnRunEnd, unannotated, variableAccessExpr, localTarget, packageTarget, setExprType, setExprDotTarget, fieldDotTarget }
-import chicc/messages { notAFunction, groupMemberShadowsName, ufcsTargetShadowed }
+import chicc/messages { notAFunction, groupMemberShadowsName, ufcsTargetShadowed, typeIsNotIndexable }
 import std/lang.map { Map, emptyMap }
 import chicc/unification { unify, unifyWithUf, ufNew, ufResolve, ufAllBindings, ufLowerAbove, newConstraint, missingElseUnit, missingElseUnitCount, withoutMissingElse }
 import chicc/inference_context { icFreshVariable, icGetTargetType, icWithNewLocalScope, icDefineLocalSymbol, icUpdateSymbolType, icListLocalFunctionsForType, icFittingLocalShadowed, icListCurrentPackageFunctionsForType, icListTypesPackageFunctionsForType, icListAllLoadedFunctionsForType }
@@ -307,6 +307,28 @@ fn resolveFlowType(t: Type, constraints: any): Type {
     } else {
         mapType(t, unify(constraints as array[any]))
     }
+}
+
+fn isArrayOrUnknown(t: Type): bool {
+    val u = if t.tag == "recursive" { unfoldRecursive(t) } else { t }
+    u.tag == "array" || u.tag == "var" || u.typeEquals(tAny)
+}
+
+fn indexesAsArray(t: Type): bool {
+    val u = if t.tag == "recursive" { unfoldRecursive(t) } else { t }
+    if u.tag == "sum" { return u.sumListTypes().any { v -> isArrayOrUnknown(v as Type) } }
+    isArrayOrUnknown(u)
+}
+
+// Raises TYPE_NOT_INDEXABLE unless `receiver`, of type `t`, is indexed as an
+// array or read as a string. True for a string.
+fn checkIndexReceiver(receiver: any, t: Type, constraints: any, assigns: bool): bool {
+    val resolved = resolveFlowType(t, constraints)
+    if indexesAsArray(resolved) { return false }
+    if !assigns && resolved.typeEquals(tString) { return true }
+    val msg = typeIsNotIndexable(typeToString(resolved), sectionCodePoint(receiver.section as Section | unit))
+    embedLua("error(msg)")
+    false
 }
 
 fn flowRefinementForBranch(condition: any, branchIsTrue: bool, constraints: any): any {
@@ -778,7 +800,9 @@ fn typeTermImpl(term: any, level: int, constraints: any): Type {
             val sumFt = sumFieldType(effectiveReceiverType as Type, fieldName)
             if sumFt != unit {
                 setExprDotTarget(term as Expr, fieldDotTarget(fieldName))
-                return (sumFt as Type).instantiate(level, icFreshVariable)
+                val fieldType = (sumFt as Type).instantiate(level, icFreshVariable)
+                setExprType(term as Expr, fieldType)
+                return fieldType
             }
         }
         val isRec = luaExpr("effectiveReceiverType.tag == 'record'") as bool
@@ -1231,15 +1255,20 @@ fn typeTermImpl(term: any, level: int, constraints: any): Type {
         }
         handleResult
     } else if kind == "index_op" {
-        // 21. index_op: fresh elementType, constrain variable=array(elem), index=int
-        val elementType = icFreshVariable(level)
+        // 21. index_op: a string gives a one-character string, otherwise
+        // constrain variable=array(elem); index=int
         val variable = luaExpr("term.indexVariable") as any
         val variableType_ = typeTerm(variable, level, constraints)
+        val isString = checkIndexReceiver(variable, variableType_ as Type, constraints, false)
         val index = luaExpr("term.indexExpr") as any
         val indexType = typeTerm(index, level, constraints)
         val variableSection = luaExpr("variable.section") as any
         val indexSection = luaExpr("index.section") as any
-        addConstraint(constraints, variableType_, arrayType(elementType as Type, luaExpr("{}") as array[string]), variableSection)
+        term.indexesString = isString
+        val elementType = if isString { tString } else { icFreshVariable(level) }
+        if !isString {
+            addConstraint(constraints, variableType_, arrayType(elementType as Type, [] as array[string]), variableSection)
+        }
         addConstraint(constraints, tInt, indexType, indexSection)
         elementType
     } else if kind == "indexed_assignment" {
@@ -1247,6 +1276,7 @@ fn typeTermImpl(term: any, level: int, constraints: any): Type {
         val elementType = icFreshVariable(level)
         val variable = luaExpr("term.indexVariable") as any
         val variableType_ = typeTerm(variable, level, constraints)
+        checkIndexReceiver(variable, variableType_ as Type, constraints, true)
         val value = luaExpr("term.indexValue") as any
         val valueType = typeTerm(value, level, constraints)
         val index = luaExpr("term.indexExpr") as any
