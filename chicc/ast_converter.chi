@@ -347,7 +347,12 @@ pub fn convert(node: any, pkg: any, tables: any): Expr {
         val thenB = convert(node.paThenBody(), pkg, tables)
         val elseNode: any = node.paElseBody()
         val elseB: any = if elseNode != unit { convert(elseNode, pkg, tables) } else { unit }
-        ifElseExpr(cond as Expr, thenB as Expr, elseB as Expr | unit, sec as Section | unit)
+        val e = ifElseExpr(cond as Expr, thenB as Expr, elseB as Expr | unit, sec as Section | unit)
+        if elseB == unit {
+            e.missingElseKeyword = "if"
+            e.missingElseSection = sec as Section | unit
+        }
+        e
     } else if tag == "ParseWhile" {
         val cond = convert(node.paCondition(), pkg, tables)
         val loopBody = convert(node.paLoopBody(), pkg, tables)
@@ -825,7 +830,10 @@ fn convertWhenImpl(node: any, pkg: any, tables: any): Expr {
         val elseExpr: any = convertCaseBody(ecBody, pkg, tables)
         result = ifElseExpr(lastCondExpr as Expr, lastBodyExpr as Expr, elseExpr as Expr | unit, lastSec as Section | unit) as any
     } else {
-        result = ifElseExpr(lastCondExpr as Expr, lastBodyExpr as Expr, unit, lastSec as Section | unit) as any
+        val e = ifElseExpr(lastCondExpr as Expr, lastBodyExpr as Expr, unit, lastSec as Section | unit)
+        e.missingElseKeyword = "when"
+        e.missingElseSection = sec as Section | unit
+        result = e as any
     }
 
     // Fold from second-to-last to first
