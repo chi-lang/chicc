@@ -203,6 +203,13 @@ test("a lambda in an optional fn type") {
     }
 }
 
+test("an array literal as the value of a handle gets the declared element type") {
+    withinLimits(30) {
+        val src = "package t133/handled\n${xy}effect ask(): int\nfn g(): array[X | Y] { handle { [X(ask()), Y(2, 3)] } with { ask() -> resume(1) } }\nval r = g()\n"
+        assertEqual(sizesOf(runR(src)), "12")
+    }
+}
+
 // ---- Unchanged behaviour ----
 
 test("a lambda without an expected type infers its result") {
@@ -237,6 +244,13 @@ test("a returned value of the wrong data type names both data types") {
     withinLimits(30) {
         val src = "package t133/baddataret\ndata X(a: int)\ndata Y(a: int)\nfn f(): X { return Y(1) }\n"
         assertEqual(compileErrors(src), "[TYPE_MISMATCH] Expected type is 'X' but got 'Y' (line 4, col 13)")
+    }
+}
+
+test("a returned instance of a generic data type names the differing type arguments") {
+    withinLimits(30) {
+        val src = "package t133/badgenret\ndata Opt[T] = Some(v: T) | None\nfn f(): Opt[int] { return Some(\"s\") }\n"
+        assertEqual(compileErrors(src), "[TYPE_MISMATCH] Expected type is 'int' but got 'string' (line 3, col 20)")
     }
 }
 

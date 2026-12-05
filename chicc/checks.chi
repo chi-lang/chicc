@@ -676,13 +676,16 @@ fn rtWalkExprImpl(expr: any, messages: any) {
                 if typeEquals(actualType as Type, expRet as Type) == false {
                     val constraint = newConstraint(expRet, actualType, luaExpr("expr.section") as any, [])
                     val failure = unifyFailure([constraint])
-                    if failure != unit && (failure as Message).code == "MISSING_ELSE" {
+                    val expDescr = typeToStringByName(expRet as Type)
+                    val actDescr = typeToStringByName(actualType as Type)
+                    // Instances of one generic data type print alike, so the
+                    // failure names the type arguments that differ instead.
+                    if failure != unit && ((failure as Message).code == "MISSING_ELSE" || expDescr == actDescr) {
                         (messages as array[any]).push(failure)
                     } else if failure != unit {
                         val sec = luaExpr("expr.section") as any
                         val cp = rtSectionToCp(sec)
-                        val msg = typeMismatch(typeToStringByName(expRet as Type), typeToStringByName(actualType as Type), cp)
-                        (messages as array[any]).push(msg)
+                        (messages as array[any]).push(typeMismatch(expDescr, actDescr, cp))
                     }
                 }
             }

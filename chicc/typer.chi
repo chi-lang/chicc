@@ -575,6 +575,12 @@ fn expectValue(expected: any, value: any): bool {
         val body = value.blockBody as array[any]
         if body.size() == 0 { return false }
         expectValue(expected, body[body.size()])
+    } else if kind == "handle" {
+        var lambdaExpected = expectValue(expected, value.handleBody)
+        for c in value.handleCases as array[any] {
+            if expectValue(expected, c.body) { lambdaExpected = true }
+        }
+        lambdaExpected
     } else {
         false
     }
