@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - `run_chicc.sh` reports a single error line when `std.chim` is a directory or loads without defining the standard library ([#123]).
+- A program importing two packages whose names differ only by `.` and `_`, such as `./a.b` and `./a_b`, calls each package's own functions; before, both imports reached the same package ([#147]).
 - Type arguments of a generic `type` alias or `data` type are substituted simultaneously, so a fn type parameter named like a parameter of that type is no longer rewritten: with `type Pair[A, B] = { first: A, second: B }`, `fn f[B](p: Pair[B, string]): B { p.first }` returns `int` for `f({ first: 1, second: "s" })` instead of failing with `TYPE_MISMATCH` ([#134]).
 - `chi build -o PATH` makes the output executable for any path, including one with `'`, a space, `$`, `;` or a leading `-`, and never passes the path to a shell. When the output cannot be made executable, it prints `Error: cannot make PATH executable: <reason>` and exits with 1 instead of printing `Built:` ([#150]).
 - Assigning another package's `pub var` works through a package alias, `import ./st as s` then `s.n = 7`, instead of failing with an internal error, and assigning a `pub val` or `pub fn` that way reports `CANNOT_CHANGE_IMMUTABLE` like the name-imported form. A file or REPL line whose only use of a package is an assignment to its variable (`n = 5`) no longer fails at runtime with `attempt to index global`. A top-level `val`, `var`, `fn`, `effect` or `data` constructor named like a package alias imported in the same file is a `DUPLICATE_NAME` error at the declaration, for example `var m = { pi: 0.0 }` after `import std/math as m`, where `m.pi = 1.0` used to write the variable and `m.pi` read the package. Locals and parameters still shadow an alias ([#148]).
@@ -213,5 +214,6 @@ Initial self-hosted release.
 [#127]: https://github.com/chi-lang/chicc/issues/127
 [#134]: https://github.com/chi-lang/chicc/issues/134
 [#140]: https://github.com/chi-lang/chicc/issues/140
+[#147]: https://github.com/chi-lang/chicc/issues/147
 [#148]: https://github.com/chi-lang/chicc/issues/148
 [#150]: https://github.com/chi-lang/chicc/issues/150
