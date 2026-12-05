@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - `run_chicc.sh` reports a single error line when `std.chim` is a directory or loads without defining the standard library ([#123]).
+- `chi build -o PATH` makes the output executable for any path, including one with `'`, a space, `$`, `;` or a leading `-`, and never passes the path to a shell. When the output cannot be made executable, it prints `Error: cannot make PATH executable: <reason>` and exits with 1 instead of printing `Built:` ([#150]).
 
 ## [0.3.0] - 2026-12-04
 
@@ -207,3 +208,4 @@ Initial self-hosted release.
 [#123]: https://github.com/chi-lang/chicc/issues/123
 [#126]: https://github.com/chi-lang/chicc/issues/126
 [#127]: https://github.com/chi-lang/chicc/issues/127
+[#150]: https://github.com/chi-lang/chicc/issues/150

@@ -1,0 +1,85 @@
+import chicc/test_util { test, assertEqual, assertTrue, assertFalse, summary }
+import std/lang { luaExpr }
+import std/io.file { writeString, readString }
+
+// native/chi_build.lua runs inside the native launcher; these tests load it
+// into a plain LuaJIT subprocess with a stub launcher binary.
+
+fn sh(cmd: string): string {
+    luaExpr("(function() local p = io.popen(cmd); local o = p:read('*a'); p:close(); return o end)()") as string
+}
+
+val repoRoot = sh("pwd").trim()
+
+// Reads the output path from a file, so the tests never put it on a shell
+// command line themselves.
+val driver = "
+local dir, buildLua = arg[1], arg[2]
+local f = io.open(dir .. '/path', 'rb'); local out = f:read('*a'); f:close()
+_CHI_EXE_PATH = dir .. '/exe'
+dofile(buildLua)
+local code = chi_build('main.chi', 'print(1)', out)
+local result = io.open(dir .. '/code', 'wb'); result:write(code); result:close()
+"
+
+type BuildResult = { code: string, out: string, err: string }
+
+fn withTempDir(body: (string) -> unit) {
+    val dir = sh("mktemp -d").trim()
+    writeString("$dir/exe", "#!/bin/sh\necho ran\nexit 0\n")
+    writeString("$dir/driver.lua", driver)
+    body(dir)
+    sh("rm -rf '$dir'")
+}
+
+// Runs from `dir` as cwd, so relative output paths land there.
+fn build(dir: string, output: string): BuildResult {
+    writeString("$dir/path", output)
+    sh("cd '$dir' && luajit driver.lua '$dir' '$repoRoot/native/chi_build.lua' >stdout 2>stderr")
+    { code: readString("$dir/code"), out: readString("$dir/stdout"), err: readString("$dir/stderr") }
+}
+
+fn isRoot(): bool { sh("id -u").trim() == "0" }
+
+fn assertBuilt(r: BuildResult, output: string) {
+    assertEqual(r.code, "0")
+    assertTrue(r.out.startsWith("Built: $output ("))
+    assertEqual(r.err, "")
+}
+
+test("chi_build makes an ordinary output path executable") {
+    withTempDir { dir ->
+        val r = build(dir, "$dir/app")
+        assertBuilt(r, "$dir/app")
+        assertTrue(readString("$dir/app").startsWith("#!/bin/sh\necho ran\nexit 0\n"))
+        assertEqual(sh("'$dir/app'"), "ran\n")
+    }
+}
+
+test("chi_build makes output paths with shell characters executable") {
+    val names = ["it's", "a b", "q\"uote", "\$(touch pwned)", "x'; touch pwned; '",
+                 "semi;colon", "-lead", "back\\slash"]
+    for name in names {
+        withTempDir { dir ->
+            val r = build(dir, name)
+            assertBuilt(r, name)
+            assertEqual(sh("cd '$dir' && \"./\$(cat path)\""), "ran\n")
+            assertFalse(sh("test -e '$dir/pwned' && echo yes || echo no") == "yes\n")
+        }
+    }
+}
+
+test("chi_build fails without Built when the output cannot be made executable") {
+    // chmod on /dev/null fails with EPERM for a non-root user; as root it
+    // would succeed and change the device, so the test is skipped there.
+    if !isRoot() {
+        withTempDir { dir ->
+            val r = build(dir, "/dev/null")
+            assertEqual(r.code, "1")
+            assertEqual(r.err, "Error: cannot make /dev/null executable: Operation not permitted\n")
+            assertEqual(r.out, "")
+        }
+    }
+}
+
+summary()
