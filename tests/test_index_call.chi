@@ -23,7 +23,7 @@ test("index with a bare identifier, then call") {
 test("indexing a lambda before calling it does not compile") {
     withinLimits(30) {
         val errs = compileErrors("package t28/d\nval g = { x: int -> x * 2 }\nval i = 7\nval r = g[i](5)")
-        assertTrue(errs.startsWith("[TYPE_MISMATCH]"))
+        assertTrue(errs.startsWith("[TYPE_NOT_INDEXABLE]"))
     }
 }
 

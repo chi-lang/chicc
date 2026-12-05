@@ -100,6 +100,43 @@ function chi_string_chars(s)
     end
 end
 
+-- Byte offsets of the characters of the two most recently indexed strings:
+-- offsets[k - 1] is where character k starts, offsets[n] is #s + 1.
+local ffi = require("ffi")
+local idx_s1, idx_off1, idx_n1
+local idx_s2, idx_off2, idx_n2
+
+local function string_offsets(s)
+    local n = utf8.len(s)
+    local offsets = ffi.new("int32_t[?]", n + 1)
+    local k = 0
+    for pos in utf8.codes(s) do
+        offsets[k] = pos
+        k = k + 1
+    end
+    offsets[n] = #s + 1
+    return offsets, n
+end
+
+-- s[i]: the character at code point position i; a negative i counts from the end.
+function chi_string_index(s, i)
+    local offsets, n
+    if s == idx_s1 then
+        offsets, n = idx_off1, idx_n1
+    elseif s == idx_s2 then
+        offsets, n = idx_off2, idx_n2
+        idx_s1, idx_off1, idx_n1, idx_s2, idx_off2, idx_n2 = s, offsets, n, idx_s1, idx_off1, idx_n1
+    else
+        offsets, n = string_offsets(s)
+        idx_s1, idx_off1, idx_n1, idx_s2, idx_off2, idx_n2 = s, offsets, n, idx_s1, idx_off1, idx_n1
+    end
+    local k = i < 0 and n + i + 1 or i
+    if k < 1 or k > n or k ~= math.floor(k) then
+        error("string index " .. i .. " is out of range for a string of length " .. n, 2)
+    end
+    return string.sub(s, offsets[k - 1], offsets[k] - 1)
+end
+
 -- Record iteration
 function chi_record_pairs(record)
     local f,s,i = pairs(record)
