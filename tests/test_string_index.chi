@@ -119,6 +119,19 @@ test("a string field read from a sum is indexed as a string") {
     }
 }
 
+// Every `_` of a weave template is one receiver node, typed once per use.
+test("a narrowed weave placeholder used again later is indexed as a string") {
+    withinLimits(30) {
+        assertEqual(runR("package t95/weavestr\nfn show(x: string | int): string { \"\$x\" }\nval u: string | int = \"union\"\nval r = u ~> (if _ is string { _[1] } else { \"o\" }) + show(_)") as string, "uunion")
+    }
+}
+
+test("a weave placeholder indexed as an array stays an array index when narrowed to string later") {
+    withinLimits(30) {
+        assertTrue((runR("package t95/weavearr\nfn two(a: any, b: string): string { \"\$a/\$b\" }\nval u: array[string] | string = [\"xy\", \"z\"]\nval r = u ~> two(_[1], if _ is string { _ } else { \"\" })") as string).startsWith("xy/"))
+    }
+}
+
 test("a sum whose variant is the sum itself is TYPE_NOT_INDEXABLE") {
     withinLimits(30) {
         assertEqual(codesOf(compileToLua("package t95/selfsum\ntype K = K | int\nval k: K = 1\nval r = k[1]", newLuaCompilationEnv())), "TYPE_NOT_INDEXABLE")
