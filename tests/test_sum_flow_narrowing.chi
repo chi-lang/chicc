@@ -118,6 +118,15 @@ test("is narrows a recursive data inside a sum") {
     }
 }
 
+test("is a recursive type narrows both branches") {
+    withinLimits(30) {
+        val src = "package t161/isrec\ntype Node = { v: int, next: Node | unit }\ndata IList = Cons(head: int, tail: IList) | Nil\nfn g(n: Node | int): int { if n is Node { n.v } else { n } }\nfn f(v: IList | int): int { if v is IList { 0 } else { v + 1 } }\npub val fromInt = g(8)\npub val listInt = f(2)\n"
+        val pkg: any = compileAndRun(src)
+        assertEqual(pkg.fromInt as int, 8)
+        assertEqual(pkg.listInt as int, 3)
+    }
+}
+
 test("a sum type test evaluates its source expression once") {
     withinLimits(30) {
         val src = "package t22/once\nvar calls = 0\nfn next(): any { calls += 1\n\"matched\" }\npub val result = next() is int | string\npub val callCount = calls\n"

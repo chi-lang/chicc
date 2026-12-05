@@ -245,7 +245,7 @@ fn filterFlowType(source: Type, tested: Type, keepMatches: bool): FlowFilter {
 }
 
 fn refinedFlowType(source: Type, tested: Type, keepMatches: bool): Type {
-    val filtered = filterFlowType(unfoldVariants(source, []), tested, keepMatches)
+    val filtered = filterFlowType(unfoldVariants(source, []), unfoldVariants(tested, []), keepMatches)
     // An impossible branch keeps the pre-test type instead of inventing a
     // bottom or unit binding type.
     if filtered.hasValues { filtered.resultType } else { source }
