@@ -1,0 +1,35 @@
+import chicc/test_util { test, assertEqual, summary, withinLimits, runR, compileErrors }
+
+// Indexing a sum compiles only if every variant is indexable (issue #161).
+
+test("reading an index of a sum with a non-array variant is TYPE_NOT_INDEXABLE") {
+    withinLimits(30) {
+        assertEqual(compileErrors("package t161/read\nval a: array[int] | float = [1]\nval r = a[1]"), "[TYPE_NOT_INDEXABLE] Type 'array[int] | float' cannot be indexed (line 3, col 9)")
+    }
+}
+
+test("assigning through an index of a sum with a non-array variant is TYPE_NOT_INDEXABLE") {
+    withinLimits(30) {
+        assertEqual(compileErrors("package t161/write\nval a: array[int] | float = [1]\na[1] = 3"), "[TYPE_NOT_INDEXABLE] Type 'array[int] | float' cannot be indexed (line 3, col 1)")
+    }
+}
+
+test("a sum of an array and a string is TYPE_NOT_INDEXABLE") {
+    withinLimits(30) {
+        assertEqual(compileErrors("package t161/str\nval a: array[string] | string = \"ab\"\nval r = a[1]"), "[TYPE_NOT_INDEXABLE] Type 'array[string] | string' cannot be indexed (line 3, col 9)")
+    }
+}
+
+test("a sum of arrays is indexed") {
+    withinLimits(30) {
+        assertEqual(runR("package t161/arrays\nval a: array[int] | array[string] = [7, 8]\nval r = a[2]") as int, 8)
+    }
+}
+
+test("an array narrowed from a unit sum is indexed") {
+    withinLimits(30) {
+        assertEqual(runR("package t161/narrow\nfn second(a: array[int] | unit): int { if a != unit { a[2] = 5\na[2] } else { 0 } }\nval r = second([1, 2])") as int, 5)
+    }
+}
+
+summary()

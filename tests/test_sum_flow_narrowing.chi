@@ -104,8 +104,8 @@ test("nested guards, lambda captures, and shadowed parameters keep binding ident
 
 test("mutable bindings and non-binding expressions are not narrowed") {
     withinLimits(30) {
-        val src = "package t22/noextra\ndata Shape = Circle(r: int) | Rect(w: int, h: int)\nfn mutable(s: Shape): int { var v: Shape = s\n if v is Circle { v.w } else { 0 } }\nfn compound(s: Shape): int { if s is Circle && true { s.w } else { 0 } }\nfn field(h: { shape: Shape }): int { if h.shape is Circle { h.shape.w } else { 0 } }\n"
-        assertEqual(messageCodes(src), "")
+        val src = "package t22/noextra\ndata Shape = Circle(r: int) | Rect(w: int, h: int)\nfn mutable(s: Shape): int { var v: Shape = s\n if v is Circle { v.r } else { 0 } }\nfn compound(s: Shape): int { if s is Circle && true { s.r } else { 0 } }\nfn field(h: { shape: Shape }): int { if h.shape is Circle { h.shape.r } else { 0 } }\n"
+        assertEqual(messageCodes(src), "MEMBER_NOT_FOUND,MEMBER_NOT_FOUND,MEMBER_NOT_FOUND")
     }
 }
 

@@ -232,7 +232,9 @@ fn filterFlowType(source: Type, tested: Type, keepMatches: bool): FlowFilter {
 }
 
 fn refinedFlowType(source: Type, tested: Type, keepMatches: bool): Type {
-    val filtered = filterFlowType(source, tested, keepMatches)
+    // The variants of a recursive data type are on its unfolded body.
+    val unfolded = if source.tag == "recursive" { unfoldRecursive(source) } else { source }
+    val filtered = filterFlowType(unfolded, tested, keepMatches)
     // An impossible branch keeps the pre-test type instead of inventing a
     // bottom or unit binding type.
     if filtered.hasValues { filtered.resultType } else { source }
@@ -305,7 +307,7 @@ fn isArrayOrUnknown(t: Type): bool {
 
 fn indexesAsArray(t: Type): bool {
     val u = if t.tag == "recursive" { unfoldRecursive(t) } else { t }
-    if u.tag == "sum" { return u.sumListTypes().any { v -> isArrayOrUnknown(v as Type) } }
+    if u.tag == "sum" { return u.sumListTypes().all { v -> isArrayOrUnknown(v as Type) } }
     isArrayOrUnknown(u)
 }
 

@@ -1,4 +1,5 @@
 import chicc/test_util { test, assertEqual, assertTrue, assertFalse, summary }
+import chicc/source { Section }
 import chicc/lexer { newLexer, lexPeek, lexAdvance, isDigit, isLetter, isAlphaNum, readNumber, readIdentOrKeyword }
 import chicc/token { TK_INT, TK_FLOAT, TK_ID, TK_VAL, TK_FN, TK_IF, TK_PUB, TK_RETURN, TK_TRUE, TK_FALSE, TK_UNIT }
 
@@ -213,7 +214,7 @@ test("readIdentOrKeyword: keyword prefix is identifier") {
 test("readNumber: section at start of source") {
     val lex = newLexer("42")
     readNumber(lex)
-    val sec = lex.tokens[1].section
+    val sec = lex.tokens[1].section as Section
     assertEqual(sec.startLine, 1)
     assertEqual(sec.startCol, 1)
     assertEqual(sec.endLine, 1)
@@ -227,7 +228,7 @@ test("readNumber: section after advancing") {
     lexAdvance(lex) // col 3
     lexAdvance(lex) // col 4
     readNumber(lex)
-    val sec = lex.tokens[1].section
+    val sec = lex.tokens[1].section as Section
     assertEqual(sec.startCol, 4)
     assertEqual(sec.endCol, 5)
 }
@@ -237,7 +238,7 @@ test("readIdentOrKeyword: section tracking") {
     lexAdvance(lex) // col 2
     lexAdvance(lex) // col 3
     readIdentOrKeyword(lex)
-    val sec = lex.tokens[1].section
+    val sec = lex.tokens[1].section as Section
     assertEqual(sec.startLine, 1)
     assertEqual(sec.startCol, 3)
     assertEqual(sec.endLine, 1)
@@ -247,7 +248,7 @@ test("readIdentOrKeyword: section tracking") {
 test("readNumber: float section spans full number") {
     val lex = newLexer("3.14")
     readNumber(lex)
-    val sec = lex.tokens[1].section
+    val sec = lex.tokens[1].section as Section
     assertEqual(sec.startCol, 1)
     assertEqual(sec.endCol, 4)
 }
