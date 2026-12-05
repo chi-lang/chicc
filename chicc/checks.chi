@@ -2,8 +2,8 @@
 package chicc/checks
 import std/lang { luaExpr, embedLua }
 import chicc/types { Type, tUnit, typeEquals }
-import chicc/unification { newConstraint, tryUnify }
-import chicc/messages { unrecognizedName, ambiguousName, duplicateGroupMember, groupMemberShadowsName, cannotAccessInternalName, notAFunction, cannotChangeImmutableVariable, typeMismatch, genericError }
+import chicc/unification { newConstraint, unifyFailure }
+import chicc/messages { Message, unrecognizedName, ambiguousName, duplicateGroupMember, groupMemberShadowsName, cannotAccessInternalName, notAFunction, cannotChangeImmutableVariable, typeMismatch, genericError }
 import chicc/ast { exprChildren }
 import chicc/parse_ast { namedFnRunEnd }
 import chicc/symbols { CompileTables, ctIsFailedName, ctGetAliasedPackage, ctGetLocalSymbol, lookupLoadedPublicSymbolQualifiers }
@@ -675,8 +675,10 @@ fn rtWalkExprImpl(expr: any, messages: any) {
             if typeEquals(expRet as Type, tUnit) == false {
                 if typeEquals(actualType as Type, expRet as Type) == false {
                     val constraint = newConstraint(expRet, actualType, luaExpr("expr.section") as any, [])
-                    val unifyOk = tryUnify([constraint]) != unit
-                    if unifyOk == false {
+                    val failure = unifyFailure([constraint])
+                    if failure != unit && (failure as Message).code == "MISSING_ELSE" {
+                        (messages as array[any]).push(failure)
+                    } else if failure != unit {
                         val expTag = luaExpr("expRet.tag") as string
                         val actTag = luaExpr("actualType.tag") as string
                         var expDescr: string = expTag

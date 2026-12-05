@@ -47,6 +47,11 @@ pub fn typeMismatch(expected: string, actual: string, cp: { line: int, column: i
     newMessage("TYPE_MISMATCH", "Expected type is '$expected' but got '$actual'", cp)
 }
 
+// `keyword` is "if" or "when".
+pub fn missingElse(keyword: string, expected: string, actual: string, cp: { line: int, column: int } | unit): Message {
+    newMessage("MISSING_ELSE", "'$keyword' may be missing an 'else' branch: expected '$expected', found '$actual'", cp)
+}
+
 pub fn unknownType(name: string, cp: { line: int, column: int } | unit): Message {
     newMessage("UNKNOWN_TYPE", "Unknown type '$name'", cp)
 }

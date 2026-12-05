@@ -1,10 +1,11 @@
 // chicc/chicc/unification.chi
 package chicc/unification
 import std/lang { luaExpr, embedLua }
-import chicc/types { Type, TypeId, RecordField, tAny, tUnit, functionType, recordType, rebuildRecord, sumCreate, arrayType, recursiveType, polyType, variableType, typeIdEquals, typeToString }
+import chicc/types { Type, TypeId, RecordField, tAny, tUnit, primitiveType, sumListTypes, functionType, recordType, rebuildRecord, sumCreate, arrayType, recursiveType, polyType, variableType, typeIdEquals, typeToString }
 import std/lang.map { Map, emptyMap, remove }
-import chicc/messages { Message, typeMismatch, functionArityError, infiniteType }
+import chicc/messages { Message, typeMismatch, missingElse, functionArityError, infiniteType }
 import chicc/source { Section, toCodePoint }
+import chicc/ast { MissingElse }
 
 // Constraint type
 type Constraint = {
@@ -337,6 +338,122 @@ fn copyHistoryWith(history: array[any], constraint: any): array[any] {
     newHistory
 }
 
+// --- Missing else ---
+
+// Each `unit` that an `if` or `when` without `else` produces is a copy of
+// `unit` of its own, so that a mismatch on it can name the missing `else`.
+val missingElseUnits: Map[any, MissingElse] = emptyMap()
+
+var missingElseUnitsMade = 0
+
+// `keyword` is "if" or "when"; `section` is where it stands.
+pub fn missingElseUnit(keyword: string, section: Section | unit): Type {
+    val u = primitiveType(tUnit.ids)
+    missingElseUnits.put(u, { keyword: keyword, section: section })
+    missingElseUnitsMade = missingElseUnitsMade + 1
+    u
+}
+
+// How many missing-else units were made so far: a type built while the count
+// did not change holds none of them.
+pub fn missingElseUnitCount(): int {
+    missingElseUnitsMade
+}
+
+// `t` with the unit of every missing `else` replaced by plain `unit`. A value
+// bound to a name stops pointing back at its `if` or `when`: a mismatch on
+// the name is not reported as a missing `else`.
+pub fn withoutMissingElse(t: Type): Type {
+    val tag = t.tag
+    var result = t
+    if tag == "primitive" {
+        if missingElseUnits.get(t) != unit { result = tUnit }
+    } else if tag == "sum" {
+        val lhs = t.lhs as Type
+        val rhs = t.rhs as Type
+        val newLhs = withoutMissingElse(lhs)
+        val newRhs = withoutMissingElse(rhs)
+        if newLhs != lhs || newRhs != rhs {
+            result = sumCreate(t.ids, newLhs, newRhs, t.typeParams)
+        }
+    } else if tag == "fn" {
+        val types = t.types
+        val newTypes: array[Type] = []
+        var changed = false
+        var i = 1
+        while i <= types.size() {
+            val stripped = withoutMissingElse(types[i])
+            if stripped != types[i] { changed = true }
+            newTypes.push(stripped)
+            i = i + 1
+        }
+        if changed { result = functionType(newTypes, t.typeParams, t.defaults) }
+    } else if tag == "record" {
+        val fields = t.fields
+        val newFields: array[RecordField] = []
+        var changed = false
+        var i = 1
+        while i <= fields.size() {
+            val f = fields[i]
+            val stripped = withoutMissingElse(f.fieldType)
+            if stripped != f.fieldType { changed = true }
+            newFields.push({ name: f.name, fieldType: stripped })
+            i = i + 1
+        }
+        if changed { result = rebuildRecord(t, newFields) }
+    } else if tag == "array" {
+        val elem = t.elementType as Type
+        val newElem = withoutMissingElse(elem)
+        if newElem != elem { result = arrayType(newElem, t.typeParams) }
+    } else if tag == "recursive" {
+        val inner = t.innerType as Type
+        val newInner = withoutMissingElse(inner)
+        if newInner != inner { result = recursiveType(t.variable as Type, newInner) }
+    } else if tag == "poly" {
+        val b = t.body as Type
+        val newBody = withoutMissingElse(b)
+        if newBody != b { result = polyType(t.level, newBody) }
+    }
+    result
+}
+
+fn holdsUnit(t: Type, u: Type): bool {
+    if t == u { return true }
+    if t.tag != "sum" { return false }
+    val leaves = t.sumListTypes()
+    var i = 1
+    while i <= leaves.size() {
+        if leaves[i] == u { return true }
+        i = i + 1
+    }
+    false
+}
+
+// The failure for `actual` not fitting the expected type of `constraint`:
+// a type mismatch, or MISSING_ELSE when `actual` is the unit of a missing
+// `else`. MISSING_ELSE shows the types of the outermost constraint on the
+// `if` or `when` value, so that `found` is its whole type, not the bare
+// `unit`.
+fn mismatchFailure(uf: any, constraint: Constraint, actual: Type, expDescr: string, actDescr: string): Message {
+    val found = missingElseUnits.get(actual)
+    if found == unit {
+        return typeMismatch(expDescr, actDescr, sectionToCodePoint(constraint.section))
+    }
+    val origin = found as MissingElse
+    val chain = copyHistoryWith(constraint.history, constraint)
+    var i = 1
+    while i <= chain.size() {
+        val c = chain[i] as Constraint
+        val act = ufResolve(uf, c.actual as Type)
+        if holdsUnit(act, actual) {
+            val exp = ufResolve(uf, c.expected as Type)
+            return missingElse(origin.keyword, typeToString(exp), typeToString(act), sectionToCodePoint(origin.section))
+        }
+        i = i + 1
+    }
+    typeMismatch(expDescr, actDescr, sectionToCodePoint(constraint.section))
+}
+
 // Pairs of types the solver has unfolded to unify, newest first. A pair
 // met again holds coinductively: by the time the run ends it is either
 // proven or the run has failed. Shared by the whole run, so sibling
@@ -394,8 +511,7 @@ fn unifyCore(constraints: array[any], uf: any, outerAssumed: Assumed | unit): Me
             // `any` on either side is the top type and intersects everything.
             val eitherAny = luaExpr("(expected.ids and expected.ids[1] and expected.ids[1].name == 'any') or (actual.ids and actual.ids[1] and actual.ids[1].name == 'any')") as bool
             if eitherAny == false && idsIntersect(expIds, actIds) == false {
-                val cp = sectionToCodePoint(section)
-                return typeMismatch(typeDescr(expected), typeDescr(actual), cp)
+                return mismatchFailure(uf, constraint, actual, typeDescr(expected), typeDescr(actual))
             }
         } else if expected.tag == "recursive" || actual.tag == "recursive" {
             // Unfolding an assumed pair again would loop forever on two
@@ -525,11 +641,9 @@ fn unifyCore(constraints: array[any], uf: any, outerAssumed: Assumed | unit): Me
                 queue.insertAt(pos, lhsConstraint)
             }
         } else if expected.tag == "fn" && actual.tag != "fn" {
-            val cp = sectionToCodePoint(section)
-            return typeMismatch(typeToString(expected), typeToString(actual), cp)
+            return mismatchFailure(uf, constraint, actual, typeToString(expected), typeToString(actual))
         } else {
-            val cp = sectionToCodePoint(section)
-            return typeMismatch(typeDescr(expected), typeDescr(actual), cp)
+            return mismatchFailure(uf, constraint, actual, typeDescr(expected), typeDescr(actual))
         }
     }
     // The whole queue drained without a failure: success.
@@ -552,6 +666,12 @@ pub fn tryUnify(constraints: array[any]): array[Binding] | unit {
     } else {
         unit
     }
+}
+
+// Non-throwing unification that answers with the failure: the Message the
+// throwing facades would raise, or unit when the constraints unify.
+pub fn unifyFailure(constraints: array[any]): Message | unit {
+    unifyCore(constraints, ufNew(), unit)
 }
 
 // Unify constraints using a pre-existing union-find. Throwing facade:
