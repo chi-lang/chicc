@@ -260,4 +260,26 @@ test("recursive constructor fields still reject incompatible arguments") {
     assertTrue(foundMismatch)
 }
 
+// A variant type admits only values its constructor builds (issue #140).
+
+// The reported messages as "CODE@line", comma-separated.
+fn messagesAt(src: string): string {
+    val result: any = compileToLua(src, newLuaCompilationEnv())
+    val messages = result.messages as array[any]
+    messages.map { m -> "${m.code}@${m.codePoint.line}" }.joinToStringWithSeparator(",")
+}
+
+test("a plain record is not a value of a variant type") {
+    assertEqual(messagesAt("data X(a: int)\nval x: X = { a: 1 }"), "TYPE_MISMATCH@2")
+}
+
+test("a plain record is not a value of a data sum") {
+    assertEqual(messagesAt("data S = C(x: int) | N\nval s: S = { x: 1 }"), "TYPE_MISMATCH@2")
+}
+
+test("a variant is still a value of a structural record type") {
+    val pkg = runVariantProgram("data X(a: int)\nfn f(r: { a: int }): int { r.a }\nval r = f(X(1))")
+    assertEqual(pkg.r as int, 1)
+}
+
 summary()

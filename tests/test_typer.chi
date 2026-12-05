@@ -642,11 +642,11 @@ test("incremental UF: fallback path works when UF is not set") {
 
 // --- field access: sum narrowing and any dynamic access (JVM-compatible) ---
 
-test("typeTerm: field access narrows a sum to the variant declaring the field") {
+test("typeTerm: field access on a sum reads the field every variant declares") {
     initTestCtx()
-    // s : { f: int } | unit  — accessing .f narrows to the record variant.
     val recVariant = recordType([], [{ name: "f", fieldType: tInt }], [])
-    val sumT = sumType([], recVariant, tUnit, [])
+    val wideVariant = recordType([], [{ name: "f", fieldType: tInt }, { name: "g", fieldType: tString }], [])
+    val sumT = sumType([], recVariant, wideVariant, [])
     icDefineLocalSymbol("s", sumT)
     val uf = ufNew()
     typerSetUf(uf)

@@ -1,7 +1,7 @@
 // chicc/chicc/unification.chi
 package chicc/unification
 import std/lang { luaExpr, embedLua }
-import chicc/types { Type, TypeId, RecordField, tAny, tUnit, primitiveType, sumListTypes, typeChildren, functionType, recordType, rebuildRecord, sumCreate, arrayType, recursiveType, polyType, variableType, typeIdEquals, typeToString, variableDisplayName }
+import chicc/types { Type, TypeId, RecordField, tAny, tUnit, primitiveType, sumListTypes, typeChildren, functionType, recordType, rebuildRecord, sumCreate, arrayType, recursiveType, polyType, variableType, typeIdEquals, typeToString, variableDisplayName, variantKey }
 import std/lang.map { Map, emptyMap, remove }
 import chicc/messages { Message, typeMismatch, missingElse, functionArityError, infiniteType }
 import chicc/source { Section, toCodePoint }
@@ -603,10 +603,15 @@ fn unifyCore(constraints: array[any], uf: any, outerAssumed: Assumed | unit): Me
                 queue.insertAt(pos, nc)
                 fi = fi + 1
             }
-        } else if expected.tag == "record" && actual.tag == "record" && expected.name != "" && actual.name != "" && expected.name != actual.name {
-            // Variants are nominal: no variant stands in for another.
+        } else if expected.tag == "record" && actual.tag == "record" && expected.name != "" && variantKey(expected) != variantKey(actual) {
+            // Variants are nominal: only a value built by the variant's own
+            // constructor stands in for it, never a plain record or another
+            // variant. Same-named variants are told apart by package.
             val cp = sectionToCodePoint(section)
-            return typeMismatch(expected.name, actual.name, cp)
+            val sameName = expected.name == actual.name
+            val expectedText = if sameName { variantKey(expected) } else { expected.name }
+            val actualText = if actual.name == "" { typeToString(actual) } else if sameName { variantKey(actual) } else { actual.name }
+            return typeMismatch(expectedText, actualText, cp)
         } else if expected.tag == "record" && actual.tag == "record" {
             val expFields = expected.fields
             val actFields = actual.fields

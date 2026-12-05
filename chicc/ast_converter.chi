@@ -118,6 +118,23 @@ fn isFnLocal(name: string): bool {
     fst != unit && fstGet(fst as FnSymbolTable, name) != unit
 }
 
+// The package target of `receiverName.memberName` when `receiverName` is a
+// package alias not shadowed by a function local, else unit.
+fn aliasedMemberTarget(receiverName: string, memberName: string, tables: any): Target | unit {
+    val aliasedPkg: any = if isFnLocal(receiverName) { unit } else { ctGetAliasedPackage(tables as CompileTables, receiverName) }
+    if aliasedPkg == unit { return unit }
+    val aliasMod = aliasedPkg.moduleName as string
+    val aliasPkg = aliasedPkg.packageName as string
+    val ns: any = tables.ns
+    if ns != unit {
+        val pkgSym = luaExpr("ns.getSymbol and ns.getSymbol(aliasMod, aliasPkg, memberName) or nil") as any
+        if pkgSym != unit {
+            return packageTarget(pkgSym.moduleName as string, pkgSym.packageName as string, memberName)
+        }
+    }
+    packageTarget(aliasMod, aliasPkg, memberName)
+}
+
 // Raises instead of returning a local target, which the emitter would write
 // as a Lua global.
 fn getSymbolSkippingLocals(name: string, sec: Section | unit, tables: any): Target {
@@ -390,10 +407,16 @@ pub fn convert(node: any, pkg: any, tables: any): Expr {
     } else if tag == "ParseFieldAccess" {
         convertFieldAccess(node, pkg, tables)
     } else if tag == "ParseFieldAssignment" {
-        val recv = convert(node.paReceiver(), pkg, tables)
         val memName = node.paMemberName()
-        val val_ = convert(node.paValue(), pkg, tables)
-        fieldAssignmentExpr(recv, memName, val_, sec)
+        val aliasTarget = aliasedMemberTarget(node.paReceiverName(), memName, tables)
+        if aliasTarget != unit {
+            val val_ = convert(node.paValue(), pkg, tables)
+            variableAssignmentExpr(aliasTarget as Target, false, val_, sec)
+        } else {
+            val recv = convert(node.paReceiver(), pkg, tables)
+            val val_ = convert(node.paValue(), pkg, tables)
+            fieldAssignmentExpr(recv, memName, val_, sec)
+        }
     } else if tag == "ParseCreateArray" {
         val values = node.paArrayValues()
         var converted: array[any] = []
@@ -911,24 +934,10 @@ fn convertFieldAccessImpl(node: any, pkg: any, tables: any): Expr {
     val memberName = node.paMemberName()
     val memberSec = node.paMemberSection()
 
-    val aliasedPkg: any = if isFnLocal(receiverName) { unit } else { ctGetAliasedPackage(tables as CompileTables, receiverName) }
-    if aliasedPkg != unit {
-        val aliasMod = luaExpr("aliasedPkg.moduleName") as string
-        val aliasPkg = luaExpr("aliasedPkg.packageName") as string
-        // Check if the member exists as a symbol in that package
-        val ns = luaExpr("tables.ns") as any
-        if ns != unit {
-            val pkgSym = luaExpr("ns.getSymbol and ns.getSymbol(aliasMod, aliasPkg, memberName) or nil") as any
-            if pkgSym != unit {
-                val sMod = luaExpr("pkgSym.moduleName") as string
-                val sPkg = luaExpr("pkgSym.packageName") as string
-                val recvSection = luaExpr("node.receiver and node.receiver.section or nil") as any
-                return variableAccessExpr(packageTarget(sMod, sPkg, memberName), recvSection as Section | unit)
-            }
-        }
-        // Even without ns, treat as package access
+    val aliasTarget = aliasedMemberTarget(receiverName, memberName, tables)
+    if aliasTarget != unit {
         val recvSection = luaExpr("node.receiver and node.receiver.section or nil") as any
-        return variableAccessExpr(packageTarget(aliasMod, aliasPkg, memberName), recvSection as Section | unit)
+        return variableAccessExpr(aliasTarget as Target, recvSection as Section | unit)
     }
 
     // Regular field access
@@ -1259,7 +1268,7 @@ pub fn lowerVariantType(vdef: any, pkg: any, tables: any): array[Expr] {
 
         if fieldCount == 0 {
             val valueTarget = addLocalSymbol(ctorName, false, ctorIsPub, dataType, pkg, tables)
-            val value = createVariantExpr([] as array[ExprField], ctorName, ctorSec as Section | unit)
+            val value = createVariantExpr([] as array[ExprField], ctorRecords[ci], ctorSec as Section | unit)
             decls.push(declarationExpr(ctorIsPub, valueTarget, false, dataType as Type | unit, value, ctorSec as Section | unit))
             ci = ci + 1
             continue
@@ -1301,7 +1310,7 @@ pub fn lowerVariantType(vdef: any, pkg: any, tables: any): array[Expr] {
 
         currentFnSymbolTable = parentFst
 
-        val body = createVariantExpr(exprFields as array[ExprField], ctorName, ctorSec as Section | unit)
+        val body = createVariantExpr(exprFields as array[ExprField], ctorRecords[ci], ctorSec as Section | unit)
         val fnBody = fnExpr(params as array[FnParam], unit, body as Expr, ctorSec as Section | unit)
         val decl = declarationExpr(ctorIsPub, ctorTarget, false, funcType as Type | unit, fnBody as Expr, ctorSec as Section | unit)
         decls.push(decl)
