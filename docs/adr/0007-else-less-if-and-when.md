@@ -1,8 +1,8 @@
 # Else-less if and when
 
-For issue #94, an `if` or `when` without `else` stays an expression of type `T | unit`: a missing `else` means "no value" and fits any expected type that admits `unit`, like `Option[T]`. Where the expected type does not admit `unit` and the branches fit it, the error is `MISSING_ELSE` at the `if` or `when` keyword, for example `'when' may be missing an 'else' branch: expected 'int', found 'int | unit'`. This keeps existing programs compiling and fixes the misleading `TYPE_MISMATCH` that pointed at the enclosing function or a case condition.
+For issue #94, an `if` or `when` without `else` stays an expression of type `T | unit`: a missing `else` means "no value" and fits any expected type that admits `unit`. Where the expected type does not admit `unit` and the branches fit it, the error is `MISSING_ELSE` at the `if` or `when` keyword, for example `'when' may be missing an 'else' branch: expected 'int', found 'int | unit'`. This keeps existing programs compiling and fixes the misleading `TYPE_MISMATCH` that pointed at the enclosing function or a case condition.
 
-The diagnostic follows the value only until it is bound with `val` or `var`: `val r = when { ... }` gives `r` the type `int | unit`, and using `r` as `int` is a `TYPE_MISMATCH` at that use. A branch that does not fit the expected type is a `TYPE_MISMATCH` too, because adding an `else` would not fix it.
+The diagnostic follows the value only until it is bound with `val` or `var`: `val r = when { ... }` gives `r` the type `int | unit`, and using `r` as `int` is a plain `TYPE_MISMATCH`. A branch that does not fit the expected type is a `TYPE_MISMATCH` too, because adding an `else` would not fix it.
 
 ## Considered Options
 

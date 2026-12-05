@@ -5,6 +5,7 @@ import chicc/types { Type, TypeId, RecordField, tAny, tUnit, primitiveType, sumL
 import std/lang.map { Map, emptyMap, remove }
 import chicc/messages { Message, typeMismatch, missingElse, functionArityError, infiniteType }
 import chicc/source { Section, toCodePoint }
+import chicc/ast { MissingElse }
 
 // Constraint type
 type Constraint = {
@@ -339,8 +340,6 @@ fn copyHistoryWith(history: array[any], constraint: any): array[any] {
 
 // --- Missing else ---
 
-type MissingElse = { keyword: string, section: any }
-
 // Each `unit` that an `if` or `when` without `else` produces is a copy of
 // `unit` of its own, so that a mismatch on it can name the missing `else`.
 val missingElseUnits: Map[any, MissingElse] = emptyMap()
@@ -348,7 +347,7 @@ val missingElseUnits: Map[any, MissingElse] = emptyMap()
 var missingElseUnitsMade = 0
 
 // `keyword` is "if" or "when"; `section` is where it stands.
-pub fn missingElseUnit(keyword: string, section: any): Type {
+pub fn missingElseUnit(keyword: string, section: Section | unit): Type {
     val u = primitiveType(tUnit.ids)
     missingElseUnits.put(u, { keyword: keyword, section: section })
     missingElseUnitsMade = missingElseUnitsMade + 1
@@ -436,10 +435,11 @@ fn holdsUnit(t: Type, u: Type): bool {
 // `if` or `when` value, so that `found` is its whole type, not the bare
 // `unit`.
 fn mismatchFailure(uf: any, constraint: Constraint, actual: Type, expDescr: string, actDescr: string): Message {
-    val origin: any = missingElseUnits.get(actual)
-    if origin == unit {
+    val found = missingElseUnits.get(actual)
+    if found == unit {
         return typeMismatch(expDescr, actDescr, sectionToCodePoint(constraint.section))
     }
+    val origin = found as MissingElse
     val chain = copyHistoryWith(constraint.history, constraint)
     var i = 1
     while i <= chain.size() {
@@ -447,7 +447,7 @@ fn mismatchFailure(uf: any, constraint: Constraint, actual: Type, expDescr: stri
         val act = ufResolve(uf, c.actual as Type)
         if holdsUnit(act, actual) {
             val exp = ufResolve(uf, c.expected as Type)
-            return missingElse(origin.keyword as string, typeToString(exp), typeToString(act), sectionToCodePoint(origin.section))
+            return missingElse(origin.keyword, typeToString(exp), typeToString(act), sectionToCodePoint(origin.section))
         }
         i = i + 1
     }

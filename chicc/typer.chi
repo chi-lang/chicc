@@ -972,11 +972,9 @@ fn typeTermImpl(term: any, level: int, constraints: any): Type {
                 sumCreate([] as array[TypeId], thenBranchType, elseBranchType, [] as array[string])
             }
         } else {
-            // unit while chicc compiles itself: the running compiler's
-            // converter may not set the field.
-            val keyword: any = term.missingElseKeyword
-            val elseUnit: Type = if keyword != unit && keyword != "" {
-                missingElseUnit(keyword as string, term.missingElseSection)
+            val origin: any = term.missingElse
+            val elseUnit: Type = if origin != unit {
+                missingElseUnit(origin.keyword as string, origin.section)
             } else {
                 tUnit
             }

@@ -32,6 +32,20 @@ test("an if without else as the result of an int fn names the missing else") {
     }
 }
 
+test("an if without else as an int val names the missing else") {
+    withinLimits(30) {
+        val src = "package t94/ifval\nval x = 0\nval y: int = if x == 0 { 1 }\n"
+        assertEqual(compileErrors(src), "[MISSING_ELSE] 'if' may be missing an 'else' branch: expected 'int', found 'int | unit' (line 3, col 14)")
+    }
+}
+
+test("a returned if without else names the missing else") {
+    withinLimits(30) {
+        val src = "package t94/ifret\nfn f(x: int): int {\n    return if x == 0 { 1 }\n}\n"
+        assertEqual(compileErrors(src), "[MISSING_ELSE] 'if' may be missing an 'else' branch: expected 'int', found 'int | unit' (line 3, col 12)")
+    }
+}
+
 test("an if without else whose branch returns names the missing else") {
     withinLimits(30) {
         val src = "package t94/ifreturns\nfn f(x: int): int { if x == 0 { return 1 } }\n"

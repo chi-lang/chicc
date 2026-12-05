@@ -54,6 +54,10 @@ pub fn packageFnDotTarget(mod: string, pkg: string, name: string): DotTarget {
 
 type FnParam = { name: string, paramType: Type | unit, section: Section | unit }
 
+// The keyword, "if" or "when", whose missing `else` makes an expression
+// produce `unit`, and where that keyword stands.
+type MissingElse = { keyword: string, section: Section | unit }
+
 pub fn newFnParam(name: string, paramType: Type | unit, section: Section | unit): FnParam {
     { name: name, paramType: paramType, section: section }
 }
@@ -89,11 +93,8 @@ type Expr = {
     condition: Expr | unit,
     thenBranch: Expr | unit,
     elseBranch: Expr | unit,
-    // On an "if_else" without an else branch: "if" or "when", the keyword
-    // whose missing `else` makes the expression produce `unit`, and where
-    // that keyword stands. "" otherwise.
-    missingElseKeyword: string,
-    missingElseSection: Section | unit,
+    // Set on an "if_else" without an else branch
+    missingElse: MissingElse | unit,
     op: string,
     left: Expr | unit,
     right: Expr | unit,
@@ -142,8 +143,8 @@ fn emptyExpr(kind: string, section: Section | unit): Expr {
       dotTarget: unit, value: unit, isPublic: false, declName: "",
       isMutable: false, isNamedFn: false, expectedType: unit, parameters: [], defaultValues: unit,
       body: unit, callee: unit, callParams: [], condition: unit,
-      thenBranch: unit, elseBranch: unit, missingElseKeyword: "",
-      missingElseSection: unit, op: "", left: unit, right: unit,
+      thenBranch: unit, elseBranch: unit, missingElse: unit,
+      op: "", left: unit, right: unit,
       prefixExpr: unit, castExpr: unit, targetType: unit, checkedType: unit,
       loopCondition: unit, loopBody: unit, forVars: [], iterable: unit,
       forState: unit, forInit: unit, forBody: unit, indexVariable: unit,
