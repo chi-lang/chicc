@@ -9,6 +9,28 @@
 -- Payload format: [bytecode][size: 8 bytes LE uint64]["CHIEXE"]
 -- The native chi launcher detects this trailer and runs the payload.
 
+local ffi = require("ffi")
+local bit = require("bit")
+
+local mode_t = ffi.os == "OSX" and "uint16_t" or "uint32_t"
+ffi.cdef((([[
+    int chmod(const char *path, MODE mode);
+    MODE umask(MODE mask);
+    char *strerror(int errnum);
+]]):gsub("MODE", mode_t)))
+
+-- Calls chmod(2) directly, so the path never reaches a shell.
+-- Gives a freshly written file the mode `chmod +x` gives it: 0777 & ~umask.
+local function make_executable(path)
+    local mask = ffi.C.umask(0)
+    ffi.C.umask(mask)
+    local mode = bit.band(tonumber("777", 8), bit.bnot(mask))
+    if ffi.C.chmod(path, mode) ~= 0 then
+        return false, ffi.string(ffi.C.strerror(ffi.errno()))
+    end
+    return true
+end
+
 local function build_main(input_file, lua_code, output_file)
     -- Step 1: Convert to bytecode
     local chunk, err = load(lua_code, "@" .. input_file)
@@ -55,8 +77,12 @@ local function build_main(input_file, lua_code, output_file)
     dst:write("CHIEXE")
     dst:close()
 
-    -- Make executable
-    os.execute("chmod +x '" .. output_file .. "'")
+    local ok, chmod_err = make_executable(output_file)
+    if not ok then
+        io.stderr:write("Error: cannot make " .. output_file
+                        .. " executable: " .. chmod_err .. "\n")
+        return 1
+    end
 
     io.write("Built: " .. output_file
              .. " (" .. #bytecode .. " bytes payload)\n")
