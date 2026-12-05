@@ -619,15 +619,6 @@ fn convertNamedFnBody(node: any, sig: FnSignature, fnTarget: Target, pkg: any, t
     val body: any = convert(funcBodyNode, pkg, tables)
     currentTypeLevel = currentTypeLevel - 1
 
-    // A lambda ending the body is checked against the declared function
-    // result, so a `() -> unit` result discards the lambda's value (ADR 0001).
-    if sig.returnType.tag == "fn" && body.kind == "block" {
-        val stmts = body.blockBody as array[any]
-        if stmts.size() > 0 && stmts[stmts.size()].kind == "fn" {
-            stmts[stmts.size()].expectedType = sig.returnType
-        }
-    }
-
     currentFnSymbolTable = prevFst
 
     // Restore type scheme state

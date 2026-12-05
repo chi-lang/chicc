@@ -1,7 +1,7 @@
 // chicc/chicc/checks.chi
 package chicc/checks
 import std/lang { luaExpr, embedLua }
-import chicc/types { Type, tUnit, typeEquals }
+import chicc/types { Type, tUnit, typeEquals, typeToString }
 import chicc/unification { newConstraint, unifyFailure }
 import chicc/messages { Message, unrecognizedName, ambiguousName, duplicateGroupMember, groupMemberShadowsName, cannotAccessInternalName, notAFunction, cannotChangeImmutableVariable, typeMismatch, genericError }
 import chicc/ast { exprChildren }
@@ -679,27 +679,9 @@ fn rtWalkExprImpl(expr: any, messages: any) {
                     if failure != unit && (failure as Message).code == "MISSING_ELSE" {
                         (messages as array[any]).push(failure)
                     } else if failure != unit {
-                        val expTag = luaExpr("expRet.tag") as string
-                        val actTag = luaExpr("actualType.tag") as string
-                        var expDescr: string = expTag
-                        var actDescr: string = actTag
-                        if expTag == "primitive" {
-                            val expIds = luaExpr("expRet.ids") as any
-                            val expIdCount = luaExpr("#expIds") as int
-                            if expIdCount > 0 {
-                                expDescr = luaExpr("expIds[1].name") as string
-                            }
-                        }
-                        if actTag == "primitive" {
-                            val actIds = luaExpr("actualType.ids") as any
-                            val actIdCount = luaExpr("#actIds") as int
-                            if actIdCount > 0 {
-                                actDescr = luaExpr("actIds[1].name") as string
-                            }
-                        }
                         val sec = luaExpr("expr.section") as any
                         val cp = rtSectionToCp(sec)
-                        val msg = typeMismatch(expDescr, actDescr, cp)
+                        val msg = typeMismatch(typeToString(expRet as Type), typeToString(actualType as Type), cp)
                         (messages as array[any]).push(msg)
                     }
                 }

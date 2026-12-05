@@ -1,0 +1,220 @@
+import chicc/test_util { test, assertEqual, assertTrue, summary, withinLimits, compileErrors, runR }
+
+// Wherever the expected type of an expression is known, a lambda or array
+// literal in that position is typed against it (#133).
+
+val xy = "data X(a: int)\ndata Y(a: int, b: int)\n"
+
+fn sizesOf(xs: any): string {
+    var out = ""
+    for x in xs as array[any] { out = "$out${x.a}" }
+    out
+}
+
+// ---- Function results ----
+
+test("a returned lambda gets the declared fn result") {
+    withinLimits(30) {
+        val src = "package t133/ret\nfn a(): () -> unit { return { -> 3 } }\nval r = a()()\n"
+        assertEqual(runR(src), unit)
+    }
+}
+
+test("a returned brace lambda gets the declared fn result") {
+    withinLimits(30) {
+        val src = "package t133/retbrace\nfn e(): () -> unit { return { 3 } }\nval r = e()()\n"
+        assertEqual(runR(src), unit)
+    }
+}
+
+test("lambdas in if branches get the declared fn result") {
+    withinLimits(30) {
+        val src = "package t133/ifbr\nfn b(c: bool): () -> unit { if c { { -> 3 } } else { { -> 4 } } }\nval r = b(true)()\n"
+        assertEqual(runR(src), unit)
+    }
+}
+
+test("lambdas in when branches get the declared fn result") {
+    withinLimits(30) {
+        val src = "package t133/whenbr\nfn d(c: bool): () -> unit { when { c -> { -> 3 } else -> { -> 4 } } }\nval r = d(true)()\n"
+        assertEqual(runR(src), unit)
+    }
+}
+
+test("lambdas in nested if branches get the declared fn result") {
+    withinLimits(30) {
+        val src = "package t133/nestif\nfn b(c: bool, d: bool): () -> unit { if c { if d { { -> 3 } } else { { -> 5 } } } else { { -> 4 } } }\nval r = b(true, false)()\n"
+        assertEqual(runR(src), unit)
+    }
+}
+
+test("a returned lambda inside an if gets the declared fn result") {
+    withinLimits(30) {
+        val src = "package t133/retif\nfn a(c: bool): () -> unit {\n    if c { return { -> 3 } }\n    { -> 4 }\n}\nval r = a(true)()\n"
+        assertEqual(runR(src), unit)
+    }
+}
+
+test("an array literal ending a fn gets the declared element type") {
+    withinLimits(30) {
+        val src = "package t133/arrfn\n${xy}fn g(): array[X | Y] { [X(1), Y(2, 3)] }\nval r = g()\n"
+        assertEqual(sizesOf(runR(src)), "12")
+    }
+}
+
+test("a returned array literal gets the declared element type") {
+    withinLimits(30) {
+        val src = "package t133/arrret\n${xy}fn g(): array[X | Y] { return [X(1), Y(2, 3)] }\nval r = g()\n"
+        assertEqual(sizesOf(runR(src)), "12")
+    }
+}
+
+test("an array literal in if branches gets the declared element type") {
+    withinLimits(30) {
+        val src = "package t133/arrif\n${xy}fn g(c: bool): array[X | Y] { if c { [X(1), Y(2, 3)] } else { [Y(4, 5), X(6)] } }\nval r = g(false)\n"
+        assertEqual(sizesOf(runR(src)), "46")
+    }
+}
+
+test("same-shape data types in an array ending a fn") {
+    withinLimits(30) {
+        val src = "package t133/sameshape\ndata X(a: int)\ndata Y(a: int)\nfn g(): array[X | Y] { [X(1), Y(2)] }\nval r = g()\n"
+        assertEqual(sizesOf(runR(src)), "12")
+    }
+}
+
+// ---- Call arguments ----
+
+test("an array literal argument gets the parameter element type") {
+    withinLimits(30) {
+        val src = "package t133/arg\n${xy}fn f(xs: array[X | Y]): array[X | Y] { xs }\nval r = f([X(1), Y(2, 3)])\n"
+        assertEqual(sizesOf(runR(src)), "12")
+    }
+}
+
+test("an array literal constructor argument gets the field element type") {
+    withinLimits(30) {
+        val src = "package t133/ctor\n${xy}data H(xs: array[X | Y])\nval r = H([X(1), Y(2, 3)]).xs\n"
+        assertEqual(sizesOf(runR(src)), "12")
+    }
+}
+
+test("a UFCS call argument gets the parameter element type") {
+    withinLimits(30) {
+        val src = "package t133/ufcs\n${xy}fn f(n: int, xs: array[X | Y]): array[X | Y] { xs }\nval r = 1.f([X(1), Y(2, 3)])\n"
+        assertEqual(sizesOf(runR(src)), "12")
+    }
+}
+
+// ---- Assignments ----
+
+test("an array literal assigned to a var gets the declared element type") {
+    withinLimits(30) {
+        val src = "package t133/assign\n${xy}var v: array[X | Y] = [X(1)]\nv = [X(1), Y(2, 3)]\nval r = v\n"
+        assertEqual(sizesOf(runR(src)), "12")
+    }
+}
+
+test("an array literal assigned to a field gets the field element type") {
+    withinLimits(30) {
+        val src = "package t133/fieldassign\n${xy}val o: { xs: array[X | Y] } = { xs: [] }\no.xs = [X(1), Y(2, 3)]\nval r = o.xs\n"
+        assertEqual(sizesOf(runR(src)), "12")
+    }
+}
+
+test("a lambda assigned to a field gets the field type") {
+    withinLimits(30) {
+        val src = "package t133/fieldlambda\nval o: { f: (array[int]) -> int } = { f: { x -> 0 } }\no.f = { x -> x.size() }\nval r = o.f([1, 2])\n"
+        assertEqual(runR(src), 2)
+    }
+}
+
+// ---- Nested positions ----
+
+test("an array literal in a record field of a declared type") {
+    withinLimits(30) {
+        val src = "package t133/recfield\n${xy}val o: { xs: array[X | Y] } = { xs: [X(1), Y(2, 3)] }\nval r = o.xs\n"
+        assertEqual(sizesOf(runR(src)), "12")
+    }
+}
+
+test("an array literal in an optional array") {
+    withinLimits(30) {
+        val src = "package t133/optarr\n${xy}val o: array[X | Y] | unit = [X(1), Y(2, 3)]\nval r = o\n"
+        assertEqual(sizesOf(runR(src)), "12")
+    }
+}
+
+test("nested array literals get the inner element type") {
+    withinLimits(30) {
+        val src = "package t133/nested\n${xy}val o: array[array[X | Y]] = [[X(1), Y(2, 3)]]\nval r = o[1]\n"
+        assertEqual(sizesOf(runR(src)), "12")
+    }
+}
+
+test("an array literal through a generic alias") {
+    withinLimits(30) {
+        val src = "package t133/alias\n${xy}type Arr[T] = array[T]\nval o: Arr[X | Y] = [X(1), Y(2, 3)]\nval r = o\n"
+        assertEqual(sizesOf(runR(src)), "12")
+    }
+}
+
+test("a lambda in an array literal gets the element type") {
+    withinLimits(30) {
+        val src = "package t133/fnarr\nval fs: array[(array[int]) -> int] = [{ x -> x.size() }]\nval r = fs[1]([1, 2])\n"
+        assertEqual(runR(src), 2)
+    }
+}
+
+test("a lambda in a record field gets the field type") {
+    withinLimits(30) {
+        val src = "package t133/fnrec\nval o: { f: (array[int]) -> int } = { f: { x -> x.size() } }\nval r = o.f([1, 2])\n"
+        assertEqual(runR(src), 2)
+    }
+}
+
+test("a lambda in an optional fn type") {
+    withinLimits(30) {
+        val src = "package t133/optfn\nval f: ((array[int]) -> int) | unit = { x -> x.size() }\nval r = (f as (array[int]) -> int)([1, 2])\n"
+        assertEqual(runR(src), 2)
+    }
+}
+
+// ---- Unchanged behaviour ----
+
+test("a lambda without an expected type infers its result") {
+    withinLimits(30) {
+        val src = "package t133/infer\nval f = { -> 3 }\nval r = f() + 1\n"
+        assertEqual(runR(src), 4)
+    }
+}
+
+test("a wrong array element still fails") {
+    withinLimits(30) {
+        val src = "package t133/badarr\nfn g(): array[int] { [\"s\"] }\n"
+        assertTrue(compileErrors(src).startsWith("[TYPE_MISMATCH]"))
+    }
+}
+
+test("a wrong lambda result in a return still fails") {
+    withinLimits(30) {
+        val src = "package t133/badret\nfn a(): () -> int { return { -> \"s\" } }\n"
+        assertTrue(compileErrors(src).startsWith("[TYPE_MISMATCH]"))
+    }
+}
+
+test("a returned fn of the wrong type names both fn types") {
+    withinLimits(30) {
+        val src = "package t133/badfnret\nfn a(): () -> int {\n    val f = { -> \"s\" }\n    return f\n}\n"
+        assertEqual(compileErrors(src), "[TYPE_MISMATCH] Expected type is '() -> int' but got '() -> string' (line 4, col 5)")
+    }
+}
+
+test("a generic array alias takes its type argument") {
+    withinLimits(30) {
+        val src = "package t133/aliasarg\ntype Arr[T] = array[T]\nval o: Arr[int] = [\"s\"]\n"
+        assertTrue(compileErrors(src).startsWith("[TYPE_MISMATCH]"))
+    }
+}
+
+summary()

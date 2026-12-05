@@ -513,16 +513,82 @@ fn isSyntacticValue(value: any): bool {
         (kind == "create_record" && (unwrapped.recordFields as array[any]).size() == 0)
 }
 
-// Types `value` as the value of `val x: expected = value`. A lambda gets an
-// expected function type before its body is typed, and an array literal its
-// expected element type.
+fn unfolded(t: any): any {
+    if t.tag == "recursive" { unfoldRecursive(t as Type) } else { t }
+}
+
+// `expected` as a type with `tag`: itself, or the only branch of a sum with
+// that tag; unit when there is none.
+fn expectedOfTag(expected: any, tag: string): any {
+    val t = unfolded(expected)
+    if t.tag == tag { return t }
+    if t.tag != "sum" { return unit }
+    var found: any = unit
+    for branch in sumListTypes(t as Type) {
+        val b = unfolded(branch)
+        if b.tag == tag {
+            if found != unit { return unit }
+            found = b
+        }
+    }
+    found
+}
+
+// Hands `expected` to the lambdas and array literals that make up `value`,
+// before it is typed. True when a lambda got an expected type.
+fn expectValue(expected: any, value: any): bool {
+    if expected == unit || value == unit { return false }
+    val kind = value.kind
+    if kind == "fn" {
+        val t = expectedOfTag(expected, "fn")
+        if t == unit { return false }
+        value.expectedType = t
+        true
+    } else if kind == "create_array" {
+        val t = expectedOfTag(expected, "array")
+        if t == unit { return false }
+        value.expectedType = t
+        var lambdaExpected = false
+        for v in value.arrayValues as array[any] {
+            if expectValue(t.elementType, v) { lambdaExpected = true }
+        }
+        lambdaExpected
+    } else if kind == "create_record" {
+        val t = expectedOfTag(expected, "record")
+        if t == unit { return false }
+        var lambdaExpected = false
+        for f in value.recordFields as array[any] {
+            if expectField(t, f.name, f.value) { lambdaExpected = true }
+        }
+        lambdaExpected
+    } else if kind == "if_else" {
+        val thenLambdaExpected = expectValue(expected, value.thenBranch)
+        expectValue(expected, value.elseBranch) || thenLambdaExpected
+    } else if kind == "block" {
+        val body = value.blockBody as array[any]
+        if body.size() == 0 { return false }
+        expectValue(expected, body[body.size()])
+    } else {
+        false
+    }
+}
+
+// `expectValue` with the type of field `name` of the record type `record`.
+fn expectField(record: any, name: string, value: any): bool {
+    var lambdaExpected = false
+    for rf in record.fields as array[any] {
+        if rf.name == name && expectValue(rf.fieldType, value) { lambdaExpected = true }
+    }
+    lambdaExpected
+}
+
+// The declared result of the fn whose body is being typed, for its `return`
+// values; unit inside a lambda without an expected type.
+var returnExpected: any = unit
+
+// Types `value` as the value of `val x: expected = value`.
 fn typeAgainst(expected: any, value: any, level: int, constraints: any): Type {
-    if value.kind == "fn" && expected.tag == "fn" {
-        value.expectedType = expected
-    }
-    if value.kind == "create_array" && expected.tag == "array" {
-        value.expectedType = expected
-    }
+    expectValue(expected, value)
     val valueType = typeTerm(value, level, constraints)
     addConstraint(constraints, expected, valueType, value.section)
     valueType
@@ -562,9 +628,9 @@ fn typeTermImpl(term: any, level: int, constraints: any): Type {
             recordType([] as array[TypeId], newFields, [] as array[string])
         }
     } else if kind == "create_array" {
-        // 4. create_array: each value must fit the element type. Without a
-        // declared one, the first value fixes it, so the values of a sum
-        // element type must be checked against the declared sum instead.
+        // 4. create_array: each value must fit the element type. Without an
+        // expected one, the first value fixes it, so the values of a sum
+        // element type must be checked against the expected sum instead.
         val declaredArray: any = term.expectedType
         val elementType: any = if declaredArray != unit { declaredArray.elementType } else { icFreshVariable(level) }
         val values = luaExpr("term.arrayValues") as any
@@ -621,7 +687,11 @@ fn typeTermImpl(term: any, level: int, constraints: any): Type {
                 i = i + 1
             }
             val body = term.body as any
+            val outerReturnExpected = returnExpected
+            returnExpected = if hasExpectedFnType { returnType } else { unit }
+            expectValue(returnExpected, body)
             val bodyType = typeTerm(body, level, constraints)
+            returnExpected = outerReturnExpected
             paramTypes.push(returnType as Type)
             val fnType = functionType(paramTypes, [] as array[string], 0)
             if hasExpectedFnType == false || (typeEquals(returnType as Type, tUnit) == false && branchTerminates(body) == false) {
@@ -751,9 +821,8 @@ fn typeTermImpl(term: any, level: int, constraints: any): Type {
         var cpi = 1
         while cpi <= callParamCount {
             val callParam = callParams[cpi]
-            if calleeTag == "fn" && cpi <= expectedParamCount && callParam.kind == "fn" {
-                callParam.expectedType = expectedParamTypes[cpi]
-                // The lambda's unannotated parameters share type variables
+            if calleeTag == "fn" && cpi <= expectedParamCount && expectValue(expectedParamTypes[cpi], callParam) {
+                // A lambda's unannotated parameters share type variables
                 // with the earlier parameters, so the earlier arguments must
                 // bind them before the lambda body resolves methods on them.
                 while constrainedCount < cpi - 1 {
@@ -960,6 +1029,7 @@ fn typeTermImpl(term: any, level: int, constraints: any): Type {
         val section = luaExpr("term.section") as any
         val variableT = icGetTargetType(target, level, section)
         val value = luaExpr("term.value") as any
+        expectValue(variableT, value)
         val valueType = typeTerm(value, level, constraints)
         val valueSection = luaExpr("value.section") as any
         addConstraint(constraints, variableT, valueType, valueSection)
@@ -1179,8 +1249,10 @@ fn typeTermImpl(term: any, level: int, constraints: any): Type {
         val receiver = term.receiver as any
         val receiverType = typeTerm(receiver, level, constraints)
         val value = term.value as any
-        val valueType = typeTerm(value, level, constraints)
         val fieldName = term.fieldName as string
+        val knownRecord = expectedOfTag(resolveFlowType(receiverType, constraints), "record")
+        if knownRecord != unit { expectField(knownRecord, fieldName, value) }
+        val valueType = typeTerm(value, level, constraints)
         // Find the receiver's field type, then check the assigned value against it.
         val fieldExpectedType = icFreshVariable(level)
         val rf: RecordField = { name: fieldName, fieldType: fieldExpectedType as Type }
@@ -1358,6 +1430,7 @@ fn typeTermImpl(term: any, level: int, constraints: any): Type {
         // 26. return: type value or return unit
         val returnValue = luaExpr("term.returnValue") as any
         if returnValue != unit {
+            expectValue(returnExpected, returnValue)
             typeTerm(returnValue, level, constraints)
         } else {
             tUnit
