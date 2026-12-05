@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - An `if` or `when` without `else` whose value does not fit the expected type because of the missing `else` reports `MISSING_ELSE` at the `if` or `when` keyword instead of a `TYPE_MISMATCH` elsewhere: `fn f(x: int): int { if x == 0 { 1 } }` reports `'if' may be missing an 'else' branch: expected 'int', found 'int | unit'`. Such an expression still has type `T | unit`, so it fits a type that admits `unit` ([#94]).
-- A `data` variant type accepts only values built by its constructor: a plain record is a `TYPE_MISMATCH` (`data X(a: int)` then `val x: X = { a: 1 }`), and variants with the same name from different packages are different types, also for `is` at runtime. A variant is still accepted where a structural record type is expected ([#140]).
+- A `data` variant type accepts only values built by its constructor: a plain record is a `TYPE_MISMATCH` (`data X(a: int)` then `val x: X = { a: 1 }`), and variants with the same name from different packages are different types, also for `is` at runtime. A variant is still accepted where a structural record type is expected. Code compiled by an earlier version must be recompiled for `is` to recognise its variants ([#140]).
 
 ### Added
 

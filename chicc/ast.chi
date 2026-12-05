@@ -174,8 +174,7 @@ pub fn createRecordExpr(fields: array[ExprField], section: Section | unit): Expr
     e
 }
 
-// A variant constructor's body: a record literal of the variant type
-// `variant`. Same shape as createRecordExpr.
+// A variant constructor's body.
 pub fn createVariantExpr(fields: array[ExprField], variant: Type, section: Section | unit): Expr {
     val e = emptyExpr("create_record", section)
     e.recordFields = fields

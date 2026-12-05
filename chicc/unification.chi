@@ -570,8 +570,9 @@ fn unifyCore(constraints: array[any], uf: any, outerAssumed: Assumed | unit): Me
             // constructor stands in for it, never a plain record or another
             // variant. Same-named variants are told apart by package.
             val cp = sectionToCodePoint(section)
-            val expectedText = if expected.name == actual.name { variantKey(expected) } else { expected.name }
-            val actualText = if actual.name == "" { typeToString(actual) } else if expected.name == actual.name { variantKey(actual) } else { actual.name }
+            val sameName = expected.name == actual.name
+            val expectedText = if sameName { variantKey(expected) } else { expected.name }
+            val actualText = if actual.name == "" { typeToString(actual) } else if sameName { variantKey(actual) } else { actual.name }
             return typeMismatch(expectedText, actualText, cp)
         } else if expected.tag == "record" && actual.tag == "record" {
             val expFields = expected.fields
