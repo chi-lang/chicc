@@ -35,7 +35,7 @@ fn withTempDir(body: (string) -> unit) {
     sh("rm -rf '$dir'")
 }
 
-// Runs chi_build with `output` as the output path, from `dir` as cwd.
+// Runs from `dir` as cwd, so relative output paths land there.
 fn build(dir: string, output: string): BuildResult {
     writeString("$dir/path", output)
     sh("cd '$dir' && luajit driver.lua '$dir' '$repoRoot/native/chi_build.lua' >stdout 2>stderr")
@@ -76,7 +76,7 @@ test("chi_build fails without Built when the output cannot be made executable") 
         withTempDir { dir ->
             val r = build(dir, "/dev/null")
             assertTrue(r.err.contains("code=1\n"))
-            assertTrue(r.err.contains("/dev/null"))
+            assertTrue(r.err.startsWith("Error: cannot make /dev/null executable: "))
             assertFalse(r.out.contains("Built:"))
         }
     }
