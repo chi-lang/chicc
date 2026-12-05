@@ -1361,18 +1361,16 @@ pub fn emitProgram(prog: Program, emitModule: bool): string {
             mi = mi + 1
         }
         // Chunks loaded from files keep their line maps in the global
-        // __chi_line_maps under the chunk name: a package's functions can fail
-        // after its top level returned, under the handler of another package
-        // or the REPL. eval chunks are not registered, their names repeat. A
-        // name two packages share (bundled in one file, truncated long paths)
-        // maps nothing there; reloading a file replaces its map, as the
-        // package starts on the same line of the same file. Each
-        // handler still maps its own chunk. A
-        // message re-raised by `rethrow` was mapped by an inner handler: the
-        // packages that loaded the failing one re-raise it through theirs.
-        // Only the earliest `<chunk>:<line>:` counts, so `a.chi` does not
-        // match inside `data.chi:1:`.
-        emit(st, "local _chi_maps=__chi_line_maps;if _chi_maps==nil then _chi_maps={chunks={}};__chi_line_maps=_chi_maps;function _chi_maps.rethrow(message) error(message,0) end;function _chi_maps.map(err,own_short,own) local message=tostring(err);local level=2;while true do local info=debug.getinfo(level,'f');if info==nil then break end;if info.func==_chi_maps.rethrow then return message end;level=level+1 end;local from,best_start,best_end,best_entry,best_generated=1;local function scan(short,entry) local init=from;while true do local s,e=string.find(message,short..':',init,true);if s==nil or (best_start~=nil and s>=best_start) then return end;local digits=string.match(message,'^%d+:',e+1);if digits then best_start,best_end,best_entry,best_generated=s,e+#digits,entry,tonumber(string.sub(digits,1,-2));return end;init=s+1 end end;while true do best_start=nil;if own then scan(own_short,own) end;for short,entry in pairs(_chi_maps.chunks) do if entry and short~=own_short then scan(short,entry) end end;if best_start==nil then return message end;local line=best_entry.map[best_generated];if line then return string.sub(message,1,best_start-1)..best_entry.source..':'..line..':'..string.sub(message,best_end+1) end;from=best_end+1 end end end;")
+        // __chi_line_maps: a package's functions can fail after its top level
+        // returned, under the handler of another package or of the REPL. eval
+        // chunks are left out, Lua names them after their first line. Two
+        // packages sharing a chunk name (bundled in one file, truncated long
+        // paths) map nothing there; a reloaded file starts on the same line
+        // of the same file and replaces its map. Only a location at the start
+        // of the message is mapped, where Lua puts the position of the error:
+        // locations further in come from messages an inner handler mapped. A
+        // message re-raised through `rethrow` starts with such a location.
+        emit(st, "local _chi_maps=__chi_line_maps;if _chi_maps==nil then _chi_maps={chunks={}};__chi_line_maps=_chi_maps;function _chi_maps.rethrow(message) error(message,0) end;function _chi_maps.map(err,own_short,own) local message=tostring(err);local level=2;while true do local info=debug.getinfo(level,'f');if info==nil then break end;if info.func==_chi_maps.rethrow then return message end;level=level+1 end;local function mapped(short,entry) if string.sub(message,1,#short+1)~=short..':' then return nil end;local digits=string.match(message,'^%d+:',#short+2);local line=digits and entry.map[tonumber(string.sub(digits,1,-2))];if line then return entry.source..':'..line..':'..string.sub(message,#short+#digits+2) end end;local result=own and mapped(own_short,own);if result then return result end;for short,entry in pairs(_chi_maps.chunks) do if entry and short~=own_short then result=mapped(short,entry);if result then return result end end end;return message end end;")
         emit(st, "local _chi_entry={source=_chi_source,map=_chi_line_map,line=_chi_info.linedefined};if _chi_from_file then local _chi_known=_chi_maps.chunks[_chi_short_source];if _chi_known==nil or (_chi_known and _chi_known.source==_chi_source and _chi_known.line==_chi_entry.line) then _chi_maps.chunks[_chi_short_source]=_chi_entry elseif _chi_known then _chi_maps.chunks[_chi_short_source]=false end end;")
         emit(st, "local function _chi_error(err) return _chi_maps.map(err,_chi_short_source,_chi_entry) end;")
         emit(st, "local _chi_ok,_chi_result=xpcall(_chi_run,_chi_error);if not _chi_ok then _chi_maps.rethrow(_chi_result) end;")
