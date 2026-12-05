@@ -1,7 +1,7 @@
 // chicc/chicc/unification.chi
 package chicc/unification
 import std/lang { luaExpr, embedLua }
-import chicc/types { Type, TypeId, RecordField, tAny, tUnit, primitiveType, sumListTypes, typeChildren, functionType, recordType, rebuildRecord, sumCreate, arrayType, recursiveType, polyType, variableType, typeIdEquals, typeToString }
+import chicc/types { Type, TypeId, RecordField, tAny, tUnit, primitiveType, sumListTypes, typeChildren, functionType, recordType, rebuildRecord, sumCreate, arrayType, recursiveType, polyType, variableType, typeIdEquals, typeToString, variableDisplayName }
 import std/lang.map { Map, emptyMap, remove }
 import chicc/messages { Message, typeMismatch, missingElse, functionArityError, infiniteType }
 import chicc/source { Section, toCodePoint }
@@ -51,7 +51,7 @@ fn typeDescr(t: Type): string {
     } else if tag == "array" {
         "array"
     } else if tag == "var" {
-        t.name
+        variableDisplayName(t)
     } else if tag == "recursive" {
         "recursive"
     } else {

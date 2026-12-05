@@ -493,8 +493,10 @@ fn convertLambdaImpl(node: any, pkg: any, tables: any): Expr {
     val retVar = variableType("_ret", 1)
     fnTypes.push(retVar)
 
-    // Convert body
+    // Typed as a block, one level in
+    currentTypeLevel = currentTypeLevel + 1
     val bodyExprs = convertStatements(bodyNodes, pkg, tables)
+    currentTypeLevel = currentTypeLevel - 1
 
     currentFnSymbolTable = prevFst
 
@@ -773,9 +775,9 @@ fn convertNameDeclarationImpl(node: any, pkg: any, tables: any): Expr {
     val typeRef: any = node.paTypeRef()
     val valNode: any = node.paValue()
 
-    val val_ = convert(valNode, pkg, tables)
-
+    // The value is typed one level in
     currentTypeLevel = currentTypeLevel + 1
+    val val_ = convert(valNode, pkg, tables)
 
     var expType: any = unit
     if typeRef != unit {
