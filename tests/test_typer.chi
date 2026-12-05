@@ -644,7 +644,6 @@ test("incremental UF: fallback path works when UF is not set") {
 
 test("typeTerm: field access on a sum reads the field every variant declares") {
     initTestCtx()
-    // s : { f: int } | { f: int, g: string }
     val recVariant = recordType([], [{ name: "f", fieldType: tInt }], [])
     val wideVariant = recordType([], [{ name: "f", fieldType: tInt }, { name: "g", fieldType: tString }], [])
     val sumT = sumType([], recVariant, wideVariant, [])

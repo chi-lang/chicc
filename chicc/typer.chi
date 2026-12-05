@@ -70,12 +70,12 @@ fn unfoldVariants(t: Type, seen: array[Type]): Type {
 }
 
 // --- Helper: find a field's type within a sum type's variants ---
-// unit when a variant lacks the field. An `any` variant has every field.
+// unit when a variant lacks the field.
 fn sumFieldType(sumT: Type, fieldName: string): Type | unit {
     var result: any = unit
     for v in unfoldVariants(sumT, []).sumListTypes() {
         val variant = v as Type
-        var fieldType: any = if variant.typeEquals(tAny) { tAny } else { unit }
+        var fieldType: Type | unit = if variant.typeEquals(tAny) { tAny } else { unit }
         if variant.tag == "record" {
             for f in variant.fields {
                 if f.name == fieldName { fieldType = f.fieldType }
@@ -311,13 +311,15 @@ fn resolveFlowType(t: Type, constraints: any): Type {
     }
 }
 
-fn isArrayOrUnknown(t: Type): bool {
-    val u = if t.tag == "recursive" { unfoldRecursive(t) } else { t }
-    u.tag == "array" || u.tag == "var" || u.typeEquals(tAny)
+fn isArrayOrAny(t: Type): bool {
+    t.tag == "array" || t.typeEquals(tAny)
 }
 
 fn indexesAsArray(t: Type): bool {
-    unfoldVariants(t, []).sumListTypes().all { v -> isArrayOrUnknown(v as Type) }
+    // An unresolved receiver is constrained to an array below; a type
+    // variable as a variant of a sum can be any type.
+    if t.tag == "var" { return true }
+    unfoldVariants(t, []).sumListTypes().all { v -> isArrayOrAny(v as Type) }
 }
 
 // Raises TYPE_NOT_INDEXABLE unless `receiver`, of type `t`, is indexed as an
@@ -790,8 +792,6 @@ fn typeTermImpl(term: any, level: int, constraints: any): Type {
         } else {
             finalReceiverType
         }
-        // Sum-type narrowing: if the receiver is a sum (e.g. `Section | unit`),
-        // resolve the field against the variants that declare it.
         if luaExpr("effectiveReceiverType.tag == 'sum'") as bool {
             val sumFt = sumFieldType(effectiveReceiverType as Type, fieldName)
             if sumFt != unit {

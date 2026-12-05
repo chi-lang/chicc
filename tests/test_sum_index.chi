@@ -20,6 +20,12 @@ test("a sum of an array and a string is TYPE_NOT_INDEXABLE") {
     }
 }
 
+test("a sum with a type variable variant is TYPE_NOT_INDEXABLE") {
+    withinLimits(30) {
+        assertEqual(compileErrors("package t161/generic\nfn f[T](x: T | array[int]): int { x[1] }"), "[TYPE_NOT_INDEXABLE] Type 'T | array[int]' cannot be indexed (line 2, col 35)")
+    }
+}
+
 test("a sum of arrays is indexed") {
     withinLimits(30) {
         assertEqual(runR("package t161/arrays\nval a: array[int] | array[string] = [7, 8]\nval r = a[2]") as int, 8)
