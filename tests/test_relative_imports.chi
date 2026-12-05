@@ -251,6 +251,15 @@ test("chi FILE runs a program importing a file next to it from another folder") 
     assertEqual(readString("$dir/out.txt"), "5")
 }
 
+test("chi FILE runs files whose package names differ only by . and _") {
+    val dir = tempDir()
+    writeString("$dir/a.b.chi", "pub fn who(): string { \"a.b\" }")
+    writeString("$dir/a_b.chi", "pub fn who(): string { \"a_b\" }")
+    writeString("$dir/main.chi", "import std/io.file { writeString }\nimport ./a.b as x\nimport ./a_b as y\nwriteString(\"$dir/out.txt\", \"\${x.who()} \${y.who()}\")")
+    assertEqual(runFile("$dir/main.chi"), 0)
+    assertEqual(readString("$dir/out.txt"), "a.b a_b")
+}
+
 test("chi FILE fails to compile when an imported file is missing") {
     val dir = tempDir()
     writeString("$dir/main.chi", "import ./nothere { x }\nprintln(x)")

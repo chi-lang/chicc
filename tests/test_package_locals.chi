@@ -1,0 +1,25 @@
+import chicc/test_util { test, assertEqual, assertTrue, summary, compileAndRun }
+import chicc/emitter { localPackagePath }
+
+// Packages whose names differ only by `.` vs `_` get distinct Lua locals in
+// the code requiring them (issue #147).
+
+test("names differing by . and _ get distinct locals") {
+    assertTrue(localPackagePath("user", "a.b") != localPackagePath("user", "a_b"))
+    assertTrue(localPackagePath("a.b", "p") != localPackagePath("a_b", "p"))
+    assertTrue(localPackagePath("m", "x.y.z") != localPackagePath("m", "x_y.z"))
+    assertTrue(localPackagePath("m", "x_y.z") != localPackagePath("m", "x.y_z"))
+}
+
+test("names without _ keep their local") {
+    assertEqual(localPackagePath("std", "lang.array"), "__std__lang_array")
+}
+
+test("absolute packages differing by . and _ are both reachable") {
+    compileAndRun("package t147/x.y\npub fn who(): string { \"x.y\" }")
+    compileAndRun("package t147/x_y\npub fn who(): string { \"x_y\" }")
+    val pkg = compileAndRun("package t147/main\nimport t147/x.y as a\nimport t147/x_y as b\nval r = \"\${a.who()} \${b.who()}\"")
+    assertEqual(pkg.r, "x.y x_y")
+}
+
+summary()

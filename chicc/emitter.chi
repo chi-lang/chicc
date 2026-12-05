@@ -154,8 +154,14 @@ pub fn packagePath(mod: string, pkg: string): string {
     "${modName(mod)}__${pkgName(pkg)}"
 }
 
+// Name segments start with a letter, so `_0` (escaped `_`) never stands
+// for `.` followed by a segment, and an encoded name contains no `__`.
+fn localNamePart(name: string): string {
+    name.replace("_", "_0").replace(".", "_")
+}
+
 pub fn localPackagePath(mod: string, pkg: string): string {
-    "__${packagePath(mod, pkg)}"
+    "__${localNamePart(mod)}__${localNamePart(pkg)}"
 }
 
 pub fn localQualifiedName(mod: string, pkg: string, name: string): string {
@@ -164,6 +170,12 @@ pub fn localQualifiedName(mod: string, pkg: string, name: string): string {
 
 pub fn normaliseEffectName(name: string): string {
     name.replace(".", "_")
+}
+
+// The key an effect yields under and its handlers are registered with.
+// Effects of packages whose names differ only by `.` and `_` share it.
+fn effectKey(mod: string, pkg: string, name: string): string {
+    normaliseEffectName("__${packagePath(mod, pkg)}.${luaName(name)}")
 }
 
 // Forward declaration for emitExpr — will be filled in by later tasks
@@ -1073,7 +1085,7 @@ pub fn emitEffectDefinition(st: EmitterState, expr: Expr): string {
     val varName = topLevelName(name)
     val eMod = expr.effectModuleName
     val ePkg = expr.effectPackageName
-    val yieldKey = normaliseEffectName(localQualifiedName(eMod, ePkg, name))
+    val yieldKey = effectKey(eMod, ePkg, name)
     emit(st, "function $varName(...) return coroutine.yield(\"$yieldKey\", {...}) end;")
     "nil"
 }
@@ -1093,7 +1105,7 @@ pub fn emitHandle(st: EmitterState, expr: Expr): string {
         val cMod = hcase.moduleName
         val cPkg = hcase.packageName
         val cName = hcase.effectName
-        val handlerKey = normaliseEffectName(localQualifiedName(cMod, cPkg, cName))
+        val handlerKey = effectKey(cMod, cPkg, cName)
         emit(st, "$handlerKey=function(__A_) ")
         emit(st, "local function resume(x) return x end;")
         val argNames = hcase.argumentNames
