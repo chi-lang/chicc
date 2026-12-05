@@ -20,7 +20,7 @@ ffi.cdef((([[
 ]]):gsub("MODE", mode_t)))
 
 -- Calls chmod(2) directly, so the path never reaches a shell.
--- Gives a freshly written file the mode `chmod +x` gives it: 0777 & ~umask.
+-- A freshly written file ends up with the mode `chmod +x` gives it.
 local function make_executable(path)
     local mask = ffi.C.umask(0)
     ffi.C.umask(mask)
