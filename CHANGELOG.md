@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - `run_chicc.sh` reports a single error line when `std.chim` is a directory or loads without defining the standard library ([#123]).
+- A program importing two packages whose names differ only by `.` and `_`, such as `./a.b` and `./a_b`, calls each package's own functions; before, both imports reached the same package ([#147]).
 
 ## [0.3.0] - 2026-12-04
 
@@ -205,3 +206,4 @@ Initial self-hosted release.
 [#123]: https://github.com/chi-lang/chicc/issues/123
 [#126]: https://github.com/chi-lang/chicc/issues/126
 [#127]: https://github.com/chi-lang/chicc/issues/127
+[#147]: https://github.com/chi-lang/chicc/issues/147
