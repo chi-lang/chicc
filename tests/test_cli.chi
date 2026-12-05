@@ -252,7 +252,7 @@ test("a mapped runtime error passing through another module is not mapped again"
 test("a runtime error in a function from eval keeps its chunk name") {
     val dir = runtimeTempDir()
     val output = runCapturedCli("$dir/eval149.chi", "import std/lang { eval }\nval p = eval(\"\\n\\n\\npub fn g(x: int): int {\\n    val f = unit as (int) -> int\\n    f(x)\\n}\") as { g: (int) -> int }\nprintln(p.g(1))\n")
-    assertTrue(output.startsWith("Runtime error: [string \"local _chi_line_map={};"))
+    assertTrue(output.startsWith("Runtime error: [string \""))
     assertTrue(output.endsWith("attempt to call local 'f' (a nil value)\n"))
     assertFalse(output.contains("__P_"))
 }

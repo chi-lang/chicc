@@ -514,7 +514,9 @@ pub fn runRepl(): int {
                     eprintln("Error: $errStr")
                 } else {
                     val saved = saveReplMetadata()
-                    embedLua("__repl_ok, __repl_val = pcall(__repl_chunk)")
+                    // Functions of imported files fail here, outside the
+                    // handlers of their own packages.
+                    embedLua("__repl_ok, __repl_val = xpcall(__repl_chunk, function(e) if __chi_line_maps then return __chi_line_maps.map(e) end; return e end)")
                     val runOk = luaExpr("__repl_ok") as bool
                     if runOk == false {
                         restoreReplMetadata(saved)
