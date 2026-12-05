@@ -210,7 +210,7 @@ test("an array literal as the value of a handle gets the declared element type")
     }
 }
 
-// ---- Unchanged behaviour ----
+// ---- Without an expected type ----
 
 test("a lambda without an expected type infers its result") {
     withinLimits(30) {
@@ -218,6 +218,8 @@ test("a lambda without an expected type infers its result") {
         assertEqual(runR(src), 4)
     }
 }
+
+// ---- Mismatches ----
 
 test("a wrong array element still fails") {
     withinLimits(30) {
@@ -254,6 +256,8 @@ test("a returned instance of a generic data type names the differing type argume
     }
 }
 
+// ---- Repeated compilation ----
+
 test("a failed compilation does not pass its fn result to the next one") {
     withinLimits(30) {
         val failing = "package t133/leak1\nval h: () -> array[int] = { -> [1].nosuch() }\n"
@@ -263,6 +267,8 @@ test("a failed compilation does not pass its fn result to the next one") {
         assertEqual(compileErrors(topLevelReturn), before)
     }
 }
+
+// ---- Generic aliases ----
 
 test("a generic array alias takes its type argument") {
     withinLimits(30) {

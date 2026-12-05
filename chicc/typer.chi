@@ -831,7 +831,8 @@ fn typeTermImpl(term: any, level: int, constraints: any): Type {
         var cpi = 1
         while cpi <= callParamCount {
             val callParam = callParams[cpi]
-            if calleeTag == "fn" && cpi <= expectedParamCount && expectValue(expectedParamTypes[cpi], callParam) {
+            val lambdaExpected = calleeTag == "fn" && cpi <= expectedParamCount && expectValue(expectedParamTypes[cpi], callParam)
+            if lambdaExpected {
                 // A lambda's unannotated parameters share type variables
                 // with the earlier parameters, so the earlier arguments must
                 // bind them before the lambda body resolves methods on them.
