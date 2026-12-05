@@ -160,7 +160,6 @@ fn localNamePart(name: string): string {
     name.replace("_", "_0").replace(".", "_")
 }
 
-// Distinct packages get distinct locals.
 pub fn localPackagePath(mod: string, pkg: string): string {
     "__${localNamePart(mod)}__${localNamePart(pkg)}"
 }
