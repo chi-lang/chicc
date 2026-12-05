@@ -194,6 +194,58 @@ test("CLI runtime errors keep source lines when Lua shortens a long chunk name")
     assertFalse(longPathError.contains("[string"))
 }
 
+fn runtimeTempDir(): string {
+    val dir = luaExpr("os.tmpname()") as string
+    embedLua("os.remove(dir); os.execute('mkdir -p ' .. dir)")
+    dir
+}
+
+val boomInDep = "// one\n// two\n// three\n// four\npub fn boom(x: int): int {\n    val f = unit as (int) -> int\n    f(x)\n}\n"
+
+test("CLI runtime errors in a function of an imported file report its Chi line") {
+    val dir = runtimeTempDir()
+    writeString("$dir/dep149.chi", boomInDep)
+    val output = runCapturedCli("$dir/main.chi", "import ./dep149 { boom }\nprintln(boom(1))\n")
+    assertEqual(output, "Runtime error: $dir/dep149.chi:7: attempt to call local 'f' (a nil value)\n")
+}
+
+test("CLI runtime errors in an imported file's top-level code report its Chi line") {
+    val dir = runtimeTempDir()
+    writeString("$dir/top149.chi", "// one\n// two\npub val x = 1\nval r = unit as { a: int }\nprintln(r.a)\n")
+    val output = runCapturedCli("$dir/main.chi", "import ./top149 { x }\nprintln(x)\n")
+    assertTrue(output.startsWith("Runtime error: $dir/top149.chi:5:"))
+}
+
+test("CLI runtime errors two imports away report the Chi line of the failing file") {
+    val dir = runtimeTempDir()
+    writeString("$dir/b149.chi", boomInDep)
+    writeString("$dir/a149.chi", "import ./b149 { boom }\n\npub fn viaA(x: int): int {\n    boom(x) + 1\n}\n")
+    val output = runCapturedCli("$dir/main.chi", "import ./a149 { viaA }\nprintln(viaA(1))\n")
+    assertEqual(output, "Runtime error: $dir/b149.chi:7: attempt to call local 'f' (a nil value)\n")
+}
+
+test("built programs report the Chi line of an imported file") {
+    val dir = runtimeTempDir()
+    writeString("$dir/built149.chi", boomInDep)
+    writeString("$dir/main.chi", "import ./built149 { boom }\nprintln(boom(1))\n")
+    assertEqual(compileFile("$dir/main.chi", "$dir/main.lua"), 0)
+    // What chi build and the launcher do with the program: dump it to
+    // bytecode and run the loaded bytecode.
+    embedLua("local bytecode = string.dump(assert(loadfile(dir .. '/main.lua'))); __cli_built_ok, __cli_built_err = pcall(assert(load(bytecode, '=payload')))")
+    assertFalse(luaExpr("__cli_built_ok") as bool)
+    assertEqual(luaExpr("tostring(__cli_built_err)") as string, "$dir/built149.chi:7: attempt to call local 'f' (a nil value)")
+}
+
+test("a mapped runtime error passing through another module is not mapped again") {
+    val dir = runtimeTempDir()
+    // Many short statements, so the generated Lua has a line 9 that maps to
+    // another Chi line.
+    writeString("$dir/inner149.chi", "val a = 1\nval b = 2\nval c = 3\nval d = 4\nval e = 5\nval f = 6\nval g = 7\nval r = unit as { a: int }\nprintln(r.a)\n")
+    assertEqual(compileFile("$dir/inner149.chi", "$dir/inner149.lua"), 0)
+    val output = runCapturedCli("$dir/outer149.chi", "import std/lang { embedLua }\nembedLua(\"dofile('$dir/inner149.lua')\")\n")
+    assertTrue(output.startsWith("Runtime error: $dir/inner149.lua:9:"))
+}
+
 test("cliMain run and compile return 1 for an unknown type, writing nothing") {
     writeString("/tmp/test_chicc_unknown_type.chi", "val x: Foo = 5\n")
     embedLua("os.remove('/tmp/test_chicc_unknown_type.lua')")

@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - `run_chicc.sh` reports a single error line when `std.chim` is a directory or loads without defining the standard library ([#123]).
+- A runtime error in a function of an imported package reports that package's Chi source line instead of the generated Lua line, also when another package calls it and in `chi build` executables: `Runtime error: dep.chi:7: attempt to call local 'f' (a nil value)` instead of `dep.chi:4:` ([#149]).
 
 ## [0.3.0] - 2026-12-04
 
@@ -207,3 +208,4 @@ Initial self-hosted release.
 [#123]: https://github.com/chi-lang/chicc/issues/123
 [#126]: https://github.com/chi-lang/chicc/issues/126
 [#127]: https://github.com/chi-lang/chicc/issues/127
+[#149]: https://github.com/chi-lang/chicc/issues/149

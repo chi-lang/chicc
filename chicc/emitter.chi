@@ -1360,7 +1360,16 @@ pub fn emitProgram(prog: Program, emitModule: bool): string {
             emit(st, "_chi_line_map[${entry.generatedLine}]=${entry.sourceLine};")
             mi = mi + 1
         }
-        emit(st, "local function _chi_error(err) local _chi_message=tostring(err); for _chi_generated,_chi_source_line in pairs(_chi_line_map) do local _chi_token=_chi_short_source..':'.._chi_generated..':'; local _chi_start,_chi_end=string.find(_chi_message,_chi_token,1,true); if _chi_start then return string.sub(_chi_message,1,_chi_start-1).._chi_source..':'.._chi_source_line..':'..string.sub(_chi_message,_chi_end+1) end end; return _chi_message end;")
+        // A module's line map stays registered under its chunk name in the
+        // global __chi_line_maps: its functions can fail after its top level
+        // returned, under the handler of another module. Chunks of one package
+        // loaded from strings share a name, so a handler uses its own map for
+        // its own name. The mapped message is remembered because the modules
+        // that loaded this one re-raise it through their handlers, which would
+        // read its Chi line as a generated one.
+        emit(st, "local _chi_maps=__chi_line_maps;if _chi_maps==nil then _chi_maps={chunks={},mapped={}};__chi_line_maps=_chi_maps;function _chi_maps.map(err,own_short,own) local message=tostring(err);if _chi_maps.mapped[message] then return message end;local best_start,best_end,best_short,best_source,best_line;for short,entry in pairs(_chi_maps.chunks) do if short==own_short then entry=own end;local token=short..':';local init=1;while true do local s,e=string.find(message,token,init,true);if s==nil or (best_start~=nil and s>best_start) then break end;local digits=string.match(message,'^%d+:',e+1);local line=digits and entry.map[tonumber(string.sub(digits,1,-2))];if line then if best_start==nil or s<best_start or #short>#best_short then best_start,best_end,best_short,best_source,best_line=s,e+#digits,short,entry.source,line end;break end;init=s+1 end end;if best_start==nil then return message end;local result=string.sub(message,1,best_start-1)..best_source..':'..best_line..':'..string.sub(message,best_end+1);_chi_maps.mapped[result]=true;return result end end;")
+        emit(st, "local _chi_entry={source=_chi_source,map=_chi_line_map};_chi_maps.chunks[_chi_short_source]=_chi_entry;")
+        emit(st, "local function _chi_error(err) return _chi_maps.map(err,_chi_short_source,_chi_entry) end;")
         emit(st, "local _chi_ok,_chi_result=xpcall(_chi_run,_chi_error);if not _chi_ok then error(_chi_result,0) end;")
         if exprCount > 0 {
             emit(st, "return _chi_result")
