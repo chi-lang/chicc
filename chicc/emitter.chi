@@ -930,6 +930,11 @@ pub fn emitIndexOperator(st: EmitterState, expr: Expr): string {
     val variableResult = emitExpr(st, variable)
     val indexResult = emitExpr(st, index)
     val name = nextTmpName(st)
+    val variableType = variable.exprType
+    if variableType != unit && (variableType as Type).typeEquals(tString) {
+        emit(st, "local $name=chi_string_index($variableResult,$indexResult);")
+        return name
+    }
     emit(st, "local $name=")
     emit(st, variableResult)
     emit(st, "[")
