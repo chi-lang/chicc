@@ -20,10 +20,15 @@ end
 local sf = io.open(std_path, "r")
 if not sf then stdlib_error("Error: cannot read " .. std_path) end
 local stdlib = sf:read("a"); sf:close()
+if not stdlib then stdlib_error("Error: cannot read " .. std_path) end
 local chunk, load_err = load(stdlib, "@std.chim")
 if not chunk then stdlib_error("Error loading " .. std_path .. ": " .. tostring(load_err)) end
 local ok, run_err = pcall(chunk)
 if not ok then stdlib_error("Error loading " .. std_path .. ": " .. tostring(run_err)) end
+-- chicc.lua requires std/lang.array during bootstrap.
+if not package.loaded["std/lang.array"] then
+  stdlib_error("Error loading " .. std_path .. ": it does not define the standard library")
+end
 -- Tells cliMain's loadStdlib() not to load std.chim a second time.
 _CHI_STDLIB_LOADED = true
 
