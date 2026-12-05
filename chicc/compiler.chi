@@ -10,7 +10,7 @@ import chicc/types { Type, TypeId }
 import chicc/messages { Message, invalidModuleName, invalidPackageName, cannotAccessInternalName, unrecognizedName, packageNotFound, internalError, mutuallyRecursiveTypes, relativeImportNotFound, relativeImportWrongPackage, relativeImportCycle, relativeImportTwoNames, relativeImportNameTaken, relativeImportFailed }
 import chicc/symbols { CompileTables, newCompileTables, ctDefineTypeAlias, ctMarkFailedName, ttGet }
 import chicc/ast_converter { orderTypeDeclarations, typeDeclarationNames }
-import chicc/checks { checkNames, importConflictCheck, visibilityCheck, fnCallCheck, immutabilityCheck, returnTypeCheck }
+import chicc/checks { checkNames, importConflictCheck, packageAliasConflictCheck, visibilityCheck, fnCallCheck, immutabilityCheck, returnTypeCheck }
 import chicc/inference_context { icInit, icDefineLocalSymbol }
 import chicc/emitter { emitProgram }
 import chicc/parse_ast { ParseImport, ParseImportEntry, ParseVariantTypeDefinition, VariantConstructor, newParseImport, newParseImportEntry }
@@ -838,6 +838,7 @@ fn compileParsed(parseResult: any, ns: any, importedAs: Package | unit): Compila
     // PHASE 4: CHECK NAMES (on parse AST)
     val parseCode = luaExpr("parsedProgram.code") as any
     importConflictCheck(sourceImports, resultMessages)
+    packageAliasConflictCheck(sourceImports, parseCode, parsedProgram.variantTypes, resultMessages)
     checkNames(parseCode, tables, resultMessages)
 
     embedLua("if __prof then __ts[4] = os.clock() end")
