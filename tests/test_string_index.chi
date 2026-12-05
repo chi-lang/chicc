@@ -113,6 +113,18 @@ test("a non-int array index is still a type mismatch") {
     }
 }
 
+test("a string field read from a sum is indexed as a string") {
+    withinLimits(30) {
+        assertEqual(runR("package t95/sumfield\ndata Animal = Dog(name: string) | Cat(name: string, lives: int)\nval p: Animal = Cat(\"Óla\", 9)\nval r = p.name[1]") as string, "Ó")
+    }
+}
+
+test("a sum whose variant is the sum itself is TYPE_NOT_INDEXABLE") {
+    withinLimits(30) {
+        assertEqual(codesOf(compileToLua("package t95/selfsum\ntype K = K | int\nval k: K = 1\nval r = k[1]", newLuaCompilationEnv())), "TYPE_NOT_INDEXABLE")
+    }
+}
+
 test("a recursive array type is still indexed as an array") {
     withinLimits(30) {
         assertEqual(runR("package t95/tree\ntype Tree = array[Tree]\nval t: Tree = [[], [[]]]\nt[1] = [[]]\nval r = t[1].size() + t[2].size()") as int, 2)

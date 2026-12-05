@@ -309,10 +309,15 @@ fn resolveFlowType(t: Type, constraints: any): Type {
     }
 }
 
+fn isArrayOrUnknown(t: Type): bool {
+    val u = if t.tag == "recursive" { unfoldRecursive(t) } else { t }
+    u.tag == "array" || u.tag == "var" || u.typeEquals(tAny)
+}
+
 fn indexesAsArray(t: Type): bool {
-    if t.tag == "sum" { return t.sumListTypes().any { v -> indexesAsArray(v as Type) } }
-    if t.tag == "recursive" { return indexesAsArray(unfoldRecursive(t)) }
-    t.tag == "array" || t.tag == "var" || t.typeEquals(tAny)
+    val u = if t.tag == "recursive" { unfoldRecursive(t) } else { t }
+    if u.tag == "sum" { return u.sumListTypes().any { v -> isArrayOrUnknown(v as Type) } }
+    isArrayOrUnknown(u)
 }
 
 // Raises TYPE_NOT_INDEXABLE unless `receiver`, of type `t`, is indexed as an
@@ -790,7 +795,9 @@ fn typeTermImpl(term: any, level: int, constraints: any): Type {
             val sumFt = sumFieldType(effectiveReceiverType as Type, fieldName)
             if sumFt != unit {
                 setExprDotTarget(term as Expr, fieldDotTarget(fieldName))
-                return (sumFt as Type).instantiate(level, icFreshVariable)
+                val fieldType = (sumFt as Type).instantiate(level, icFreshVariable)
+                setExprType(term as Expr, fieldType)
+                return fieldType
             }
         }
         val isRec = luaExpr("effectiveReceiverType.tag == 'record'") as bool
