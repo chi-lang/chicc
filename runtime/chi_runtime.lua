@@ -131,7 +131,7 @@ function chi_string_index(s, i)
         idx_s1, idx_off1, idx_n1, idx_s2, idx_off2, idx_n2 = s, offsets, n, idx_s1, idx_off1, idx_n1
     end
     local k = i < 0 and n + i + 1 or i
-    if k < 1 or k > n then
+    if k < 1 or k > n or k ~= math.floor(k) then
         error("string index " .. i .. " is out of range for a string of length " .. n, 2)
     end
     return string.sub(s, offsets[k - 1], offsets[k] - 1)

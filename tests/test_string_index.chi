@@ -54,6 +54,8 @@ test("an index outside the string is a runtime error naming the index and the le
         assertTrue(runtimeError("package t95/zero\nval s = \"zó\"\nval r = s[0]").endsWith(":3: string index 0 is out of range for a string of length 2"))
         assertTrue(runtimeError("package t95/tooneg\nval s = \"abc\"\nval r = s[-4]").endsWith(":3: string index -4 is out of range for a string of length 3"))
         assertTrue(runtimeError("package t95/empty\nval r = \"\"[1]").endsWith(":2: string index 1 is out of range for a string of length 0"))
+        // `/` on ints gives a float.
+        assertTrue(runtimeError("package t95/frac\nval n = 5\nval r = \"abcde\"[n / 2]").endsWith(":3: string index 2.5 is out of range for a string of length 5"))
     }
 }
 
