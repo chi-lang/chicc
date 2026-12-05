@@ -536,8 +536,9 @@ pub fn replaceVariable(t: Type, toReplace: Type, substitution: Type): Type {
 // variables by key, to their results, so a type shared by many paths is
 // rebuilt once and stays shared. A result computed while a lookup entry
 // is removed differs from one computed with it, so each removal gets its
-// own memo.
-fn bulkReplace(t: Type, lookup: Map[string, Type], memo: Map[any, Type]): Type {
+// own memo. With `resubstitute` the replacements are themselves rewritten
+// by the other lookup entries; without it every entry applies once.
+fn bulkReplace(t: Type, lookup: Map[string, Type], memo: Map[any, Type], resubstitute: bool): Type {
     val cached: any = memo.get(t)
     if cached != unit { return cached as Type }
     val tag = t.tag
@@ -546,15 +547,19 @@ fn bulkReplace(t: Type, lookup: Map[string, Type], memo: Map[any, Type]): Type {
         val key = "${t.name}:${t.level}"
         val sub: any = lookup.get(key)
         if sub != unit {
-            val replacedVar: any = memo.get(key)
-            if replacedVar != unit {
-                result = replacedVar
+            if !resubstitute {
+                result = sub
             } else {
-                // Temporarily remove from lookup to prevent infinite recursion on recursive types
-                lookup.remove(key)
-                result = bulkReplace(sub as Type, lookup, emptyMap())
-                lookup.put(key, sub as Type)
-                memo.put(key, result as Type)
+                val replacedVar: any = memo.get(key)
+                if replacedVar != unit {
+                    result = replacedVar
+                } else {
+                    // Temporarily remove from lookup to prevent infinite recursion on recursive types
+                    lookup.remove(key)
+                    result = bulkReplace(sub as Type, lookup, emptyMap(), resubstitute)
+                    lookup.put(key, sub as Type)
+                    memo.put(key, result as Type)
+                }
             }
         }
     } else if tag == "primitive" {
@@ -567,7 +572,7 @@ fn bulkReplace(t: Type, lookup: Map[string, Type], memo: Map[any, Type]): Type {
         var fi = 1
         while fi <= len {
             val child = types[fi]
-            val replaced = bulkReplace(child, lookup, memo)
+            val replaced = bulkReplace(child, lookup, memo, resubstitute)
             newTypes.push(replaced)
             if luaExpr("replaced ~= child") as bool { changed = true }
             fi = fi + 1
@@ -584,7 +589,7 @@ fn bulkReplace(t: Type, lookup: Map[string, Type], memo: Map[any, Type]): Type {
         while fi <= len {
             val f = fields[fi]
             val ft = f.fieldType
-            val replaced = bulkReplace(ft, lookup, memo)
+            val replaced = bulkReplace(ft, lookup, memo, resubstitute)
             if luaExpr("replaced ~= ft") as bool {
                 changed = true
                 val newField = { name: f.name, fieldType: replaced }
@@ -600,14 +605,14 @@ fn bulkReplace(t: Type, lookup: Map[string, Type], memo: Map[any, Type]): Type {
     } else if tag == "sum" {
         val lhs = t.lhs as Type
         val rhs = t.rhs as Type
-        val newLhs = bulkReplace(lhs, lookup, memo)
-        val newRhs = bulkReplace(rhs, lookup, memo)
+        val newLhs = bulkReplace(lhs, lookup, memo, resubstitute)
+        val newRhs = bulkReplace(rhs, lookup, memo, resubstitute)
         if luaExpr("newLhs ~= lhs or newRhs ~= rhs") as bool {
             result = sumCreate(t.ids, newLhs, newRhs, t.typeParams)
         }
     } else if tag == "array" {
         val elem = t.elementType as Type
-        val newElem = bulkReplace(elem, lookup, memo)
+        val newElem = bulkReplace(elem, lookup, memo, resubstitute)
         if luaExpr("newElem ~= elem") as bool {
             result = arrayType(newElem, t.typeParams)
         }
@@ -621,10 +626,10 @@ fn bulkReplace(t: Type, lookup: Map[string, Type], memo: Map[any, Type]): Type {
         val shadowed: any = lookup.get(key)
         var newInner = inner
         if shadowed == unit {
-            newInner = bulkReplace(inner, lookup, memo)
+            newInner = bulkReplace(inner, lookup, memo, resubstitute)
         } else {
             lookup.remove(key)
-            newInner = bulkReplace(inner, lookup, emptyMap())
+            newInner = bulkReplace(inner, lookup, emptyMap(), resubstitute)
             lookup.put(key, shadowed as Type)
         }
         if luaExpr("newInner ~= inner") as bool {
@@ -632,7 +637,7 @@ fn bulkReplace(t: Type, lookup: Map[string, Type], memo: Map[any, Type]): Type {
         }
     } else if tag == "poly" {
         val b = t.body as Type
-        val newBody = bulkReplace(b, lookup, memo)
+        val newBody = bulkReplace(b, lookup, memo, resubstitute)
         if luaExpr("newBody ~= b") as bool {
             result = polyType(t.level, newBody)
         }
@@ -641,9 +646,7 @@ fn bulkReplace(t: Type, lookup: Map[string, Type], memo: Map[any, Type]): Type {
     result as Type
 }
 
-// 4. Apply a list of variable->type substitutions in a single pass
-//    Builds a lookup map from all solutions, then traverses the type tree once: O(T) instead of O(S×T)
-pub fn mapType(t: Type, replacements: array[any]): Type {
+fn replaceAll(t: Type, replacements: array[any], resubstitute: bool): Type {
     val count = replacements.size()
     if count == 0 { return t }
     // Build lookup table keyed by "name:level"
@@ -652,7 +655,19 @@ pub fn mapType(t: Type, replacements: array[any]): Type {
         val v = entry.variable as Type
         lookup.put("${v.name}:${v.level}", entry.replacement as Type)
     }
-    bulkReplace(t, lookup, emptyMap())
+    bulkReplace(t, lookup, emptyMap(), resubstitute)
+}
+
+// 4. Apply a list of variable->type substitutions in a single pass
+//    Builds a lookup map from all solutions, then traverses the type tree once: O(T) instead of O(S×T)
+pub fn mapType(t: Type, replacements: array[any]): Type {
+    replaceAll(t, replacements, true)
+}
+
+// Applies all replacements at once: a replacement is not rewritten by the
+// other entries, so `A := B, B := string` maps `A` to `B`.
+pub fn substituteSimultaneously(t: Type, replacements: array[any]): Type {
+    replaceAll(t, replacements, false)
 }
 
 // 5. Standard occurs check
