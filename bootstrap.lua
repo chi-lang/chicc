@@ -233,7 +233,7 @@ function __compile_modules(sourceFiles, cacheDir)
 
   local results = {}
   for i, pkg in ipairs(sorted) do
-    results[#results+1] = 'function m' .. i .. '() '
+    results[#results+1] = 'local function m' .. i .. '() '
     results[#results+1] = compiledLua[pkg]
     results[#results+1] = ' end;m' .. i .. '();'
   end
@@ -242,7 +242,7 @@ end
 
 -- Source files (same as compile.chi)
 local sourceFiles = {
-  "chicc/messages.chi", "chicc/source.chi", "chicc/token.chi",
+  "chicc/version.chi", "chicc/messages.chi", "chicc/source.chi", "chicc/token.chi",
   "chicc/types.chi", "chicc/util.chi", "chicc/ast.chi",
   "chicc/parse_ast.chi", "chicc/type_writer.chi", "chicc/emitter.chi",
   "chicc/lexer.chi", "chicc/parser.chi", "chicc/symbols.chi",
