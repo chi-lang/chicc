@@ -129,6 +129,29 @@ test("a lambda assigned to a field gets the field type") {
     }
 }
 
+test("an array literal assigned to an array element gets the element type") {
+    withinLimits(30) {
+        val src = "package t133/indexassign\n${xy}val o: array[array[X | Y]] = [[]]\no[1] = [X(1), Y(2, 3)]\nval r = o[1]\n"
+        assertEqual(sizesOf(runR(src)), "12")
+    }
+}
+
+// ---- Default values ----
+
+test("a default array literal gets the parameter element type") {
+    withinLimits(30) {
+        val src = "package t133/defarr\n${xy}fn f(xs: array[X | Y] = [X(1), Y(2, 3)]): array[X | Y] { xs }\nval r = f()\n"
+        assertEqual(sizesOf(runR(src)), "12")
+    }
+}
+
+test("a default lambda gets the parameter type") {
+    withinLimits(30) {
+        val src = "package t133/deffn\nfn f(cb: () -> unit = { -> 3 }): unit { cb() }\nval r = f()\n"
+        assertEqual(runR(src), unit)
+    }
+}
+
 // ---- Nested positions ----
 
 test("an array literal in a record field of a declared type") {
@@ -207,6 +230,23 @@ test("a returned fn of the wrong type names both fn types") {
     withinLimits(30) {
         val src = "package t133/badfnret\nfn a(): () -> int {\n    val f = { -> \"s\" }\n    return f\n}\n"
         assertEqual(compileErrors(src), "[TYPE_MISMATCH] Expected type is '() -> int' but got '() -> string' (line 4, col 5)")
+    }
+}
+
+test("a returned value of the wrong data type names both data types") {
+    withinLimits(30) {
+        val src = "package t133/baddataret\ndata X(a: int)\ndata Y(a: int)\nfn f(): X { return Y(1) }\n"
+        assertEqual(compileErrors(src), "[TYPE_MISMATCH] Expected type is 'X' but got 'Y' (line 4, col 13)")
+    }
+}
+
+test("a failed compilation does not pass its fn result to the next one") {
+    withinLimits(30) {
+        val failing = "package t133/leak1\nval h: () -> array[int] = { -> [1].nosuch() }\n"
+        val topLevelReturn = "package t133/leak2\nreturn [\"s\"]\n"
+        val before = compileErrors(topLevelReturn)
+        compileErrors(failing)
+        assertEqual(compileErrors(topLevelReturn), before)
     }
 }
 

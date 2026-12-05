@@ -429,8 +429,15 @@ fn isFloatType(t: any): bool {
 // instead of re-solving all constraints from scratch.
 var typerUf: any = unit
 
+// The declared result of the fn whose body is being typed, for its `return`
+// values; unit inside a lambda without an expected type.
+var returnExpected: any = unit
+
+// Also starts and ends a typing pass, so a pass that failed inside a lambda
+// body does not leave its result as the `return` type of the next pass.
 pub fn typerSetUf(uf: any) {
     typerUf = uf
+    returnExpected = unit
 }
 
 pub fn typerGetUf(): any {
@@ -582,10 +589,6 @@ fn expectField(record: any, name: string, value: any): bool {
     lambdaExpected
 }
 
-// The declared result of the fn whose body is being typed, for its `return`
-// values; unit inside a lambda without an expected type.
-var returnExpected: any = unit
-
 // Types `value` as the value of `val x: expected = value`.
 fn typeAgainst(expected: any, value: any, level: int, constraints: any): Type {
     expectValue(expected, value)
@@ -677,6 +680,7 @@ fn typeTermImpl(term: any, level: int, constraints: any): Type {
                 if defaultValues != unit {
                     val defaultVal: any = defaultValues.get(pName)
                     if defaultVal != unit {
+                        expectValue(paramType, defaultVal)
                         val dvType = typeTerm(defaultVal, level, constraints)
                         val dvSection = defaultVal.section
                         addConstraint(constraints, paramType, dvType, dvSection)
@@ -1350,6 +1354,8 @@ fn typeTermImpl(term: any, level: int, constraints: any): Type {
         val variableType_ = typeTerm(variable, level, constraints)
         checkIndexReceiver(variable, variableType_ as Type, constraints, true)
         val value = luaExpr("term.indexValue") as any
+        val knownArray = expectedOfTag(resolveFlowType(variableType_ as Type, constraints), "array")
+        if knownArray != unit { expectValue(knownArray.elementType, value) }
         val valueType = typeTerm(value, level, constraints)
         val index = luaExpr("term.indexExpr") as any
         val indexType = typeTerm(index, level, constraints)

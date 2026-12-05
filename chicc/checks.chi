@@ -1,7 +1,7 @@
 // chicc/chicc/checks.chi
 package chicc/checks
 import std/lang { luaExpr, embedLua }
-import chicc/types { Type, tUnit, typeEquals, typeToString }
+import chicc/types { Type, tUnit, typeEquals, typeToStringByName }
 import chicc/unification { newConstraint, unifyFailure }
 import chicc/messages { Message, unrecognizedName, ambiguousName, duplicateGroupMember, groupMemberShadowsName, cannotAccessInternalName, notAFunction, cannotChangeImmutableVariable, typeMismatch, genericError }
 import chicc/ast { exprChildren }
@@ -681,7 +681,7 @@ fn rtWalkExprImpl(expr: any, messages: any) {
                     } else if failure != unit {
                         val sec = luaExpr("expr.section") as any
                         val cp = rtSectionToCp(sec)
-                        val msg = typeMismatch(typeToString(expRet as Type), typeToString(actualType as Type), cp)
+                        val msg = typeMismatch(typeToStringByName(expRet as Type), typeToStringByName(actualType as Type), cp)
                         (messages as array[any]).push(msg)
                     }
                 }
