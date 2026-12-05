@@ -1,7 +1,7 @@
 // chicc/chicc/unification.chi
 package chicc/unification
 import std/lang { luaExpr, embedLua }
-import chicc/types { Type, TypeId, RecordField, tAny, tUnit, primitiveType, sumListTypes, functionType, recordType, rebuildRecord, sumCreate, arrayType, recursiveType, polyType, variableType, typeIdEquals, typeToString }
+import chicc/types { Type, TypeId, RecordField, tAny, tUnit, primitiveType, sumListTypes, typeChildren, functionType, recordType, rebuildRecord, sumCreate, arrayType, recursiveType, polyType, variableType, typeIdEquals, typeToString }
 import std/lang.map { Map, emptyMap, remove }
 import chicc/messages { Message, typeMismatch, missingElse, functionArityError, infiniteType }
 import chicc/source { Section, toCodePoint }
@@ -316,6 +316,19 @@ fn ufBindVariable(uf: any, variable: Type, t: Type) {
     }
 }
 
+// Whether `t` holds a rigid variable of a scope inner to `level`: bound to a
+// variable of `level`, it would escape its generic fn.
+fn holdsRigidAbove(t: Type, level: int): bool {
+    if t.tag == "var" { return t.rigid == true && t.level > level }
+    val children = typeChildren(t)
+    var i = 1
+    while i <= children.size() {
+        if holdsRigidAbove(children[i] as Type, level) { return true }
+        i = i + 1
+    }
+    false
+}
+
 // Resolve a constraint's expected and actual types through the union-find
 fn ufResolveConstraint(uf: any, c: Constraint): Constraint {
     val exp = luaExpr("c.expected") as Type
@@ -530,9 +543,11 @@ fn unifyCore(constraints: array[any], uf: any, outerAssumed: Assumed | unit): Me
                 queue.insertAt(pos, nc)
             }
         } else if expected.tag == "var" && expected.rigid == true {
-            // A rigid variable fits only itself: it binds a flexible
-            // variable, takes `any`, and checks each branch of a sum.
+            // A rigid variable fits only itself.
             if actual.tag == "var" && actual.rigid != true {
+                if holdsRigidAbove(expected, actual.level) {
+                    return mismatchFailure(uf, constraint, actual, typeDescr(expected), typeDescr(actual))
+                }
                 ufBindVariable(uf, actual, expected)
             } else if actual.tag == "sum" {
                 val newHistory = copyHistoryWith(history, constraint)
@@ -546,12 +561,18 @@ fn unifyCore(constraints: array[any], uf: any, outerAssumed: Assumed | unit): Me
                 val cp = sectionToCodePoint(section)
                 return infiniteType(expected.name, typeDescr(actual), cp)
             }
+            if holdsRigidAbove(actual, expected.level) {
+                return mismatchFailure(uf, constraint, actual, typeDescr(expected), typeDescr(actual))
+            }
             ufBindVariable(uf, expected, actual)
             // No queue rebuild needed — next iteration resolves via union-find
         } else if actual.tag == "var" && actual.rigid != true {
             if actual.occursInExcludingSumBranches(expected) {
                 val cp = sectionToCodePoint(section)
                 return infiniteType(actual.name, typeDescr(expected), cp)
+            }
+            if holdsRigidAbove(expected, actual.level) {
+                return mismatchFailure(uf, constraint, actual, typeDescr(expected), typeDescr(actual))
             }
             ufBindVariable(uf, actual, expected)
             // No queue rebuild needed — next iteration resolves via union-find

@@ -43,9 +43,14 @@ test("rigid: a type parameter value is not compared with unit") {
     assertEqual(compileErrors(src), "[TYPE_MISMATCH] Expected type is 'T' but got 'unit' (line 2, col 39)")
 }
 
-test("rigid: a field is not read from a type parameter") {
-    val src = "package t141/a9\nfn name[T](x: T): any { x.name }\nval r = name({ name: 1 })\n"
-    assertEqual(compileErrors(src), "[MEMBER_NOT_FOUND] Type T does not have field 'name' (line 2, col 27)")
+test("rigid: a type parameter does not escape through an outer binding") {
+    val src = "package t141/a9\nvar holder = []\nfn put[T](x: T) { holder.push(x) }\nfn get[T](): T { holder[1] }\nput(\"s\")\nval n: int = get()\n"
+    assertEqual(compileErrors(src), "[TYPE_MISMATCH] Expected type is 'T' but got 'a2@1' (line 3, col 30) | [TYPE_MISMATCH] Expected type is 'T' but got 'a2@1' (line 4, col 16)")
+}
+
+test("rigid: a field read on a type parameter stays a dynamic access") {
+    val src = "package t141/a10\nfn name[T](x: T): any { x.name }\nval r = name({ name: 1 })\n"
+    assertEqual(runR(src), 1)
 }
 
 test("rigid: a lambda in the body sees the type parameter as rigid") {

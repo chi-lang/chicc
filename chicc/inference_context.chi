@@ -2,7 +2,7 @@
 package chicc/inference_context
 import std/lang { luaExpr, embedLua }
 import std/lang.map { Map, emptyMap, forEach }
-import chicc/types { Type, TypeId, tAny, variableType, polyType, instantiate }
+import chicc/types { Type, TypeId, tAny, variableType, polyType, instantiate, typeChildren }
 import chicc/ast { Target, DotTarget, localBindingDotTarget }
 import chicc/unification { tryUnify, newConstraint }
 
@@ -175,6 +175,13 @@ pub fn icGetTargetType(tgt: any, level: int, section: any): Type {
 
 // --- UFCS function resolution ---
 
+fn maxVariableLevel(t: Type, atLeast: int): int {
+    if t.tag == "var" { return if t.level > atLeast { t.level } else { atLeast } }
+    var result = atLeast
+    for child in typeChildren(t) { result = maxVariableLevel(child as Type, result) }
+    result
+}
+
 // Helper: check if a type scheme's first parameter matches receiver type via trial unification
 pub fn icTrialUnify(typeScheme: any, receiverType: any): bool {
     val recType = receiverType as Type
@@ -191,9 +198,11 @@ pub fn icTrialUnify(typeScheme: any, receiverType: any): bool {
     }
     val scheme = typeScheme as Type
     // Instantiated, so that the type parameters of a generic fn, rigid in
-    // its declared type, can match the receiver.
+    // its declared type, can match the receiver. At the receiver's innermost
+    // level, a rigid variable of the receiver does not escape into them.
     var trialVarCount = 0
-    val bodyType = scheme.instantiate(scheme.level + 1, { lvl: int ->
+    val trialLevel = maxVariableLevel(recType, scheme.level + 1)
+    val bodyType = scheme.instantiate(trialLevel, { lvl: int ->
         trialVarCount = trialVarCount + 1
         variableType("~trial$trialVarCount", lvl)
     })

@@ -31,7 +31,7 @@ During unification, `unit` is an ordinary primitive type:
   in both directions.
 - A type variable unifies with `unit` like with any other type. A generic
   fn's own type parameter, inside the fn's body, does not: it fits only
-  itself (#141).
+  itself.
 
 An actual sum fits an expected type only when every actual variant fits
 the whole expected type. Thus `int | unit` does not fit `int`, but it does
