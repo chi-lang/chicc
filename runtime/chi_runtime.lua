@@ -88,7 +88,6 @@ chi_load_module = function(path)
     end
 end
 
--- Record iteration
 -- Iterates a string by code point: yields (1-based character position, character).
 function chi_string_chars(s)
     local codes = utf8.codes(s)
@@ -101,6 +100,7 @@ function chi_string_chars(s)
     end
 end
 
+-- Record iteration
 function chi_record_pairs(record)
     local f,s,i = pairs(record)
     local next = function(state, last)

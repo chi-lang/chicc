@@ -18,6 +18,13 @@ fn runOut(src: string): string {
     (pkg.out as array[string]).joinToStringWithSeparator(",")
 }
 
+test("for ch in s yields each character of an ASCII string") {
+    withinLimits(30) {
+        val src = "package t96/abc\npub val out: array[string] = []\nfor ch in \"abc\" { out.push(ch) }"
+        assertEqual(runOut(src), "a,b,c")
+    }
+}
+
 test("for ch in s yields one code point per step") {
     withinLimits(30) {
         val src = "package t96/one\npub val out: array[string] = []\nfor ch in \"zó👍🏽\" { out.push(ch) }"
@@ -39,6 +46,13 @@ test("a string parameter is iterable") {
     }
 }
 
+test("break and continue work in a string loop") {
+    withinLimits(30) {
+        val src = "package t96/brk\npub val out: array[string] = []\nfor i, ch in \"abcde\" {\n    if ch == \"b\" { continue }\n    if i == 4 { break }\n    out.push(ch)\n}"
+        assertEqual(runOut(src), "a,c")
+    }
+}
+
 test("an empty string runs no iterations") {
     withinLimits(30) {
         val src = "package t96/empty\npub val out: array[string] = []\nfor ch in \"\" { out.push(ch) }"
@@ -48,9 +62,16 @@ test("an empty string runs no iterations") {
 
 test("the character is a string") {
     withinLimits(30) {
-        val src = "package t96/type\nfor ch in \"a\" { val n: int = ch }"
+        val src = "package t96/chartype\nfor ch in \"a\" { val n: int = ch }"
         val result: any = compileToLua(src, newLuaCompilationEnv())
-        assertEqual(messagesOf(result) == "", false)
+        assertEqual(messagesOf(result), "TYPE_MISMATCH: Expected type is 'int' but got 'string'")
+    }
+}
+
+test("a non-iterable value is still rejected") {
+    withinLimits(30) {
+        val result: any = compileToLua("package t96/int\nfor x in 5 { }", newLuaCompilationEnv())
+        assertEqual(messagesOf(result), "ERROR: Unsupported iterable type in for loop")
     }
 }
 
