@@ -258,6 +258,16 @@ test("a mapped runtime error leaving an effect handler is not mapped again") {
     assertTrue(output.startsWith("Runtime error: effdep149.chi:3:"))
 }
 
+test("a nil error leaves a program as the string nil") {
+    val dir = runtimeTempDir()
+    writeString("$dir/nilerr149.chi", "import std/lang { embedLua }\nembedLua(\"error()\")\n")
+    assertEqual(compileFile("$dir/nilerr149.chi", "$dir/nilerr149.lua"), 0)
+    embedLua("__cli_nil_ok, __cli_nil_err = pcall(dofile, dir .. '/nilerr149.lua')")
+    val nilErr: any = luaExpr("__cli_nil_err")
+    embedLua("__cli_nil_ok = nil; __cli_nil_err = nil")
+    assertEqual(nilErr, "nil")
+}
+
 test("a runtime error in a function from eval keeps its chunk name") {
     val dir = runtimeTempDir()
     val output = runCapturedCli("$dir/eval149.chi", "import std/lang { eval }\nval p = eval(\"\\n\\n\\npub fn g(x: int): int {\\n    val f = unit as (int) -> int\\n    f(x)\\n}\") as { g: (int) -> int }\nprintln(p.g(1))\n")
