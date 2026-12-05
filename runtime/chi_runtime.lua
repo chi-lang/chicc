@@ -223,7 +223,18 @@ end
 -- Effect handling
 function chi_handle_effect(co, resumeValue, handlers)
     local ok, effectName, effectArgs = coroutine.resume(co, resumeValue)
-    if not ok then error(effectName, 0) end
+    if not ok then
+        -- A message a module's handler mapped inside the coroutine keeps the
+        -- marker that stops outer handlers from mapping it again.
+        local maps = __chi_line_maps
+        if maps then
+            for level = 0, 2 do
+                local info = debug.getinfo(co, level, "f")
+                if info and info.func == maps.rethrow then maps.rethrow(effectName) end
+            end
+        end
+        error(effectName, 0)
+    end
     if coroutine.status(co) == "dead" then
         return effectName
     end
