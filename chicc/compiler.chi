@@ -5,7 +5,7 @@
 package chicc/compiler
 import std/lang { luaExpr, embedLua }
 import chicc/source { Section, sectionCodePoint }
-import chicc/ast { Expr, Import, ImportEntry, TypeAlias, Program, Package, newPackage, newProgram, newImport, newImportEntry, newTypeAlias }
+import chicc/ast { Expr, Import, ImportEntry, TypeAlias, Program, Package, newPackage, newProgram, newImport, newImportEntry, newTypeAlias, newTypeAliasWithParams }
 import chicc/types { Type, TypeId }
 import chicc/messages { Message, invalidModuleName, invalidPackageName, cannotAccessInternalName, unrecognizedName, packageNotFound, internalError, mutuallyRecursiveTypes, relativeImportNotFound, relativeImportWrongPackage, relativeImportCycle, relativeImportTwoNames, relativeImportNameTaken, relativeImportFailed }
 import chicc/symbols { CompileTables, newCompileTables, ctDefineTypeAlias, ctMarkFailedName, ttGet }
@@ -39,7 +39,7 @@ pub fn hasErrors(result: CompilationResult): bool {
 // ============================================================================
 
 // Define the Lua-side env factory at module init time
-embedLua("__chicc_mkEnv = function() local _tw = require('chicc/type_writer'); local _types = require('chicc/types'); local env = {}; local cache = {}; local aliasCache = {}; function env.getSymbol(mod, pkg, name) local qualifier = mod .. '/' .. pkg; local pkgSymbols = cache[qualifier]; if pkgSymbols == nil then local loaded = package.loaded[qualifier]; if loaded == nil or loaded._package == nil then return nil end; pkgSymbols = {}; for symName, props in pairs(loaded._package) do if type(props) == 'table' then local symType = nil; if props.type then local ok, decoded = pcall(function() return _tw.decodeType(props.type) end); if ok then symType = decoded; local paramsHolder = symType and (symType.tag == 'recursive' and symType.innerType or symType); if paramsHolder and paramsHolder.typeParams and #paramsHolder.typeParams > 0 then symType = _types.polyType(0, symType) end end end; pkgSymbols[symName] = { moduleName = mod, packageName = pkg, name = symName, symbolType = symType, isPublic = props.public == true, isMutable = props.mutable == true } end end; cache[qualifier] = pkgSymbols end; return pkgSymbols[name] end; function env.getTypeAlias(mod, pkg, name) local qualifier = mod .. '/' .. pkg; local pkgAliases = aliasCache[qualifier]; if pkgAliases == nil then local loaded = package.loaded[qualifier]; if loaded == nil or loaded._types == nil then return nil end; pkgAliases = {}; require('chicc/type_writer').clearTyperefCache(); for aliasName, spec in pairs(loaded._types) do if type(spec) == 'string' then local ok, decoded = pcall(function() return _tw.decodeType(spec) end); if ok then pkgAliases[aliasName] = { typeId = { moduleName = mod, packageName = pkg, name = aliasName }, aliasType = decoded } end end end; aliasCache[qualifier] = pkgAliases end; return pkgAliases[name] end; function env.hasPackage(mod, pkg) local loaded = package.loaded[mod .. '/' .. pkg]; return loaded ~= nil and loaded._package ~= nil end; function env.getPreludeImports() return { { moduleName = 'std', packageName = 'lang', packageAlias = nil, entries = { { name = 'println', alias = nil, section = nil }, { name = 'print', alias = nil, section = nil }, { name = 'eval', alias = nil, section = nil } }, section = nil } } end; return env end")
+embedLua("__chicc_mkEnv = function() local _tw = require('chicc/type_writer'); local _types = require('chicc/types'); local env = {}; local cache = {}; local aliasCache = {}; function env.getSymbol(mod, pkg, name) local qualifier = mod .. '/' .. pkg; local pkgSymbols = cache[qualifier]; if pkgSymbols == nil then local loaded = package.loaded[qualifier]; if loaded == nil or loaded._package == nil then return nil end; pkgSymbols = {}; for symName, props in pairs(loaded._package) do if type(props) == 'table' then local symType = nil; if props.type then local ok, decoded = pcall(function() return _tw.decodeType(props.type) end); if ok then symType = decoded; local paramsHolder = symType and (symType.tag == 'recursive' and symType.innerType or symType); if paramsHolder and paramsHolder.typeParams and #paramsHolder.typeParams > 0 then symType = _types.polyType(0, symType) end end end; pkgSymbols[symName] = { moduleName = mod, packageName = pkg, name = symName, symbolType = symType, isPublic = props.public == true, isMutable = props.mutable == true } end end; cache[qualifier] = pkgSymbols end; return pkgSymbols[name] end; function env.getTypeAlias(mod, pkg, name) local qualifier = mod .. '/' .. pkg; local pkgAliases = aliasCache[qualifier]; if pkgAliases == nil then local loaded = package.loaded[qualifier]; if loaded == nil or loaded._types == nil then return nil end; pkgAliases = {}; require('chicc/type_writer').clearTyperefCache(); for aliasName, spec in pairs(loaded._types) do if type(spec) == 'string' then local ok, decoded = pcall(function() return _tw.decodeType(spec) end); if ok then pkgAliases[aliasName] = { typeId = { moduleName = mod, packageName = pkg, name = aliasName }, aliasType = decoded, typeParams = loaded._typeParams and loaded._typeParams[aliasName] or nil } end end end; aliasCache[qualifier] = pkgAliases end; return pkgAliases[name] end; function env.hasPackage(mod, pkg) local loaded = package.loaded[mod .. '/' .. pkg]; return loaded ~= nil and loaded._package ~= nil end; function env.getPreludeImports() return { { moduleName = 'std', packageName = 'lang', packageAlias = nil, entries = { { name = 'println', alias = nil, section = nil }, { name = 'print', alias = nil, section = nil }, { name = 'eval', alias = nil, section = nil } }, section = nil } } end; return env end")
 
 pub fn newLuaCompilationEnv(): any {
     val ns: any = luaExpr("__chicc_mkEnv()")
@@ -143,7 +143,9 @@ fn convertTypeAliases(rawAliases: any): array[TypeAlias] {
     var i = 1
     while i <= n {
         val alias = luaExpr("rawAliases[i]") as any
-        result.push(newTypeAlias(luaExpr("alias.typeId") as TypeId, luaExpr("alias.aliasType") as Type))
+        val rawTps: any = alias.typeParams
+        val tps: array[string] = if rawTps != unit { rawTps as array[string] } else { [] }
+        result.push(newTypeAliasWithParams(alias.typeId as TypeId, alias.aliasType as Type, tps))
         i = i + 1
     }
     result
@@ -805,7 +807,7 @@ fn compileParsed(parseResult: any, ns: any, importedAs: Package | unit): Compila
             // For primitives, append after the well-known typeId (ids[1] must stay e.g. stringTypeId)
             // For records/sums, prepend so ids[1] is the alias typeId
             embedLua("local rt = resolved; if rt.tag == 'recursive' then rt = rt.innerType end; if rt.ids then if rt.tag == 'primitive' then table.insert(rt.ids, typeId) else table.insert(rt.ids, 1, typeId) end end")
-            val typeAlias = luaExpr("{ typeId = typeId, aliasType = resolved }") as any
+            val typeAlias = { typeId: typeId, aliasType: resolved, typeParams: typeSchemeVars }
             (definedTypeAliases as array[any]).push(typeAlias)
             ctDefineTypeAlias(tables, typeAlias)
         } else {
@@ -1148,11 +1150,11 @@ pub fn commitReplLine(session: ReplSession, line: ReplLine) {
 // A copy of user/default's metadata. A line's chunk writes its declarations
 // there before running, so a line that fails at runtime restores the copy.
 pub fn saveReplMetadata(): any {
-    luaExpr("(function() local p = package.loaded['user/default'] or { _package = {}, _types = {} }; local saved = { _package = {}, _types = {} }; for k, v in pairs(p._package) do saved._package[k] = v end; for k, v in pairs(p._types) do saved._types[k] = v end; return saved end)()")
+    luaExpr("(function() local p = package.loaded['user/default'] or { _package = {}, _types = {}, _typeParams = {} }; local saved = { _package = {}, _types = {}, _typeParams = {} }; for k, v in pairs(p._package) do saved._package[k] = v end; for k, v in pairs(p._types) do saved._types[k] = v end; if p._typeParams then for k, v in pairs(p._typeParams) do saved._typeParams[k] = v end end; return saved end)()")
 }
 
 pub fn restoreReplMetadata(saved: any) {
-    embedLua("local p = package.loaded['user/default']; if p then p._package = saved._package; p._types = saved._types end")
+    embedLua("local p = package.loaded['user/default']; if p then p._package = saved._package; p._types = saved._types; p._typeParams = saved._typeParams end")
 }
 
 // ============================================================================

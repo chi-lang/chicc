@@ -3,7 +3,7 @@ import std/lang { luaExpr, embedLua }
 import std/lang.map { Map, emptyMap, remove }
 import chicc/types { Type, RecordField, tAny, tUnit, tBool, tInt, tFloat, tString, variableType, functionType, recordType, sumType, arrayType, recursiveType, newTypeId, substituteSimultaneously }
 import chicc/parse_ast { TypeRef, trArgumentTypeRefs, trBaseType, trFields, trLhs, trName, trReturnType, trRhs, trSection, trTag, trTypeParameters }
-import chicc/messages { Message, unknownType }
+import chicc/messages { Message, unknownType, typeArityError }
 import chicc/source { sectionCodePoint }
 
 // --- Symbol: package-level symbol ---
@@ -248,7 +248,7 @@ pub fn ctMarkFailedName(ct: CompileTables, name: string): unit {
     failed.put(name, true)
     val pkg = ct.currentPackage
     val typeId = newTypeId(pkg.moduleName as string, pkg.packageName as string, name)
-    ttAddByName(ct.localTypeTable, name, { typeId: typeId, aliasType: tAny })
+    ttAddByName(ct.localTypeTable, name, { typeId: typeId, aliasType: tAny, failed: true })
 }
 
 pub fn ctIsFailedName(ct: CompileTables, name: string): bool {
@@ -311,6 +311,22 @@ pub fn arrayContains(arr: array[string], name: string): bool {
     false
 }
 
+fn isPrimitiveTypeName(name: string): bool {
+    name == "any" || name == "string" || name == "bool" || name == "int" || name == "float" || name == "unit"
+}
+
+fn aliasTypeParams(alias: any): array[string] {
+    val declared: any = alias.typeParams
+    if declared != unit {
+        return declared as array[string]
+    }
+    val aliasType: any = alias.aliasType
+    // A recursive alias carries its type parameters on its body
+    val paramsHolder: any = if aliasType != unit && aliasType.tag == "recursive" { aliasType.innerType } else { aliasType }
+    val holderParams: any = if paramsHolder != unit { paramsHolder.typeParams } else { unit }
+    if holderParams != unit { holderParams as array[string] } else { [] }
+}
+
 pub fn resolveType(typeTable: TypeTable, typeSchemeVars: array[string], ref: any, level: int): Type {
     val tag = ref.trTag()
 
@@ -332,11 +348,23 @@ pub fn resolveType(typeTable: TypeTable, typeSchemeVars: array[string], ref: any
             tFloat
         } else if name == "unit" {
             tUnit
+        } else if name == "array" {
+            typeTable.messages.push(typeArityError("array", 1, 0, sectionCodePoint(ref.trSection())))
+            tAny
         } else {
             val alias = ttGet(typeTable, name)
             if alias != unit {
-                val aliasType = luaExpr("alias.aliasType") as any
-                aliasType
+                if alias.failed == true {
+                    tAny
+                } else {
+                    val paramNames = aliasTypeParams(alias)
+                    if paramNames.size() > 0 {
+                        typeTable.messages.push(typeArityError(name, paramNames.size(), 0, sectionCodePoint(ref.trSection())))
+                        tAny
+                    } else {
+                        alias.aliasType as Type
+                    }
+                }
             } else {
                 typeTable.messages.push(unknownType(name, sectionCodePoint(ref.trSection())))
                 tAny
@@ -345,44 +373,55 @@ pub fn resolveType(typeTable: TypeTable, typeSchemeVars: array[string], ref: any
     } else if tag == "TypeConstructorRef" {
         val baseRef = ref.trBaseType()
         val baseTag = baseRef.trTag()
-        val typeParams = ref.trTypeParameters()
-        // Special case: array[T]
-        if baseTag == "TypeNameRef" && baseRef.trName() == "array" {
-            val elemRef = typeParams[1]
-            val elemType = resolveType(typeTable, typeSchemeVars, elemRef, level)
-            arrayType(elemType, typeSchemeVars)
-        } else {
-            // General type constructor: resolve base type alias and substitute type params
-            val baseName = if baseTag == "TypeNameRef" { baseRef.trName() } else { "" }
-            val alias: any = if baseName != "" { ttGet(typeTable, baseName) } else { unit }
-            if alias != unit {
-                val aliasType: any = luaExpr("alias.aliasType")
-                // A recursive alias carries its type parameters on its body
-                val paramsHolder: any = if aliasType != unit && aliasType.tag == "recursive" { aliasType.innerType } else { aliasType }
-                val holderParams: any = if paramsHolder != unit { paramsHolder.typeParams } else { unit }
-                val paramNames: array[string] = if holderParams != unit { holderParams as array[string] } else { [] }
-                val paramCount = paramNames.size()
-                val actualCount = luaExpr("#typeParams") as int
-                val replacements: any = luaExpr("{}")
-                var pi = 1
-                while pi <= paramCount && pi <= actualCount {
-                    val paramName = paramNames[pi]
-                    val actualRef: any = luaExpr("typeParams[pi]")
-                    val actualType = resolveType(typeTable, typeSchemeVars, actualRef, level)
-                    val varType = variableType(paramName, 1)
-                    (replacements as array[any]).push({ variable: varType, replacement: actualType })
-                    pi = pi + 1
-                }
-                if paramCount > 0 {
-                    substituteSimultaneously(aliasType, replacements)
+        val typeParams: array[any] = ref.trTypeParameters()
+        val actualCount = typeParams.size()
+        val refSec = if ref.trSection() != unit { ref.trSection() } else { baseRef.trSection() }
+        if baseTag == "TypeNameRef" {
+            val baseName = baseRef.trName()
+            if arrayContains(typeSchemeVars, baseName) || isPrimitiveTypeName(baseName) {
+                typeTable.messages.push(typeArityError(baseName, 0, actualCount, sectionCodePoint(refSec)))
+                tAny
+            } else if baseName == "array" {
+                if actualCount != 1 {
+                    typeTable.messages.push(typeArityError("array", 1, actualCount, sectionCodePoint(refSec)))
+                    tAny
                 } else {
-                    aliasType
+                    val elemRef = typeParams[1]
+                    val elemType = resolveType(typeTable, typeSchemeVars, elemRef, level)
+                    arrayType(elemType, typeSchemeVars)
                 }
             } else {
-                // Fallback: resolve base type without substitution
-                val baseType = resolveType(typeTable, typeSchemeVars, baseRef, level)
-                baseType
+                val alias: any = ttGet(typeTable, baseName)
+                if alias != unit {
+                    if alias.failed == true {
+                        tAny
+                    } else {
+                        val paramNames = aliasTypeParams(alias)
+                        val paramCount = paramNames.size()
+                        if paramCount == 0 || actualCount != paramCount {
+                            typeTable.messages.push(typeArityError(baseName, paramCount, actualCount, sectionCodePoint(refSec)))
+                            tAny
+                        } else {
+                            val aliasType = alias.aliasType as Type
+                            val replacements: array[any] = []
+                            var pi = 1
+                            while pi <= paramCount {
+                                val paramName = paramNames[pi]
+                                val actualRef = typeParams[pi]
+                                val actualType = resolveType(typeTable, typeSchemeVars, actualRef, level)
+                                val varType = variableType(paramName, 1)
+                                replacements.push({ variable: varType, replacement: actualType })
+                                pi = pi + 1
+                            }
+                            substituteSimultaneously(aliasType, replacements)
+                        }
+                    }
+                } else {
+                    resolveType(typeTable, typeSchemeVars, baseRef, level)
+                }
             }
+        } else {
+            resolveType(typeTable, typeSchemeVars, baseRef, level)
         }
     } else if tag == "FunctionTypeRef" {
         val retRef = ref.trReturnType()
@@ -436,8 +475,8 @@ pub fn resolveTypeAndWrapRecursive(typeTable: TypeTable, typeSchemeVars: array[s
     val selfRefVar = variableType(qualifiedName, 0 - 1)
 
     // Temporarily register self-ref in type table so self-references resolve
-    val tempAlias = luaExpr("{ typeId = typeId, aliasType = selfRefVar }") as any
-    val aliasName = luaExpr("typeId.name") as string
+    val tempAlias = { typeId: typeId, aliasType: selfRefVar, typeParams: typeSchemeVars }
+    val aliasName = typeId.name as string
     typeTable.aliases.put(aliasName, tempAlias)
 
     // Resolve the type (self-references will find selfRefVar)
@@ -452,7 +491,7 @@ pub fn resolveTypeAndWrapRecursive(typeTable: TypeTable, typeSchemeVars: array[s
     }
 
     // Register final resolved alias
-    val finalAlias = luaExpr("{ typeId = typeId, aliasType = finalType }") as any
+    val finalAlias = { typeId: typeId, aliasType: finalType, typeParams: typeSchemeVars }
     typeTable.aliases.put(aliasName, finalAlias)
 
     finalType

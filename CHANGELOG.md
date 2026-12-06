@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Every type reference must pass the exact number of type arguments its target declares: a generic `data` type, variant, `type` alias or `array` with too few or too many arguments, and a non-generic type, primitive or type parameter with any type-argument brackets (`IBox[string]`, `IBox[]`, `int[]`, `T[int]`), are reported as `TYPE_ARITY_ERROR` at the type reference. The rule applies uniformly in annotations, `as` casts and `is` checks, and every variant inherits its parent `data`'s full type-parameter list: `val b: Box = Box(1)`, `r as Ok` and `r is Err` are rejected in favour of `Box[int]`, `r as Ok[int]` and `r is Err[int]` ([#135]).
 - An `if` or `when` without `else` whose value does not fit the expected type because of the missing `else` reports `MISSING_ELSE` at the `if` or `when` keyword instead of a `TYPE_MISMATCH` elsewhere: `fn f(x: int): int { if x == 0 { 1 } }` reports `'if' may be missing an 'else' branch: expected 'int', found 'int | unit'`. Such an expression still has type `T | unit`, so it fits a type that admits `unit` ([#94]).
 - A field read on a sum compiles only if every variant has the field, and its type is the sum of the variants' field types. An `any` variant has every field. A variant without it, including `unit`, is a `MEMBER_NOT_FOUND` error at the field instead of a runtime error or `unit`: `r.a` on `{ a: int } | unit` or on `{ a: int } | { b: int }` is rejected. Test `r != unit` first to read the field; `is` now also narrows a recursive `data` type, so `if l is Cons { l.head }` compiles for `data IList = Cons(head: int, tail: IList) | Nil`. Likewise indexing a sum, read or write, compiles only if every variant is an array: `a[1]` on `array[int] | float` or `array[int] | unit` is a `TYPE_NOT_INDEXABLE` error, `a[1]` on `array[int] | array[string]` still compiles ([#161]).
 - A `data` variant type accepts only values built by its constructor: a plain record is a `TYPE_MISMATCH` (`data X(a: int)` then `val x: X = { a: 1 }`), and variants with the same name from different packages are different types, also for `is` at runtime. A variant is still accepted where a structural record type is expected. Code compiled by an earlier version must be recompiled for `is` to recognise its variants ([#140]).
@@ -217,6 +218,7 @@ Initial self-hosted release.
 [#127]: https://github.com/chi-lang/chicc/issues/127
 [#133]: https://github.com/chi-lang/chicc/issues/133
 [#134]: https://github.com/chi-lang/chicc/issues/134
+[#135]: https://github.com/chi-lang/chicc/issues/135
 [#140]: https://github.com/chi-lang/chicc/issues/140
 [#147]: https://github.com/chi-lang/chicc/issues/147
 [#148]: https://github.com/chi-lang/chicc/issues/148

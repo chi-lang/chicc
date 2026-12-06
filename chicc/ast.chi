@@ -531,7 +531,7 @@ pub fn isTerminator(expr: any): bool {
 // --- Program and supporting types (compiled-level) ---
 
 type Package = { moduleName: string, packageName: string }
-type TypeAlias = { typeId: TypeId, aliasType: Type }
+type TypeAlias = { typeId: TypeId, aliasType: Type, typeParams: array[string] }
 type ImportEntry = { name: string, alias: string | unit, section: Section | unit }
 type Import = { moduleName: string, packageName: string, packageAlias: string | unit, entries: array[ImportEntry], section: Section | unit }
 
@@ -548,7 +548,11 @@ pub fn newPackage(mod: string, pkg: string): Package {
 }
 
 pub fn newTypeAlias(id: TypeId, t: Type): TypeAlias {
-    { typeId: id, aliasType: t }
+    { typeId: id, aliasType: t, typeParams: [] }
+}
+
+pub fn newTypeAliasWithParams(id: TypeId, t: Type, tps: array[string]): TypeAlias {
+    { typeId: id, aliasType: t, typeParams: tps }
 }
 
 pub fn newImportEntry(name: string, alias: string | unit, section: Section | unit): ImportEntry {

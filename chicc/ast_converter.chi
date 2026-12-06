@@ -1037,11 +1037,13 @@ fn refersUniformly(ref: any, ownNames: array[string], tpNames: array[string]): b
     if ref == unit { return true }
     val tag = ref.tag as string
     if tag == "TypeNameRef" {
-        return !arrayContains(ownNames, ref.name as string)
+        // Bare reference to a generic data type is an arity error, reported by resolveType.
+        return true
     }
     if tag == "TypeConstructorRef" && ref.baseType.tag == "TypeNameRef" && arrayContains(ownNames, ref.baseType.name as string) {
         val args = ref.typeParameters as array[any]
-        if args.size() != tpNames.size() { return false }
+        // Wrong argument count is an arity error, reported by resolveType.
+        if args.size() != tpNames.size() { return true }
         var i = 1
         while i <= args.size() {
             val arg = args[i]
@@ -1103,7 +1105,7 @@ pub fn lowerVariantType(vdef: any, pkg: any, tables: any): array[Expr] {
     val dataPlaceholder = variableType(nextTempVarName(), -1)
     placeholders.push(dataPlaceholder)
     definitions.push(tAny)
-    val dataPlaceholderAlias = luaExpr("{ typeId = { moduleName = modName, packageName = pkgName, name = typeName }, aliasType = dataPlaceholder }") as any
+    val dataPlaceholderAlias = { typeId: newTypeId(modName, pkgName, typeName), aliasType: dataPlaceholder, typeParams: tpNames }
     aliasesMap.put(typeName, dataPlaceholderAlias)
 
     var ci = 1
@@ -1114,7 +1116,7 @@ pub fn lowerVariantType(vdef: any, pkg: any, tables: any): array[Expr] {
         placeholders.push(placeholder)
         definitions.push(tAny)
         if ctorName != typeName {
-            val ctorPlaceholderAlias = luaExpr("{ typeId = { moduleName = modName, packageName = pkgName, name = ctorName }, aliasType = placeholder }") as any
+            val ctorPlaceholderAlias = { typeId: newTypeId(modName, pkgName, ctorName), aliasType: placeholder, typeParams: tpNames }
             aliasesMap.put(ctorName, ctorPlaceholderAlias)
         }
         ci = ci + 1
@@ -1215,7 +1217,7 @@ pub fn lowerVariantType(vdef: any, pkg: any, tables: any): array[Expr] {
         rec.name = ctorName
         closedCtorRecords.push(rec)
         if ctorName != typeName {
-            val ctorAlias = luaExpr("{ typeId = { moduleName = modName, packageName = pkgName, name = ctorName }, aliasType = rec }") as any
+            val ctorAlias = { typeId: ctorId, aliasType: rec, typeParams: tpNames }
             aliasesMap.put(ctorName, ctorAlias)
         }
         ci = ci + 1
@@ -1226,7 +1228,7 @@ pub fn lowerVariantType(vdef: any, pkg: any, tables: any): array[Expr] {
     // the data type, which for a recursive one is its body.
     val dataBody = if dataType.tag == "recursive" { dataType.innerType as Type } else { dataType }
     dataBody.typeParams = tpNames
-    val dataAlias = luaExpr("{ typeId = { moduleName = modName, packageName = pkgName, name = typeName }, aliasType = dataType }") as any
+    val dataAlias = { typeId: newTypeId(modName, pkgName, typeName), aliasType: dataType, typeParams: tpNames }
     aliasesMap.put(typeName, dataAlias)
 
     // Loop 2: build a constructor function per variant. Use the parent data
@@ -1332,7 +1334,7 @@ pub fn convertProgram(parseProg: any, pkg: any, tables: any): array[Expr] {
             val pkgName = luaExpr("pkg.packageName") as string
 
             // Create and register the alias
-            val typeAlias = luaExpr("{ typeId = { moduleName = modName, packageName = pkgName, name = aliasName }, aliasType = resolved }") as any
+            val typeAlias = { typeId: newTypeId(modName, pkgName, aliasName), aliasType: resolved, typeParams: tpNames }
             aliasesMap.put(aliasName, typeAlias)
         }
 

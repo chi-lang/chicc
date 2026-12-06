@@ -56,6 +56,16 @@ pub fn unknownType(name: string, cp: { line: int, column: int } | unit): Message
     newMessage("UNKNOWN_TYPE", "Unknown type '$name'", cp)
 }
 
+pub fn typeArityError(name: string, expectedCount: int, actualCount: int, cp: { line: int, column: int } | unit): Message {
+    val text = if expectedCount == 0 {
+        "Type '$name' does not take type arguments"
+    } else {
+        val noun = if expectedCount == 1 { "argument" } else { "arguments" }
+        "Type '$name' expects $expectedCount type $noun, but got $actualCount"
+    }
+    newMessage("TYPE_ARITY_ERROR", text, cp)
+}
+
 // `names` lists the declarations that name each other, like "A, B".
 pub fn mutuallyRecursiveTypes(names: string, cp: { line: int, column: int } | unit): Message {
     newMessage("UNSUPPORTED_FEATURE", "mutually recursive type declarations are not supported yet ($names)", cp)
