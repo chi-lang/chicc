@@ -1125,6 +1125,23 @@ fn parseWhenExpr(p: Parser): ParseAst {
 //   ID/ID.ID     -> qualified TypeNameRef
 // After base, check for | to build SumTypeRef
 
+fn parseTypeArgs(p: Parser, base: TypeRef, sec: Section | unit): TypeRef {
+    advance(p)
+    val typeArgs: array[any] = []
+    skipNewlines(p)
+    if peek(p) != TK_RBRACKET {
+        typeArgs.push(parseTypeRefImplFwd(p))
+        while peek(p) == TK_COMMA {
+            advance(p)
+            skipNewlines(p)
+            typeArgs.push(parseTypeRefImplFwd(p))
+        }
+    }
+    skipNewlines(p)
+    expect(p, TK_RBRACKET)
+    typeConstructorRef(base, typeArgs, sec)
+}
+
 fn parseBaseTypeRef(p: Parser): TypeRef {
     val kind = peek(p)
 
@@ -1132,7 +1149,11 @@ fn parseBaseTypeRef(p: Parser): TypeRef {
     if kind == TK_UNIT {
         val tok = advance(p)
         val sec = tokenSection(tok)
-        return typeNameRef("", "", "unit", sec)
+        val base = typeNameRef("", "", "unit", sec)
+        if peek(p) == TK_LBRACKET {
+            return parseTypeArgs(p, base, sec)
+        }
+        return base
     }
 
     // Function type: (T, ...) -> R; otherwise, parentheses group one type.
@@ -1229,20 +1250,7 @@ fn parseBaseTypeRef(p: Parser): TypeRef {
         // Check for generic type: Name[T, ...]
         if peek(p) == TK_LBRACKET {
             val base = typeNameRef(modName, pkgName, typeName, sec)
-            advance(p)
-            val typeArgs: array[any] = []
-            skipNewlines(p)
-            if peek(p) != TK_RBRACKET {
-                typeArgs.push(parseTypeRefImplFwd(p))
-                while peek(p) == TK_COMMA {
-                    advance(p)
-                    skipNewlines(p)
-                    typeArgs.push(parseTypeRefImplFwd(p))
-                }
-            }
-            skipNewlines(p)
-            expect(p, TK_RBRACKET)
-            return typeConstructorRef(base, typeArgs, sec)
+            return parseTypeArgs(p, base, sec)
         }
 
         return typeNameRef(modName, pkgName, typeName, sec)

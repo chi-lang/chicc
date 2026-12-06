@@ -1294,12 +1294,17 @@ fn emitPackageHeader(st: EmitterState) {
 
     emitPackageInfo(st)
 
+    if prog.typeAliases.size() > 0 {
+        emit(st, "local __TP_ = __P_._typeParams or {};__P_._typeParams = __TP_;")
+    }
     for alias in prog.typeAliases {
         val aliasName = luaName(alias.typeId.name)
         val aliasType = alias.aliasType
         val aliasTypeId = alias.typeId
         val encoded = luaExpr("require('chicc/type_writer').encodeTypeWithContext(aliasType, aliasTypeId)") as string
         emit(st, "__T_.$aliasName='$encoded';")
+        val tpItems = alias.typeParams.map { tp -> "\"$tp\"" }.joinToStringWithSeparator(",")
+        emit(st, "__TP_.$aliasName={$tpItems};")
     }
 }
 

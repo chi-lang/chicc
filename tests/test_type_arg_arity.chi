@@ -1,0 +1,286 @@
+import chicc/test_util { test, assertEqual, assertTrue, summary, compileErrors, runCaptured, withinLimits }
+import chicc/compiler { compileToLua, newLuaCompilationEnv }
+import std/lang { loadLuaCode }
+
+// Uniform type-argument arity checking (issue #135, ADR 0008).
+
+fn arityError(name: string, expected: int, actual: int, line: int, col: int): string {
+    val msg = if expected == 0 {
+        "Type '$name' does not take type arguments"
+    } else {
+        val noun = if expected == 1 { "argument" } else { "arguments" }
+        "Type '$name' expects $expected type $noun, but got $actual"
+    }
+    "[TYPE_ARITY_ERROR] $msg (line $line, col $col)"
+}
+
+fn loadPackage(src: string): any {
+    val result: any = compileToLua(src, newLuaCompilationEnv())
+    val messages = result.messages as array[any]
+    assertEqual(messages.map { m -> "${m.code}: ${m.text}" }.joinToStringWithSeparator("\n"), "")
+    val run = loadLuaCode(result.luaCode as string) as () -> any
+    run()
+}
+
+// --- Issue #135 repro cases ---
+
+test("bare generic data in a function parameter is rejected at the type reference") {
+    val src = "data Box[T](value: T)\nfn f(b: Box): int { b.value }\nval r = f(Box(\"str\"))\nprintln(r + 1)\n"
+    assertEqual(compileErrors(src), arityError("Box", 1, 0, 2, 9))
+}
+
+test("extra type argument on a generic data is rejected") {
+    val src = "data Box[T](value: T)\nval b: Box[int, string] = Box(1)\n"
+    assertEqual(compileErrors(src), arityError("Box", 1, 2, 2, 8))
+}
+
+test("empty brackets on a generic data are rejected") {
+    val src = "data Box[T](value: T)\nval b: Box[] = Box(1)\n"
+    assertEqual(compileErrors(src), arityError("Box", 1, 0, 2, 8))
+}
+
+test("type argument or empty brackets on a non-generic data are rejected") {
+    assertEqual(
+        compileErrors("data IBox(v: int)\nval b: IBox[string] = IBox(1)\n"),
+        arityError("IBox", 0, 1, 2, 8)
+    )
+    assertEqual(
+        compileErrors("data IBox(v: int)\nval b: IBox[] = IBox(1)\n"),
+        arityError("IBox", 0, 0, 2, 8)
+    )
+}
+
+test("bare variant in an as cast is rejected; full arguments work and check types") {
+    val decl = "data Res[T] = Ok(v: T) | Err(msg: string)\nval r: Res[int] = Ok(1)\n"
+    assertEqual(
+        compileErrors("${decl}val s: string = (r as Ok).v\n"),
+        arityError("Ok", 1, 0, 3, 23)
+    )
+    assertTrue(compileErrors("${decl}val s: string = (r as Ok[int]).v\n").startsWith("[TYPE_MISMATCH]"))
+    assertEqual(runCaptured("${decl}println((r as Ok[int]).v + 1)\n"), "2\n")
+}
+
+test("generic type alias rejects missing, empty, and extra type arguments") {
+    val decl = "type L[T] = array[T]\n"
+    assertEqual(compileErrors("${decl}val l: L[int, string] = [1]\n"), arityError("L", 1, 2, 2, 8))
+    assertEqual(compileErrors("${decl}val m: L = [1]\n"), arityError("L", 1, 0, 2, 8))
+    assertEqual(compileErrors("${decl}val e: L[] = [1]\n"), arityError("L", 1, 0, 2, 8))
+    assertEqual(runCaptured("${decl}val ok: L[int] = [42]\nprintln(ok[1])\n"), "42\n")
+}
+
+// --- Variants inherit parent data's full arity (is and as) ---
+
+test("bare generic variant in is is rejected, including variants that do not reference T") {
+    val decl = "data Res[T] = Ok(v: T) | Err(msg: string)\nval r: Res[int] = Ok(1)\n"
+    assertEqual(compileErrors("${decl}val a = r is Ok\n"), arityError("Ok", 1, 0, 3, 14))
+    assertEqual(compileErrors("${decl}val b = r is Err\n"), arityError("Err", 1, 0, 3, 14))
+    assertEqual(compileErrors("${decl}val c = r is Err[]\n"), arityError("Err", 1, 0, 3, 14))
+    assertEqual(compileErrors("${decl}val d = r is Err[int, string]\n"), arityError("Err", 1, 2, 3, 14))
+    assertEqual(runCaptured("${decl}println(r is Ok[int])\nprintln(r is Err[int])\n"), "true\nfalse\n")
+}
+
+test("multi-parameter data variants inherit all parent type parameters") {
+    val decl = "data Either[L, R] = Left(l: L) | Right(r: R)\nval e: Either[int, string] = Right(\"ok\")\n"
+    assertEqual(compileErrors("${decl}val a = e is Right\n"), arityError("Right", 2, 0, 3, 14))
+    assertEqual(compileErrors("${decl}val b = e is Right[string]\n"), arityError("Right", 2, 1, 3, 14))
+    assertEqual(compileErrors("${decl}val c = e as Left[int]\n"), arityError("Left", 2, 1, 3, 14))
+    assertEqual(runCaptured("${decl}if e is Right[int, string] { println(e.r) }\n"), "ok\n")
+}
+
+test("nullary variant of recursive generic data requires parent type arguments in is and as") {
+    val decl = "data List[T] = Cons(head: T, tail: List[T]) | Nil\nval l: List[int] = Nil\n"
+    assertEqual(compileErrors("${decl}val a = l is Nil\n"), arityError("Nil", 1, 0, 3, 14))
+    assertEqual(compileErrors("${decl}val b = l as Nil\n"), arityError("Nil", 1, 0, 3, 14))
+    assertEqual(runCaptured("${decl}println(l is Nil[int])\nprintln(l is Cons[int])\n"), "true\nfalse\n")
+}
+
+// --- Built-in array, primitives, and type parameters ---
+
+test("built-in array rejects bare, empty, and multi-argument forms") {
+    assertEqual(compileErrors("val a: array = [1]\n"), arityError("array", 1, 0, 1, 8))
+    assertEqual(compileErrors("val a: array[] = [1]\n"), arityError("array", 1, 0, 1, 8))
+    assertEqual(compileErrors("val a: array[int, string] = [1]\n"), arityError("array", 1, 2, 1, 8))
+    assertEqual(runCaptured("val a: array[int] = [7]\nprintln(a[1])\n"), "7\n")
+}
+
+test("primitives reject type arguments and empty brackets") {
+    assertEqual(compileErrors("val x: int[string] = 1\n"), arityError("int", 0, 1, 1, 8))
+    assertEqual(compileErrors("val x: int[] = 1\n"), arityError("int", 0, 0, 1, 8))
+    assertEqual(compileErrors("val x: string[int] = \"a\"\n"), arityError("string", 0, 1, 1, 8))
+    assertEqual(compileErrors("val x: bool[] = true\n"), arityError("bool", 0, 0, 1, 8))
+    assertEqual(compileErrors("val x: float[int] = 1.0\n"), arityError("float", 0, 1, 1, 8))
+    assertEqual(compileErrors("val x: any[int] = 1\n"), arityError("any", 0, 1, 1, 8))
+    assertEqual(compileErrors("val x: unit[int] = unit\n"), arityError("unit", 0, 1, 1, 8))
+    assertEqual(compileErrors("val x: unit[] = unit\n"), arityError("unit", 0, 0, 1, 8))
+}
+
+test("type parameters reject type arguments and empty brackets") {
+    assertEqual(compileErrors("fn f[T](x: T[int]): int { 1 }\n"), arityError("T", 0, 1, 1, 12))
+    assertEqual(compileErrors("fn f[T](x: T[]): int { 1 }\n"), arityError("T", 0, 0, 1, 12))
+}
+
+// --- Type aliases of all shapes (identity, phantom, partial, swap, concrete, recursive) ---
+
+test("generic identity and phantom type aliases enforce arity") {
+    assertEqual(compileErrors("type Id[T] = T\nval x: Id = 1\n"), arityError("Id", 1, 0, 2, 8))
+    assertEqual(compileErrors("type Id[T] = T\nval x: Id[int, string] = 1\n"), arityError("Id", 1, 2, 2, 8))
+    assertEqual(runCaptured("type Id[T] = T\nval x: Id[int] = 5\nprintln(x + 1)\n"), "6\n")
+    assertTrue(compileErrors("type Id[T] = T\nval x: Id[string] = 5\n").startsWith("[TYPE_MISMATCH]"))
+
+    assertEqual(compileErrors("type Phantom[T] = int\nval x: Phantom = 1\n"), arityError("Phantom", 1, 0, 2, 8))
+    assertEqual(compileErrors("type Phantom[T] = int\nval x: Phantom[int, string] = 1\n"), arityError("Phantom", 1, 2, 2, 8))
+    assertEqual(runCaptured("type Phantom[T] = int\nval x: Phantom[string] = 5\nprintln(x + 1)\n"), "6\n")
+}
+
+test("non-generic and partially applied aliases over generic types have their own arity") {
+    val pair = "type Pair[A, B] = { first: A, second: B }\n"
+    // Concrete alias of Pair[int, string] has arity 0
+    assertEqual(runCaptured("${pair}type Concrete = Pair[int, string]\nval c: Concrete = { first: 1, second: \"a\" }\nprintln(c.first)\n"), "1\n")
+    assertEqual(compileErrors("${pair}type Concrete = Pair[int, string]\nval c: Concrete[int] = { first: 1, second: \"a\" }\n"), arityError("Concrete", 0, 1, 3, 8))
+    assertEqual(compileErrors("${pair}type Concrete = Pair[int, string]\nval c: Concrete[] = { first: 1, second: \"a\" }\n"), arityError("Concrete", 0, 0, 3, 8))
+
+    // Partial alias has arity 1 and substitutes its own parameter X
+    assertEqual(runCaptured("${pair}type Partial[X] = Pair[X, int]\nval p: Partial[string] = { first: \"hi\", second: 2 }\nprintln(p.first)\n"), "hi\n")
+    assertTrue(compileErrors("${pair}type Partial[X] = Pair[X, int]\nval p: Partial[string] = { first: 1, second: 2 }\n").startsWith("[TYPE_MISMATCH]"))
+    assertEqual(compileErrors("${pair}type Partial[X] = Pair[X, int]\nval p: Partial = { first: \"hi\", second: 2 }\n"), arityError("Partial", 1, 0, 3, 8))
+    assertEqual(compileErrors("${pair}type Partial[X] = Pair[X, int]\nval p: Partial[string, int] = { first: \"hi\", second: 2 }\n"), arityError("Partial", 1, 2, 3, 8))
+
+    // Swap with renamed parameters [X, Y] has arity 2 and swaps X and Y
+    assertEqual(runCaptured("${pair}type Swap[X, Y] = Pair[Y, X]\nval s: Swap[int, string] = { first: \"hi\", second: 3 }\nprintln(s.first)\nprintln(s.second + 1)\n"), "hi\n4\n")
+    assertEqual(compileErrors("${pair}type Swap[X, Y] = Pair[Y, X]\nval s: Swap[int] = { first: \"hi\", second: 3 }\n"), arityError("Swap", 2, 1, 3, 8))
+}
+
+test("recursive type aliases enforce arity at uses and in self-references") {
+    val decl = "type Rec[T] = { v: T, next: Rec[T] | unit }\n"
+    assertEqual(compileErrors("${decl}val r: Rec = { v: 1, next: unit }\n"), arityError("Rec", 1, 0, 2, 8))
+    assertEqual(compileErrors("${decl}val r: Rec[int, string] = { v: 1, next: unit }\n"), arityError("Rec", 1, 2, 2, 8))
+    assertEqual(runCaptured("${decl}val r: Rec[int] = { v: 9, next: unit }\nprintln(r.v)\n"), "9\n")
+
+    assertEqual(compileErrors("type Bad[T] = { v: T, next: Bad | unit }\n"), arityError("Bad", 1, 0, 1, 29))
+    assertEqual(compileErrors("type Bad[T] = { v: T, next: Bad[T, int] | unit }\n"), arityError("Bad", 1, 2, 1, 29))
+    assertEqual(compileErrors("type Bad[T] = { v: T, next: Bad[] | unit }\n"), arityError("Bad", 1, 0, 1, 29))
+    assertEqual(compileErrors("type Bad = { v: int, next: Bad[int] | unit }\n"), arityError("Bad", 0, 1, 1, 28))
+}
+
+test("data self-references with wrong arity report TYPE_ARITY_ERROR") {
+    assertEqual(compileErrors("data Bad[T] = C(h: T, t: Bad) | N\n"), arityError("Bad", 1, 0, 1, 26))
+    assertEqual(compileErrors("data Bad[T] = C(h: T, t: Bad[T, int]) | N\n"), arityError("Bad", 1, 2, 1, 26))
+    assertEqual(compileErrors("data Bad = C(h: int, t: Bad[int]) | N\n"), arityError("Bad", 0, 1, 1, 25))
+}
+
+// --- Standard library generic types ---
+
+test("stdlib Map and Option enforce type-argument arity") {
+    assertEqual(
+        compileErrors("import std/lang.map { Map, emptyMap }\nval m: Map = emptyMap()\n"),
+        arityError("Map", 2, 0, 2, 8)
+    )
+    assertEqual(
+        compileErrors("import std/lang.map { Map, emptyMap }\nval m: Map[string] = emptyMap()\n"),
+        arityError("Map", 2, 1, 2, 8)
+    )
+    assertEqual(
+        compileErrors("import std/lang.map { Map, emptyMap }\nval m: Map[string, int, bool] = emptyMap()\n"),
+        arityError("Map", 2, 3, 2, 8)
+    )
+    assertEqual(
+        runCaptured("import std/lang.map { Map, emptyMap }\nval m: Map[string, int] = emptyMap()\nm.put(\"a\", 1)\nprintln(m.get(\"a\"))\n"),
+        "1\n"
+    )
+    assertEqual(
+        compileErrors("import std/lang.option { Option }\nval o: Option = 1\n"),
+        arityError("Option", 1, 0, 2, 8)
+    )
+    assertEqual(
+        compileErrors("import std/lang.option { Option }\nval o: Option[int, string] = 1\n"),
+        arityError("Option", 1, 2, 2, 8)
+    )
+    assertEqual(
+        runCaptured("import std/lang.option { Option }\nval o: Option[int] = 4\nprintln(o)\n"),
+        "4\n"
+    )
+}
+
+// --- All type positions ---
+
+test("arity is checked across annotations, lambdas, effects, data fields, and type aliases") {
+    val box = "data Box[T](v: T)\n"
+    assertEqual(compileErrors("${box}val x = (Box(1): Box)\n"), arityError("Box", 1, 0, 2, 18))
+    assertEqual(compileErrors("${box}val f = { b: Box -> 1 }\n"), arityError("Box", 1, 0, 2, 14))
+    assertEqual(compileErrors("${box}fn f(): Box { Box(1) }\n"), arityError("Box", 1, 0, 2, 9))
+    assertEqual(compileErrors("${box}effect ask(b: Box): int\n"), arityError("Box", 1, 0, 2, 15))
+    assertEqual(compileErrors("${box}data Wrap(b: Box)\n"), arityError("Box", 1, 0, 2, 14))
+    assertEqual(compileErrors("${box}type Alias = { b: Box }\n"), arityError("Box", 1, 0, 2, 19))
+    assertEqual(compileErrors("${box}val a: array[Box] = []\n"), arityError("Box", 1, 0, 2, 14))
+}
+
+test("failed imported type does not also report a cascading arity error") {
+    assertEqual(
+        compileErrors("import no/such { Foo }\nval x: Foo[int] = 1\n"),
+        "[PACKAGE_NOT_FOUND] Package 'no/such' was not found (line 1, col 1)"
+    )
+}
+
+// --- Cross-package type aliases and generic data ---
+
+test("cross-package generic and non-generic type aliases and variants enforce arity") {
+    withinLimits(30) {
+        loadPackage(
+            "package t135/defs\n" +
+            "data pub Box[T](v: T)\n" +
+            "data pub IBox(v: int)\n" +
+            "data pub Res[T] = pub Ok(v: T) | pub Err(msg: string)\n" +
+            "type Pair[A, B] = { first: A, second: B }\n" +
+            "type Concrete = Pair[int, string]\n" +
+            "type Partial[X] = Pair[X, int]\n" +
+            "type Id[T] = T\n" +
+            "type Phantom[T] = int\n"
+        )
+        assertEqual(
+            compileErrors("package t135/u1\nimport t135/defs { Box }\nval b: Box = Box(1)\n"),
+            arityError("Box", 1, 0, 3, 8)
+        )
+        assertEqual(
+            compileErrors("package t135/u2\nimport t135/defs { IBox }\nval b: IBox[int] = IBox(1)\n"),
+            arityError("IBox", 0, 1, 3, 8)
+        )
+        assertEqual(
+            compileErrors("package t135/u3\nimport t135/defs { Res, Ok, Err }\nval r: Res[int] = Ok(1)\nval x = r is Err\n"),
+            arityError("Err", 1, 0, 4, 14)
+        )
+        assertEqual(
+            compileErrors("package t135/u4\nimport t135/defs { Concrete }\nval c: Concrete[int] = { first: 1, second: \"a\" }\n"),
+            arityError("Concrete", 0, 1, 3, 8)
+        )
+        assertEqual(
+            compileErrors("package t135/u5\nimport t135/defs { Partial }\nval p: Partial = { first: \"a\", second: 1 }\n"),
+            arityError("Partial", 1, 0, 3, 8)
+        )
+        assertEqual(
+            compileErrors("package t135/u6\nimport t135/defs { Id }\nval x: Id = 1\n"),
+            arityError("Id", 1, 0, 3, 8)
+        )
+        assertEqual(
+            compileErrors("package t135/u7\nimport t135/defs { Phantom }\nval x: Phantom = 1\n"),
+            arityError("Phantom", 1, 0, 3, 8)
+        )
+        assertEqual(
+            runCaptured(
+                "package t135/u8\n" +
+                "import t135/defs { Box, IBox, Res, Ok, Err, Concrete, Partial, Id, Phantom }\n" +
+                "val b: Box[int] = Box(1)\n" +
+                "val ib: IBox = IBox(2)\n" +
+                "val r: Res[int] = Ok(3)\n" +
+                "val c: Concrete = { first: 4, second: \"x\" }\n" +
+                "val p: Partial[string] = { first: \"y\", second: 5 }\n" +
+                "val i: Id[int] = 6\n" +
+                "val ph: Phantom[string] = 7\n" +
+                "println(r is Ok[int])\n" +
+                "println(b.v + ib.v + c.first + p.second + i + ph)\n"
+            ),
+            "true\n25\n"
+        )
+    }
+}
+
+summary()
