@@ -66,6 +66,10 @@ pub fn typeArityError(name: string, expectedCount: int, actualCount: int, cp: { 
     newMessage("TYPE_ARITY_ERROR", text, cp)
 }
 
+pub fn unusedTypeParameter(aliasName: string, paramName: string, cp: { line: int, column: int } | unit): Message {
+    newMessage("UNUSED_TYPE_PARAMETER", "Type parameter '$paramName' is not used in type alias '$aliasName'", cp)
+}
+
 // `names` lists the declarations that name each other, like "A, B".
 pub fn mutuallyRecursiveTypes(names: string, cp: { line: int, column: int } | unit): Message {
     newMessage("UNSUPPORTED_FEATURE", "mutually recursive type declarations are not supported yet ($names)", cp)

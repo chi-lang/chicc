@@ -1,7 +1,7 @@
 // chicc/chicc/unification.chi
 package chicc/unification
 import std/lang { luaExpr, embedLua }
-import chicc/types { Type, TypeId, RecordField, tAny, tUnit, primitiveType, sumListTypes, functionType, recordType, rebuildRecord, sumCreate, arrayType, recursiveType, polyType, variableType, typeIdEquals, typeToString, variantKey }
+import chicc/types { Type, TypeId, RecordField, tAny, tUnit, primitiveType, sumListTypes, functionType, recordType, rebuildRecordWithArgs, varCovariant, varContravariant, varInvariant, sumCreate, arrayType, recursiveType, polyType, variableType, typeIdEquals, typeToString, formatVariantType, formatTypePair, variantKey }
 import std/lang.map { Map, emptyMap, remove }
 import chicc/messages { Message, typeMismatch, missingElse, functionArityError, infiniteType }
 import chicc/source { Section, toCodePoint }
@@ -207,8 +207,21 @@ fn ufResolveMemo(uf: any, t: Type, memo: Map[any, Type]): Type {
             }
             i = i + 1
         }
+        val args = t.typeArgs
+        val argCount = args.size()
+        val newArgs: array[Type] = []
+        var ai = 1
+        while ai <= argCount {
+            val arg = args[ai]
+            val resolved = ufResolveMemo(uf, arg, memo)
+            if resolved != arg {
+                changed = true
+            }
+            newArgs.push(resolved)
+            ai = ai + 1
+        }
         if changed {
-            result = rebuildRecord(t, newFields)
+            result = rebuildRecordWithArgs(t, newFields, newArgs)
         }
     } else if tag == "sum" {
         val lhs = luaExpr("t.lhs") as Type
@@ -251,7 +264,7 @@ pub fn ufResolve(uf: any, t: Type): Type {
 pub fn ufAllBindings(uf: any): array[Binding] {
     val result: array[any] = luaExpr("{}")
     // Iterate over all keys in the uf table
-    embedLua("for key, typ in pairs(uf.map) do local name, level = key:match('(.+):(%d+)'); if name then level = tonumber(level); local v = {tag='var', ids={}, types={}, typeParams={}, defaults=0, fields={}, lhs=nil, rhs=nil, elementType=nil, name=name, level=level, variable=nil, innerType=nil, body=nil}; table.insert(result, {variable=v, replacement=__P_.ufResolve(uf, typ)}) end end")
+    embedLua("local _types = require('chicc/types'); for key, typ in pairs(uf.map) do local name, level = key:match('(.+):(%d+)'); if name then local v = _types.variableType(name, tonumber(level)); table.insert(result, {variable=v, replacement=__P_.ufResolve(uf, typ)}) end end")
     result
 }
 
@@ -286,6 +299,12 @@ pub fn ufLowerAbove(uf: any, t: Type, level: int): bool {
         while i <= fields.size() {
             if ufLowerAbove(uf, fields[i].fieldType, level) { moved = true }
             i = i + 1
+        }
+        val args = t.typeArgs
+        var ai = 1
+        while ai <= args.size() {
+            if ufLowerAbove(uf, args[ai], level) { moved = true }
+            ai = ai + 1
         }
     } else if tag == "sum" {
         if ufLowerAbove(uf, t.lhs as Type, level) { moved = true }
@@ -400,7 +419,16 @@ pub fn withoutMissingElse(t: Type): Type {
             newFields.push({ name: f.name, fieldType: stripped })
             i = i + 1
         }
-        if changed { result = rebuildRecord(t, newFields) }
+        val args = t.typeArgs
+        val newArgs: array[Type] = []
+        var ai = 1
+        while ai <= args.size() {
+            val stripped = withoutMissingElse(args[ai])
+            if stripped != args[ai] { changed = true }
+            newArgs.push(stripped)
+            ai = ai + 1
+        }
+        if changed { result = rebuildRecordWithArgs(t, newFields, newArgs) }
     } else if tag == "array" {
         val elem = t.elementType as Type
         val newElem = withoutMissingElse(elem)
@@ -429,6 +457,35 @@ fn holdsUnit(t: Type, u: Type): bool {
     false
 }
 
+// When a mismatch happened while checking a generic variant's type arguments,
+// report the outermost enclosing variant types (e.g. `Ph[Box[int | string]]`
+// vs `Ph[Box[int]]`) so contravariant/invariant checks do not appear flipped
+// or lose their wrapper.
+fn enclosingGenericVariantMismatch(uf: any, constraint: Constraint): Message | unit {
+    val history = constraint.history
+    var i = 1
+    while i <= history.size() {
+        val c = history[i] as Constraint
+        val exp = ufResolve(uf, c.expected as Type)
+        val act = ufResolve(uf, c.actual as Type)
+        if exp.tag == "record" && act.tag == "record" && exp.name != "" &&
+            variantKey(exp) == variantKey(act) && exp.typeArgs.size() > 0 &&
+            exp.typeEquals(act) == false {
+            val pair = formatTypePair(exp, act)
+            if pair.expected != pair.actual {
+                return typeMismatch(pair.expected, pair.actual, sectionToCodePoint(constraint.section))
+            }
+        }
+        i = i + 1
+    }
+    unit
+}
+
+fn reportUnifyFailure(uf: any, constraint: Constraint, fallback: Message): Message {
+    val variantErr = enclosingGenericVariantMismatch(uf, constraint)
+    if variantErr != unit { variantErr as Message } else { fallback }
+}
+
 // The failure for `actual` not fitting the expected type of `constraint`:
 // a type mismatch, or MISSING_ELSE when `actual` is the unit of a missing
 // `else`. MISSING_ELSE shows the types of the outermost constraint on the
@@ -437,7 +494,7 @@ fn holdsUnit(t: Type, u: Type): bool {
 fn mismatchFailure(uf: any, constraint: Constraint, actual: Type, expDescr: string, actDescr: string): Message {
     val found = missingElseUnits.get(actual)
     if found == unit {
-        return typeMismatch(expDescr, actDescr, sectionToCodePoint(constraint.section))
+        return reportUnifyFailure(uf, constraint, typeMismatch(expDescr, actDescr, sectionToCodePoint(constraint.section)))
     }
     val origin = found as MissingElse
     val chain = copyHistoryWith(constraint.history, constraint)
@@ -451,7 +508,7 @@ fn mismatchFailure(uf: any, constraint: Constraint, actual: Type, expDescr: stri
         }
         i = i + 1
     }
-    typeMismatch(expDescr, actDescr, sectionToCodePoint(constraint.section))
+    reportUnifyFailure(uf, constraint, typeMismatch(expDescr, actDescr, sectionToCodePoint(constraint.section)))
 }
 
 // Pairs of types the solver has unfolded to unify, newest first. A pair
@@ -549,7 +606,7 @@ fn unifyCore(constraints: array[any], uf: any, outerAssumed: Assumed | unit): Me
             val actLen = actTypes.size()
             if expLen != actLen {
                 val cp = sectionToCodePoint(section)
-                return functionArityError(actLen - 1, expLen - 1, cp)
+                return reportUnifyFailure(uf, constraint, functionArityError(actLen - 1, expLen - 1, cp))
             }
             val lastIndex = expLen
             var fi = 1
@@ -570,10 +627,11 @@ fn unifyCore(constraints: array[any], uf: any, outerAssumed: Assumed | unit): Me
             // constructor stands in for it, never a plain record or another
             // variant. Same-named variants are told apart by package.
             val cp = sectionToCodePoint(section)
-            val sameName = expected.name == actual.name
-            val expectedText = if sameName { variantKey(expected) } else { expected.name }
-            val actualText = if actual.name == "" { typeToString(actual) } else if sameName { variantKey(actual) } else { actual.name }
-            return typeMismatch(expectedText, actualText, cp)
+            if actual.name == "" {
+                return reportUnifyFailure(uf, constraint, typeMismatch(formatVariantType(expected, false), typeToString(actual), cp))
+            }
+            val pair = formatTypePair(expected, actual)
+            return reportUnifyFailure(uf, constraint, typeMismatch(pair.expected, pair.actual, cp))
         } else if expected.tag == "record" && actual.tag == "record" {
             val expFields = expected.fields
             val actFields = actual.fields
@@ -597,12 +655,33 @@ fn unifyCore(constraints: array[any], uf: any, outerAssumed: Assumed | unit): Me
                 }
                 if found == false {
                     val cp = sectionToCodePoint(section)
-                    return typeMismatch("record with field '$expFieldName'", "record without field '$expFieldName'", cp)
+                    return reportUnifyFailure(uf, constraint, typeMismatch("record with field '$expFieldName'", "record without field '$expFieldName'", cp))
                 }
                 val newHistory = copyHistoryWith(history, constraint)
                 val nc = newConstraint(expFieldType, actFieldType, section, newHistory)
                 queue.insertAt(pos, nc)
                 fi = fi + 1
+            }
+            if expected.name != "" && expected.typeArgs.size() > 0 {
+                val expArgs = expected.typeArgs
+                val actArgs = actual.typeArgs
+                val variances = expected.variances
+                if expArgs.size() == actArgs.size() {
+                    var ai = expArgs.size()
+                    while ai >= 1 {
+                        val newHistory = copyHistoryWith(history, constraint)
+                        val v = if ai <= variances.size() { variances[ai] } else { varInvariant }
+                        if v == varCovariant {
+                            queue.insertAt(pos, newConstraint(expArgs[ai], actArgs[ai], section, newHistory))
+                        } else if v == varContravariant {
+                            queue.insertAt(pos, newConstraint(actArgs[ai], expArgs[ai], section, newHistory))
+                        } else {
+                            queue.insertAt(pos, newConstraint(actArgs[ai], expArgs[ai], section, newHistory))
+                            queue.insertAt(pos, newConstraint(expArgs[ai], actArgs[ai], section, newHistory))
+                        }
+                        ai = ai - 1
+                    }
+                }
             }
         } else if expected.tag == "array" && actual.tag == "array" {
             val expElem = luaExpr("expected.elementType") as Type

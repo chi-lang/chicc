@@ -1,5 +1,5 @@
 import chicc/test_util { test, assertEqual, assertTrue, assertFalse, summary }
-import chicc/types { Type, newTypeId, typeIdToString, anyTypeId, intTypeId, stringTypeId, tInt, tString, tUnit, tBool, tAny, primitiveType, functionType, recordType, sumType, arrayType, variableType, recursiveType, polyType, typeToString }
+import chicc/types { Type, newTypeId, typeIdToString, anyTypeId, intTypeId, stringTypeId, tInt, tString, tUnit, tBool, tAny, primitiveType, functionType, recordType, sumType, arrayType, variableType, recursiveType, polyType, varInvariant, typeToString, typeToStringByName }
 import std/lang.array { size }
 
 test("newTypeId") {
@@ -87,6 +87,14 @@ test("typeToString: recursive and poly types show their inner type") {
     val node = recordType([], [{ name: "next", fieldType: v }], [])
     assertEqual(typeToString(recursiveType(v, node)), "{ next: T }")
     assertEqual(typeToString(polyType(0, arrayType(v, []))), "array[T]")
+}
+
+test("typeToStringByName: generic variant record includes type arguments") {
+    val rec = recordType([newTypeId("m", "p", "Ph")], [{ name: "n", fieldType: tInt }], ["T"])
+    rec.name = "Ph"
+    rec.typeArgs = [tString]
+    rec.variances = [varInvariant]
+    assertEqual(typeToStringByName(rec), "Ph[string]")
 }
 
 summary()

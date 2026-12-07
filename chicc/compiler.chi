@@ -6,10 +6,10 @@ package chicc/compiler
 import std/lang { luaExpr, embedLua }
 import chicc/source { Section, sectionCodePoint }
 import chicc/ast { Expr, Import, ImportEntry, TypeAlias, Program, Package, newPackage, newProgram, newImport, newImportEntry, newTypeAlias, newTypeAliasWithParams }
-import chicc/types { Type, TypeId }
-import chicc/messages { Message, invalidModuleName, invalidPackageName, cannotAccessInternalName, unrecognizedName, packageNotFound, internalError, mutuallyRecursiveTypes, relativeImportNotFound, relativeImportWrongPackage, relativeImportCycle, relativeImportTwoNames, relativeImportNameTaken, relativeImportFailed }
-import chicc/symbols { CompileTables, newCompileTables, ctDefineTypeAlias, ctMarkFailedName, ttGet }
-import chicc/ast_converter { orderTypeDeclarations, typeDeclarationNames }
+import chicc/types { Type, TypeId, primitiveType }
+import chicc/messages { Message, invalidModuleName, invalidPackageName, cannotAccessInternalName, unrecognizedName, packageNotFound, internalError, mutuallyRecursiveTypes, unusedTypeParameter, relativeImportNotFound, relativeImportWrongPackage, relativeImportCycle, relativeImportTwoNames, relativeImportNameTaken, relativeImportFailed }
+import chicc/symbols { CompileTables, newCompileTables, ctDefineTypeAlias, ctMarkFailedName, ctIsFailedName, ttGet, resolveTypeAndWrapRecursive, arrayContains }
+import chicc/ast_converter { orderTypeDeclarations, typeDeclarationNames, collectTypeRefNames, typeRefUsesParam }
 import chicc/checks { checkNames, importConflictCheck, packageAliasConflictCheck, visibilityCheck, fnCallCheck, immutabilityCheck, returnTypeCheck }
 import chicc/inference_context { icInit, icDefineLocalSymbol }
 import chicc/emitter { emitProgram }
@@ -445,6 +445,29 @@ pub fn seededUf(packageBindings: any): any {
     uf
 }
 
+fn referencesFailedType(typeRef: any, typeSchemeVars: array[string], tables: CompileTables): bool {
+    val names: array[string] = []
+    collectTypeRefNames(typeRef, names)
+    names.any { name -> !arrayContains(typeSchemeVars, name) && ctIsFailedName(tables, name) }
+}
+
+// Attaches an alias's own `typeId` to its resolved type for typeref encoding
+// and UFCS lookup, without mutating shared primitive singletons or generic
+// `data` `ids` arrays.
+fn withAliasTypeId(resolved: Type, typeId: TypeId): Type {
+    val rt = if resolved.tag == "recursive" { resolved.innerType as Type } else { resolved }
+    val newIds: array[TypeId] = []
+    if rt.tag == "primitive" {
+        for id in rt.ids { newIds.push(id) }
+        newIds.push(typeId)
+        return primitiveType(newIds)
+    }
+    newIds.push(typeId)
+    for id in rt.ids { newIds.push(id) }
+    rt.ids = newIds
+    resolved
+}
+
 // A phase throws a Message for a mistake in the source.
 fn thrownMessage(err: any): Message {
     val isMsg = luaExpr("type(err) == 'table' and err.code ~= nil") as bool
@@ -801,15 +824,28 @@ fn compileParsed(parseResult: any, ns: any, importedAs: Package | unit): Compila
             val aliasTypeRef = luaExpr("aliasDef.typeRef") as any
             val aliasTypeParams = luaExpr("aliasDef.typeParameters") as any
             val typeSchemeVars = typeParamNames(aliasTypeParams)
-            val typeId = luaExpr("{ moduleName = moduleName, packageName = packageName, name = aliasName }") as any
-            val resolved = luaExpr("require('chicc/symbols').resolveTypeAndWrapRecursive(tables.localTypeTable, typeSchemeVars, aliasTypeRef, typeId, 1)") as any
-            // Ensure the resolved type carries its own typeId in ids (needed for typeref encoding)
-            // For primitives, append after the well-known typeId (ids[1] must stay e.g. stringTypeId)
-            // For records/sums, prepend so ids[1] is the alias typeId
-            embedLua("local rt = resolved; if rt.tag == 'recursive' then rt = rt.innerType end; if rt.ids then if rt.tag == 'primitive' then table.insert(rt.ids, typeId) else table.insert(rt.ids, 1, typeId) end end")
-            val typeAlias = { typeId: typeId, aliasType: resolved, typeParams: typeSchemeVars }
-            (definedTypeAliases as array[any]).push(typeAlias)
-            ctDefineTypeAlias(tables, typeAlias)
+            val typeId: TypeId = { moduleName: moduleName, packageName: packageName, name: aliasName }
+            val msgsBefore = resultMessages.size()
+            val resolved = resolveTypeAndWrapRecursive(tables.localTypeTable, typeSchemeVars, aliasTypeRef, typeId, 1)
+            val rhsFailed = resultMessages.size() > msgsBefore || referencesFailedType(aliasTypeRef, typeSchemeVars, tables)
+            var hasUnusedParam = false
+            if typeSchemeVars.size() > 0 && !rhsFailed {
+                for tp in aliasTypeParams as array[any] {
+                    val tpName = tp.name as string
+                    if !typeRefUsesParam(aliasTypeRef, aliasName, tpName) {
+                        resultMessages.push(unusedTypeParameter(aliasName, tpName, sectionCodePoint(tp.section as Section | unit)))
+                        hasUnusedParam = true
+                    }
+                }
+            }
+            if rhsFailed || hasUnusedParam {
+                ctMarkFailedName(tables, aliasName)
+            } else {
+                val aliased = withAliasTypeId(resolved, typeId)
+                val typeAlias = { typeId: typeId, aliasType: aliased, typeParams: typeSchemeVars }
+                (definedTypeAliases as array[any]).push(typeAlias)
+                ctDefineTypeAlias(tables, typeAlias)
+            }
         } else {
             // Materialise variant (`data`) constructors: register their types + the
             // data sum + a constructor function symbol per variant into `tables`, and

@@ -1,0 +1,677 @@
+import chicc/test_util { test, assertEqual, assertTrue, summary, compileErrors, runCaptured, withinLimits }
+import chicc/compiler { compileToLua, newLuaCompilationEnv }
+import std/lang { loadLuaCode }
+
+// Generic `data` type arguments, field-inferred variance, phantom parameters,
+// and unused transparent `type` alias parameter rejection (issue #136, ADR 0009).
+
+fn startsWithMismatch(errors: string): bool {
+    errors.startsWith("[TYPE_MISMATCH]")
+}
+
+fn loadPackage(src: string): any {
+    val result: any = compileToLua(src, newLuaCompilationEnv())
+    val messages = result.messages as array[any]
+    assertEqual(messages.map { m -> "${m.code}: ${m.text}" }.joinToStringWithSeparator("\n"), "")
+    val run = loadLuaCode(result.luaCode as string) as () -> any
+    run()
+}
+
+// --- Issue #136 repro cases ---
+
+test("phantom type argument on single-constructor data is checked") {
+    val src = "data Ph[T](n: int)\nval ph: Ph[string] = Ph(1)\nval x: Ph[int] = ph\n"
+    assertEqual(
+        compileErrors(src),
+        "[TYPE_MISMATCH] Expected type is 'Ph[int]' but got 'Ph[string]' (line 3, col 18)"
+    )
+}
+
+test("phantom type argument on multi-constructor nullary data is checked") {
+    val src = "data P[T] = Q | R\nval p: P[string] = Q\nval x: P[int] = p\n"
+    assertTrue(startsWithMismatch(compileErrors(src)))
+}
+
+test("phantom data compiles with matching annotation and without annotation") {
+    val src = "data Ph[T](n: int)\nval a: Ph[int] = Ph(1)\nval b = Ph(2)\nprintln(a.n + b.n)\n"
+    assertEqual(runCaptured(src), "3\n")
+}
+
+// --- Variance inference: covariant, contravariant, invariant, phantom ---
+
+test("covariant generic data widens (List[Circle] -> List[Shape], Res[int] -> Res[int | string])") {
+    val shapes = "data Shape = Circle(r: int) | Square(s: int)\n" +
+        "data List[T] = Cons(head: T, tail: List[T]) | Nil\n" +
+        "val s: Shape = Circle(3)\n" +
+        "if s is Circle {\n" +
+        "    val circles: List[Circle] = Cons(s, Nil)\n" +
+        "    val shapes: List[Shape] = circles\n" +
+        "    if shapes is Cons[Shape] {\n" +
+        "        val h = shapes.head\n" +
+        "        if h is Circle { println(h.r) }\n" +
+        "    }\n" +
+        "}\n"
+    assertEqual(runCaptured(shapes), "3\n")
+
+    val res = "data Res[T] = Ok(v: T) | Err(msg: string)\n" +
+        "val r: Res[int] = Ok(7)\n" +
+        "val w: Res[int | string] = r\n" +
+        "if w is Ok[int | string] { println(w.v) }\n"
+    assertEqual(runCaptured(res), "7\n")
+
+    // Covariant does not narrow
+    val bad = "data Box[T](v: T)\nval w: Box[int | string] = Box(1)\nval n: Box[int] = w\n"
+    assertEqual(
+        compileErrors(bad),
+        "[TYPE_MISMATCH] Expected type is 'Box[int]' but got 'Box[int | string]' (line 3, col 19)"
+    )
+}
+
+test("contravariant generic data narrows parameter type and rejects widening") {
+    val decl = "data Shape = Circle(r: int) | Square(s: int)\n" +
+        "data Consumer[T](f: (T) -> int)\n"
+    val ok = "${decl}" +
+        "val c: Consumer[Shape] = Consumer({ s: Shape -> if s is Circle { s.r } else { s.s } })\n" +
+        "val cc: Consumer[Circle] = c\n" +
+        "val s: Shape = Circle(5)\n" +
+        "if s is Circle { println(cc.f(s)) }\n"
+    assertEqual(runCaptured(ok), "5\n")
+
+    val okSum = "data Consumer[T](f: (T) -> int)\n" +
+        "val c: Consumer[int | string] = Consumer({ x: int | string -> if x is int { x } else { 0 } })\n" +
+        "val ci: Consumer[int] = c\n" +
+        "println(ci.f(9))\n"
+    assertEqual(runCaptured(okSum), "9\n")
+
+    val bad = "data Consumer[T](f: (T) -> int)\n" +
+        "val ci: Consumer[int] = Consumer({ x: int -> x + 1 })\n" +
+        "val cw: Consumer[int | string] = ci\n"
+    assertEqual(
+        compileErrors(bad),
+        "[TYPE_MISMATCH] Expected type is 'Consumer[int | string]' but got 'Consumer[int]' (line 3, col 34)"
+    )
+}
+
+test("higher-order double contravariance is covariant") {
+    val src = "data HO[T](f: ((T) -> int) -> int)\n" +
+        "val a: HO[int] = HO({ g -> g(4) })\n" +
+        "val b: HO[int | string] = a\n" +
+        "println(b.f({ x: int | string -> if x is int { x + 1 } else { 0 } }))\n"
+    assertEqual(runCaptured(src), "5\n")
+}
+
+test("mixed covariant and contravariant usage makes a parameter invariant") {
+    val endo = "data Endo[T](f: (T) -> T)\n" +
+        "val e: Endo[int] = Endo({ x: int -> x + 1 })\n" +
+        "val w: Endo[int | string] = e\n"
+    assertEqual(
+        compileErrors(endo),
+        "[TYPE_MISMATCH] Expected type is 'Endo[int | string]' but got 'Endo[int]' (line 3, col 29)"
+    )
+
+    val split = "data Split[T] = In(f: (T) -> int) | Out(v: T)\n" +
+        "val s: Split[int] = Out(1)\n" +
+        "val w: Split[int | string] = s\n"
+    assertTrue(startsWithMismatch(compileErrors(split)))
+
+    val splitNarrow = "data Split[T] = In(f: (T) -> int) | Out(v: T)\n" +
+        "val v: int | string = 1\n" +
+        "val s: Split[int | string] = Out(v)\n" +
+        "val n: Split[int] = s\n"
+    assertEqual(
+        compileErrors(splitNarrow),
+        "[TYPE_MISMATCH] Expected type is 'In[int]' but got 'In[int | string]' (line 4, col 21)"
+    )
+}
+
+test("phantom parameter is invariant: does not widen, narrow, or widen record width") {
+    val widen = "data Ph[T](n: int)\nval ph: Ph[int] = Ph(1)\nval w: Ph[int | string] = ph\n"
+    assertEqual(
+        compileErrors(widen),
+        "[TYPE_MISMATCH] Expected type is 'Ph[int | string]' but got 'Ph[int]' (line 3, col 27)"
+    )
+
+    val narrow = "data Ph[T](n: int)\nval ph: Ph[int | string] = Ph(1)\nval n: Ph[int] = ph\n"
+    assertEqual(
+        compileErrors(narrow),
+        "[TYPE_MISMATCH] Expected type is 'Ph[int]' but got 'Ph[int | string]' (line 3, col 18)"
+    )
+
+    val recWiden = "data Ph[T](n: int)\nval ph: Ph[{ a: int, b: string }] = Ph(1)\nval w: Ph[{ a: int }] = ph\n"
+    assertEqual(
+        compileErrors(recWiden),
+        "[TYPE_MISMATCH] Expected type is 'Ph[{ a: int }]' but got 'Ph[{ a: int, b: string }]' (line 3, col 25)"
+    )
+
+    val nestedWiden = "data Box[T](v: T)\ndata Ph[T](n: int)\nval p1: Ph[Box[int]] = Ph(1)\nval p2: Ph[Box[int | string]] = p1\n"
+    assertEqual(
+        compileErrors(nestedWiden),
+        "[TYPE_MISMATCH] Expected type is 'Ph[Box[int | string]]' but got 'Ph[Box[int]]' (line 4, col 33)"
+    )
+
+    val variantWiden = "data User(id: int)\ndata Admin(id: int)\ndata Ph[T](n: int)\n" +
+        "val p: Ph[User] = Ph(1)\nval bad: Ph[User | Admin] = p\n"
+    assertEqual(
+        compileErrors(variantWiden),
+        "[TYPE_MISMATCH] Expected type is 'Ph[User | Admin]' but got 'Ph[User]' (line 5, col 29)"
+    )
+
+    val fnArityInPh = "data Ph[T](n: int)\nval p: Ph[(int) -> int] = Ph(1)\nval bad: Ph[(int, int) -> int] = p\n"
+    assertEqual(
+        compileErrors(fnArityInPh),
+        "[TYPE_MISMATCH] Expected type is 'Ph[(int, int) -> int]' but got 'Ph[(int) -> int]' (line 3, col 34)"
+    )
+
+    // When concise variant strings print identically (generic record alias,
+    // same-named cross-package variant or record alias), expand record aliases
+    // or qualify inner variants so the enclosing wrapper stays non-inverted.
+    val pairInBox = "type Pair[A, B] = { a: A, b: B }\ndata Box[T](v: T)\n" +
+        "val b1: Box[Pair[int, string]] = Box({ a: 1, b: \"hi\" })\n" +
+        "val b2: Box[Pair[int, bool]] = b1\n"
+    assertEqual(
+        compileErrors(pairInBox),
+        "[TYPE_MISMATCH] Expected type is 'Box[{ a: int, b: bool }]' but got 'Box[{ a: int, b: string }]' (line 4, col 32)"
+    )
+    val pairInBoxReturn = "type Pair[A, B] = { a: A, b: B }\ndata Box[T](v: T)\n" +
+        "fn f(b: Box[Pair[int, string]]): Box[Pair[int, bool]] { return b }\n"
+    assertEqual(
+        compileErrors(pairInBoxReturn),
+        "[TYPE_MISMATCH] Expected type is 'Box[{ a: int, b: bool }]' but got 'Box[{ a: int, b: string }]' (line 3, col 57)"
+    )
+    val pairInPhWiden = "type Pair[A, B] = { a: A, b: B }\ndata Ph[T](n: int)\n" +
+        "val a: Ph[Pair[int, int]] = Ph(1)\n" +
+        "val b: Ph[Pair[int, int | string]] = a\n"
+    assertEqual(
+        compileErrors(pairInPhWiden),
+        "[TYPE_MISMATCH] Expected type is 'Ph[{ a: int, b: int | string }]' but got 'Ph[{ a: int, b: int }]' (line 4, col 38)"
+    )
+    val pairInConsumerWiden = "type Pair[A, B] = { a: A, b: B }\ndata Consumer[T](f: (T) -> int)\n" +
+        "val a: Consumer[Pair[int, int]] = Consumer({ p: Pair[int, int] -> p.a })\n" +
+        "val b: Consumer[Pair[int, int | string]] = a\n"
+    assertEqual(
+        compileErrors(pairInConsumerWiden),
+        "[TYPE_MISMATCH] Expected type is 'Consumer[{ a: int, b: int | string }]' but got 'Consumer[{ a: int, b: int }]' (line 4, col 44)"
+    )
+    val fnArityInPairPh = "type Pair[A, B] = { a: A, b: B }\ndata Ph[T](n: int)\n" +
+        "val p: Ph[Pair[int, (int) -> int]] = Ph(1)\n" +
+        "val bad: Ph[Pair[int, (int, int) -> int]] = p\n"
+    assertEqual(
+        compileErrors(fnArityInPairPh),
+        "[TYPE_MISMATCH] Expected type is 'Ph[{ a: int, b: (int, int) -> int }]' but got 'Ph[{ a: int, b: (int) -> int }]' (line 4, col 45)"
+    )
+    // Colliding generic record alias still expands even when a sibling type arg also differs via valid subtyping
+    val siblingAlias = "type Pair[X, Y] = { x: X, y: Y }\ndata PairBox[A, B](a: A, b: B)\n" +
+        "val a: PairBox[Pair[int, string], int] = PairBox({ x: 1, y: \"hi\" }, 2)\n" +
+        "val b: PairBox[Pair[int, bool], int | string] = a\n"
+    assertEqual(
+        compileErrors(siblingAlias),
+        "[TYPE_MISMATCH] Expected type is 'PairBox[{ x: int, y: bool }, int | string]' but got 'PairBox[{ x: int, y: string }, int]' (line 4, col 49)"
+    )
+    // Expanding a colliding recursive record alias uses its short Chi name, not internal `mod::pkg::Name`
+    val recAliasInPh = "package mymod/mypkg\ntype GNode[T] = { v: T, next: GNode[T] | unit }\ndata Ph[T](n: int)\n" +
+        "val a: Ph[GNode[int]] = Ph(1)\nval b: Ph[GNode[string]] = a\n"
+    assertEqual(
+        compileErrors(recAliasInPh),
+        "[TYPE_MISMATCH] Expected type is 'Ph[{ v: string, next: GNode | unit }]' but got 'Ph[{ v: int, next: GNode | unit }]' (line 5, col 28)"
+    )
+    val recAliasReturn = "type GNode[T] = { v: T, next: GNode[T] | unit }\nfn f(a: GNode[int]): GNode[string] { return a }\n"
+    assertEqual(
+        compileErrors(recAliasReturn),
+        "[TYPE_MISMATCH] Expected type is '{ v: string, next: GNode | unit }' but got '{ v: int, next: GNode | unit }' (line 2, col 38)"
+    )
+}
+
+test("any unifies bidirectionally with phantom and contravariant data parameters") {
+    val src = "data Ph[T](n: int)\n" +
+        "val a: Ph[int] = Ph(1)\n" +
+        "val b: Ph[any] = a\n" +
+        "val c: Ph[string] = b\n" +
+        "data Consumer[T](f: (T) -> int)\n" +
+        "val c1: Consumer[int] = Consumer({ x: int -> x + 1 })\n" +
+        "val c2: Consumer[any] = c1\n" +
+        "val c3: Consumer[int] = c2\n" +
+        "println(c.n + c3.f(2))\n"
+    assertEqual(runCaptured(src), "4\n")
+}
+
+test("multi-parameter data tracks variance independently per parameter") {
+    val decl = "data Tagged[Tag, A](v: A)\n"
+    // Tag is phantom (invariant), A is covariant
+    assertEqual(
+        runCaptured("${decl}val t: Tagged[int, int] = Tagged(5)\nval w: Tagged[int, int | string] = t\nprintln(w.v)\n"),
+        "5\n"
+    )
+    assertEqual(
+        compileErrors("${decl}val t: Tagged[int, int] = Tagged(5)\nval bad: Tagged[int | string, int] = t\n"),
+        "[TYPE_MISMATCH] Expected type is 'Tagged[int | string, int]' but got 'Tagged[int, int]' (line 3, col 38)"
+    )
+
+    val pipe = "data Pipe[In, Out](f: (In) -> Out)\n" +
+        "val p: Pipe[int | string, int] = Pipe({ x: int | string -> if x is int { x } else { 0 } })\n" +
+        "val q: Pipe[int, int | string] = p\n" +
+        "println(q.f(8))\n"
+    assertEqual(runCaptured(pipe), "8\n")
+}
+
+// --- Every variant carries and checks parent data's full type arguments ---
+
+test("single variants whose fields omit a parameter still check parent type arguments") {
+    val resDecl = "data Res[T] = Ok(v: T) | Err(msg: string)\n"
+    // Direct Err[string] vs Err[int]
+    assertEqual(
+        compileErrors("${resDecl}val r: Res[string] = Err(\"boom\")\nval e: Err[int] = r as Err[string]\n"),
+        "[TYPE_MISMATCH] Expected type is 'Err[int]' but got 'Err[string]' (line 3, col 21)"
+    )
+    // Narrowed Err[int] is not directly assignable to Res[string]
+    val narrowedBad = "${resDecl}fn mapRes(r: Res[int]): Res[string] {\n" +
+        "    if r is Ok[int] { Ok(\"ok\") } else { r }\n" +
+        "}\n"
+    assertTrue(startsWithMismatch(compileErrors(narrowedBad)))
+
+    // Reconstructing Err(r.msg) works
+    val narrowedOk = "${resDecl}fn mapRes(r: Res[int]): Res[string] {\n" +
+        "    if r is Ok[int] { Ok(\"\${r.v}\") } else { Err(r.msg) }\n" +
+        "}\n" +
+        "val out = mapRes(Err(\"bad\"))\n" +
+        "if out is Err[string] { println(out.msg) }\n"
+    assertEqual(runCaptured(narrowedOk), "bad\n")
+
+    // Narrowed Err[int] widens covariantly to Res[int | string]
+    val narrowedWiden = "${resDecl}fn widen(r: Res[int]): Res[int | string] {\n" +
+        "    if r is Ok[int] { Ok(r.v) } else { r }\n" +
+        "}\n" +
+        "val out = widen(Err(\"oops\"))\n" +
+        "if out is Err[int | string] { println(out.msg) }\n"
+    assertEqual(runCaptured(narrowedWiden), "oops\n")
+
+    // Nil[string] vs Nil[int]
+    val listDecl = "data List[T] = Cons(head: T, tail: List[T]) | Nil\n"
+    assertEqual(
+        compileErrors("${listDecl}val l: List[string] = Nil\nval n: Nil[int] = l as Nil[string]\n"),
+        "[TYPE_MISMATCH] Expected type is 'Nil[int]' but got 'Nil[string]' (line 3, col 21)"
+    )
+
+    // Either[L, R]: Left[int, string] vs Left[int, bool]
+    val eitherDecl = "data Either[L, R] = Left(l: L) | Right(r: R)\n"
+    assertEqual(
+        compileErrors("${eitherDecl}val e: Either[int, string] = Left(1)\nval bad: Left[int, bool] = e as Left[int, string]\n"),
+        "[TYPE_MISMATCH] Expected type is 'Left[int, bool]' but got 'Left[int, string]' (line 3, col 30)"
+    )
+    assertEqual(
+        runCaptured("${eitherDecl}val e: Either[int, string] = Left(4)\nval ok: Left[int, string | bool] = e as Left[int, string]\nprintln(ok.l)\n"),
+        "4\n"
+    )
+}
+
+// --- Nested and recursive generic data variance composition ---
+
+test("nested generic data composes inner variances") {
+    // Wrapping invariant Ph[T] makes Outer[T] invariant, even with another covariant field v: T
+    val invWrap = "data Ph[T](n: int)\ndata Outer[T](p: Ph[T], v: T)\n" +
+        "val o: Outer[int] = Outer(Ph(1), 2)\n" +
+        "val w: Outer[int | string] = o\n"
+    assertEqual(
+        compileErrors(invWrap),
+        "[TYPE_MISMATCH] Expected type is 'Outer[int | string]' but got 'Outer[int]' (line 4, col 30)"
+    )
+
+    // Wrapping contravariant Consumer[T] makes Outer[T] contravariant
+    val contraWrap = "data Consumer[T](f: (T) -> int)\ndata Wrap[T](c: Consumer[T])\n" +
+        "val w: Wrap[int | string] = Wrap(Consumer({ x: int | string -> if x is int { x } else { 0 } }))\n" +
+        "val n: Wrap[int] = w\n" +
+        "println(n.c.f(6))\n"
+    assertEqual(runCaptured(contraWrap), "6\n")
+
+    val contraWrapBad = "data Consumer[T](f: (T) -> int)\ndata Wrap[T](c: Consumer[T])\n" +
+        "val w: Wrap[int] = Wrap(Consumer({ x: int -> x }))\n" +
+        "val bad: Wrap[int | string] = w\n"
+    assertEqual(
+        compileErrors(contraWrapBad),
+        "[TYPE_MISMATCH] Expected type is 'Wrap[int | string]' but got 'Wrap[int]' (line 4, col 31)"
+    )
+
+    // Contravariant function of contravariant Consumer[T] is covariant
+    val doubleContra = "data Consumer[T](f: (T) -> int)\ndata Dual[T](g: (Consumer[T]) -> int)\n" +
+        "val d: Dual[int] = Dual({ c -> c.f(3) })\n" +
+        "val w: Dual[int | string] = d\n" +
+        "println(w.g(Consumer({ x: int | string -> if x is int { x * 2 } else { 0 } })))\n"
+    assertEqual(runCaptured(doubleContra), "6\n")
+
+    // Wrapping Err[T] (single variant of covariant Res[T]) is covariant, not phantom
+    val errWrap = "data Res[T] = Ok(v: T) | Err(msg: string)\ndata WrapErr[T](e: Err[T])\n" +
+        "val we: WrapErr[int] = WrapErr(Err(\"hi\") as Err[int])\n" +
+        "val w: WrapErr[int | string] = we\n" +
+        "println(w.e.msg)\n"
+    assertEqual(runCaptured(errWrap), "hi\n")
+}
+
+test("recursive generic data variance handles phantom and contravariant self-references") {
+    // Recursive phantom data is invariant
+    val phList = "data PhList[T] = PCons(n: int, tail: PhList[T]) | PNil\n"
+    assertTrue(startsWithMismatch(compileErrors("${phList}val a: PhList[int] = PCons(1, PNil)\nval b: PhList[int | string] = a\n")))
+    assertTrue(startsWithMismatch(compileErrors("${phList}val a: PhList[int] = PNil\nval b: PhList[string] = a\n")))
+
+    // Recursive contravariant data stays contravariant
+    val contraRec = "data Sink[T] = Sink(f: (T) -> int, next: Sink[T] | unit)\n" +
+        "val s: Sink[int | string] = Sink({ x: int | string -> if x is int { x } else { 0 } }, unit)\n" +
+        "val narrow: Sink[int] = s\n" +
+        "println(narrow.f(11))\n"
+    assertEqual(runCaptured(contraRec), "11\n")
+
+    // Recursive data referencing itself contravariantly is invariant
+    val negRec = "data NegRec[T] = C(f: (NegRec[T]) -> int, v: T)\n" +
+        "val r: NegRec[int] = C({ x -> 1 }, 5)\n" +
+        "val bad: NegRec[int | string] = r\n"
+    assertEqual(
+        compileErrors(negRec),
+        "[TYPE_MISMATCH] Expected type is 'C[int | string]' but got 'C[int]' (line 3, col 33)"
+    )
+
+    // Nested contravariant recursive transparent alias makes outer recursive alias invariant
+    val nestedRecAlias = "type Inner[A] = { f: (Inner[A]) -> int, v: A }\n" +
+        "type Outer[T] = { x: Inner[Outer[T]], y: T }\n" +
+        "data Wrap[T] = Has(o: Outer[T]) | Empty\n" +
+        "val w: Wrap[int] = Empty\n" +
+        "val bad: Empty[int | string] = w as Empty[int]\n"
+    assertEqual(
+        compileErrors(nestedRecAlias),
+        "[TYPE_MISMATCH] Expected type is 'Empty[int | string]' but got 'Empty[int]' (line 5, col 34)"
+    )
+}
+
+// --- Unannotated construction inference & value restriction ---
+
+test("unannotated constructor call is monomorphic and binds on first typed use") {
+    // Top-level monomorphic
+    val topMono = "data Ph[T](n: int)\nval ph = Ph(1)\nval a: Ph[int] = ph\nval b: Ph[string] = ph\n"
+    assertEqual(
+        compileErrors(topMono),
+        "[TYPE_MISMATCH] Expected type is 'Ph[string]' but got 'Ph[int]' (line 4, col 21)"
+    )
+
+    // Inside fn body monomorphic
+    val fnMono = "data Ph[T](n: int)\nfn test(): int {\n    val ph = Ph(1)\n    val a: Ph[int] = ph\n    val b: Ph[string] = ph\n    a.n\n}\n"
+    assertEqual(
+        compileErrors(fnMono),
+        "[TYPE_MISMATCH] Expected type is 'Ph[string]' but got 'Ph[int]' (line 5, col 25)"
+    )
+
+    // Top-level binding shared into a fn body
+    val sharedMono = "data Ph[T](n: int)\nval ph = Ph(1)\nval a: Ph[int] = ph\nfn bad(): Ph[string] { ph }\n"
+    assertTrue(startsWithMismatch(compileErrors(sharedMono)))
+
+    // Generic helper accepts unconstrained Ph(42)
+    val helper = "data Ph[T](n: int)\nfn rawId[T](p: Ph[T]): int { p.n }\nprintln(rawId(Ph(42)))\n"
+    assertEqual(runCaptured(helper), "42\n")
+}
+
+test("unannotated nullary variant remains polymorphic like Nil") {
+    val src = "data P[T] = Q | R\n" +
+        "val p = Q\n" +
+        "val a: P[int] = p\n" +
+        "val b: P[string] = p\n" +
+        "println(a is Q[int])\n" +
+        "println(b is Q[string])\n"
+    assertEqual(runCaptured(src), "true\ntrue\n")
+}
+
+test("structural upcasting from generic data variant to plain record still works") {
+    val src = "data Ph[T](n: int)\n" +
+        "fn readN(r: { n: int }): int { r.n }\n" +
+        "val ph: Ph[string] = Ph(9)\n" +
+        "println(readN(ph))\n" +
+        "println(readN(Ph(3)))\n"
+    assertEqual(runCaptured(src), "9\n3\n")
+}
+
+// --- Cross-package serialization (.chim / _types / _package) ---
+
+test("cross-package generic data preserves type arguments and variance") {
+    withinLimits(30) {
+        loadPackage(
+            "package t136/defs\n" +
+            "data pub Ph[T](n: int)\n" +
+            "data pub P[T] = pub Q | pub R\n" +
+            "data pub Res[T] = pub Ok(v: T) | pub Err(msg: string)\n" +
+            "data pub Consumer[T](f: (T) -> int)\n" +
+            "data pub List[T] = pub Cons(head: T, tail: List[T]) | pub Nil\n" +
+            "pub val phStr: Ph[string] = Ph(10)\n" +
+            "pub val errStr: Err[string] = (Err(\"no\") as Err[string])\n"
+        )
+        // Imported phantom Ph[string] rejected as Ph[int] and Ph[string | int]
+        assertEqual(
+            compileErrors("package t136/u1\nimport t136/defs { Ph, phStr }\nval x: Ph[int] = phStr\n"),
+            "[TYPE_MISMATCH] Expected type is 'Ph[int]' but got 'Ph[string]' (line 3, col 18)"
+        )
+        assertEqual(
+            compileErrors("package t136/u2\nimport t136/defs { Ph, phStr }\nval x: Ph[string | int] = phStr\n"),
+            "[TYPE_MISMATCH] Expected type is 'Ph[string | int]' but got 'Ph[string]' (line 3, col 27)"
+        )
+        // Imported multi-constructor phantom P[T] = Q | R
+        assertTrue(startsWithMismatch(compileErrors(
+            "package t136/u3\nimport t136/defs { P, Q }\nval p: P[string] = Q\nval x: P[int] = p\n"
+        )))
+        // Imported nullary Q stays polymorphic
+        assertEqual(
+            runCaptured("package t136/u4\nimport t136/defs { P, Q }\nval p = Q\nval a: P[int] = p\nval b: P[string] = p\nprintln(a is Q[int])\n"),
+            "true\n"
+        )
+        // Imported Err[string] rejected as Err[int] and Res[int], accepted as Res[string | int]
+        assertEqual(
+            compileErrors("package t136/u5\nimport t136/defs { Err, errStr }\nval e: Err[int] = errStr\n"),
+            "[TYPE_MISMATCH] Expected type is 'Err[int]' but got 'Err[string]' (line 3, col 19)"
+        )
+        assertTrue(startsWithMismatch(compileErrors(
+            "package t136/u6\nimport t136/defs { Res, errStr }\nval r: Res[int] = errStr\n"
+        )))
+        assertEqual(
+            runCaptured("package t136/u7\nimport t136/defs { Res, Err, errStr }\nval r: Res[string | int] = errStr\nif r is Err[string | int] { println(r.msg) }\n"),
+            "no\n"
+        )
+        // Imported contravariant Consumer[T]
+        assertEqual(
+            runCaptured("package t136/u8\nimport t136/defs { Consumer }\nval c: Consumer[int | string] = Consumer({ x: int | string -> if x is int { x } else { 0 } })\nval ci: Consumer[int] = c\nprintln(ci.f(7))\n"),
+            "7\n"
+        )
+        assertEqual(
+            compileErrors("package t136/u9\nimport t136/defs { Consumer }\nval ci: Consumer[int] = Consumer({ x: int -> x })\nval cw: Consumer[int | string] = ci\n"),
+            "[TYPE_MISMATCH] Expected type is 'Consumer[int | string]' but got 'Consumer[int]' (line 4, col 34)"
+        )
+        // Imported recursive List[T] covariance
+        assertEqual(
+            runCaptured("package t136/u10\nimport t136/defs { List, Cons, Nil }\nval l: List[int] = Cons(1, Nil)\nval w: List[int | string] = l\nif w is Cons[int | string] { println(w.head) }\n"),
+            "1\n"
+        )
+        // Same-named variants and record aliases from two packages inside generic data
+        // expand record aliases or qualify inner variants instead of printing identically.
+        loadPackage("package t136/p1\ndata pub Foo(x: int)\ndata pub Box[T](v: T)\ntype Rec = { a: int }\ntype Wide = { a: int, b: string }\n")
+        loadPackage("package t136/p2\ndata pub Foo(x: int)\ndata pub Box[T](v: T)\ntype Rec = { b: string }\ntype Wide = { a: int }\n")
+        assertEqual(
+            compileErrors(
+                "package t136/u11\n" +
+                "import t136/p1 { Foo as Foo1 }\n" +
+                "import t136/p2 { Foo as Foo2 }\n" +
+                "data Box[T](v: T)\n" +
+                "val a: Box[Foo1] = Box(Foo1(1))\n" +
+                "val b: Box[Foo2] = a\n"
+            ),
+            "[TYPE_MISMATCH] Expected type is 'Box[t136/p2.Foo]' but got 'Box[t136/p1.Foo]' (line 6, col 20)"
+        )
+        assertEqual(
+            compileErrors(
+                "package t136/u12\n" +
+                "import t136/p1 { Rec as Rec1 }\n" +
+                "import t136/p2 { Rec as Rec2 }\n" +
+                "data Ph[T](n: int)\n" +
+                "val a: Ph[Rec1] = Ph(1)\n" +
+                "val b: Ph[Rec2] = a\n"
+            ),
+            "[TYPE_MISMATCH] Expected type is 'Ph[{ b: string }]' but got 'Ph[{ a: int }]' (line 6, col 19)"
+        )
+        assertEqual(
+            compileErrors(
+                "package t136/u13\n" +
+                "import t136/p1 { Wide as Wide1 }\n" +
+                "import t136/p2 { Wide as Wide2 }\n" +
+                "data Ph[T](n: int)\n" +
+                "val a: Ph[Wide1] = Ph(1)\n" +
+                "val b: Ph[Wide2] = a\n"
+            ),
+            "[TYPE_MISMATCH] Expected type is 'Ph[{ a: int }]' but got 'Ph[{ a: int, b: string }]' (line 6, col 20)"
+        )
+        // Colliding cross-package variant stays qualified even when a sibling type arg widens
+        assertEqual(
+            compileErrors(
+                "package t136/u14\n" +
+                "import t136/p1 { Foo as Foo1 }\n" +
+                "import t136/p2 { Foo as Foo2 }\n" +
+                "data PairBox[A, B](a: A, b: B)\n" +
+                "val a: PairBox[Foo1, int] = PairBox(Foo1(1), 2)\n" +
+                "val b: PairBox[Foo2, int | string] = a\n"
+            ),
+            "[TYPE_MISMATCH] Expected type is 'PairBox[t136/p2.Foo, int | string]' but got 'PairBox[t136/p1.Foo, int]' (line 6, col 38)"
+        )
+        // Explicit return preserves package qualification when cross-package generic data also differs in type args
+        assertEqual(
+            compileErrors(
+                "package t136/u15\n" +
+                "import t136/p1 { Box as Box1 }\n" +
+                "import t136/p2 { Box as Box2 }\n" +
+                "fn f(a: Box1[int]): Box2[string] { return a }\n"
+            ),
+            "[TYPE_MISMATCH] Expected type is 't136/p2.Box[string]' but got 't136/p1.Box[int]' (line 4, col 36)"
+        )
+        // Variant and record alias sharing a bare name across packages are disambiguated
+        loadPackage("package t136/p3\ntype Foo = { x: int }\n")
+        assertEqual(
+            compileErrors(
+                "package t136/u16\n" +
+                "import t136/p1 { Foo as FooVar }\n" +
+                "import t136/p3 { Foo as FooRec }\n" +
+                "data Ph[T](n: int)\n" +
+                "val a: Ph[FooVar] = Ph(1)\n" +
+                "val b: Ph[FooRec] = a\n"
+            ),
+            "[TYPE_MISMATCH] Expected type is 'Ph[{ x: int }]' but got 'Ph[Foo]' (line 6, col 21)"
+        )
+        assertEqual(
+            compileErrors(
+                "package t136/u17\n" +
+                "import t136/p1 { Foo as FooVar }\n" +
+                "import t136/p3 { Foo as FooRec }\n" +
+                "data PairBox[A, B](a: A, b: B)\n" +
+                "val a: PairBox[FooRec, int] = PairBox({ x: 1 }, 2)\n" +
+                "val b: PairBox[FooVar, int | string] = a\n"
+            ),
+            "[TYPE_MISMATCH] Expected type is 'PairBox[Foo, int | string]' but got 'PairBox[{ x: int }, int]' (line 6, col 40)"
+        )
+    }
+}
+
+// --- Unused type parameters on transparent `type` aliases ---
+
+fn unusedParamError(aliasName: string, paramName: string, line: int, col: int): string {
+    "[UNUSED_TYPE_PARAMETER] Type parameter '$paramName' is not used in type alias '$aliasName' (line $line, col $col)"
+}
+
+test("transparent type alias rejects unused type parameters") {
+    assertEqual(
+        compileErrors("type Tag[T] = int\n"),
+        unusedParamError("Tag", "T", 1, 10)
+    )
+    assertEqual(
+        compileErrors("type Partial[A, B] = { a: A }\n"),
+        unusedParamError("Partial", "B", 1, 17)
+    )
+    assertEqual(
+        compileErrors("type Both[A, B] = int\n"),
+        "${unusedParamError("Both", "A", 1, 11)} | ${unusedParamError("Both", "B", 1, 14)}"
+    )
+}
+
+test("recursive transparent type alias rejects parameter used only in self-reference") {
+    assertEqual(
+        compileErrors("type Rec[T] = { v: int, next: Rec[T] | unit }\n"),
+        unusedParamError("Rec", "T", 1, 10)
+    )
+    assertEqual(
+        compileErrors("type Rec2[A, B] = { v: A, next: Rec2[A, B] | unit }\n"),
+        unusedParamError("Rec2", "B", 1, 14)
+    )
+    assertEqual(
+        compileErrors("type Self[T] = Self[T]\n"),
+        unusedParamError("Self", "T", 1, 11)
+    )
+}
+
+test("transparent type alias referencing a phantom data type remains valid and checks arguments") {
+    val decl = "data Ph[T](n: int)\ntype Alias[T] = Ph[T]\n"
+    assertEqual(
+        runCaptured("${decl}val a: Alias[int] = Ph(5)\nprintln(a.n)\n"),
+        "5\n"
+    )
+    assertEqual(
+        compileErrors("${decl}val a: Alias[string] = Ph(5)\nval b: Alias[int] = a\n"),
+        "[TYPE_MISMATCH] Expected type is 'Ph[int]' but got 'Ph[string]' (line 4, col 21)"
+    )
+
+    val recPh = "data Ph[T](n: int)\ntype RecPh[T] = { p: Ph[T], next: RecPh[T] | unit }\n" +
+        "val r: RecPh[int] = { p: Ph(7), next: unit }\nprintln(r.p.n)\n"
+    assertEqual(runCaptured(recPh), "7\n")
+
+    // Concrete alias over generic data does not leak its name into variant mismatch diagnostics
+    val concreteAlias = "data Ph[T](n: int)\ntype IntPh = Ph[int]\n" +
+        "fn f(p: Ph[string]): Ph[int] { return p }\n"
+    assertEqual(
+        compileErrors(concreteAlias),
+        "[TYPE_MISMATCH] Expected type is 'Ph[int]' but got 'Ph[string]' (line 3, col 32)"
+    )
+
+    // Generic transparent alias wrapping stdlib Map[K, V] remains valid
+    val strMap = "import std/lang.map { Map, emptyMap }\n" +
+        "type StrMap[V] = Map[string, V]\n" +
+        "val m: StrMap[int] = emptyMap()\n" +
+        "println(m.size())\n"
+    assertEqual(runCaptured(strMap), "0\n")
+
+    // Alias named `array` referencing built-in `array[T]` uses T (not a self-reference)
+    assertEqual(compileErrors("type array[T] = { items: array[T] }\n"), "compiled")
+    assertEqual(
+        compileErrors("type array[T] = { items: array[int] }\n"),
+        unusedParamError("array", "T", 1, 12)
+    )
+}
+
+test("unused type parameter rejection does not cascade to uses or failed RHS types") {
+    assertEqual(
+        compileErrors("type Tag[T] = int\nval x: Tag[string] = 1\n"),
+        unusedParamError("Tag", "T", 1, 10)
+    )
+    assertEqual(
+        compileErrors("type Bad[T] = NoSuch[T]\n"),
+        "[UNKNOWN_TYPE] Unknown type 'NoSuch' (line 1, col 15)"
+    )
+    assertEqual(
+        compileErrors("import no/such { NoSuch }\ntype Bad[T] = NoSuch[T]\n"),
+        "[PACKAGE_NOT_FOUND] Package 'no/such' was not found (line 1, col 1)"
+    )
+    assertEqual(
+        compileErrors("type A[T] = int\ntype B[T] = A[T]\n"),
+        unusedParamError("A", "T", 1, 8)
+    )
+    assertEqual(
+        compileErrors("type A[T] = NoSuch[T]\ntype B[T] = A[T]\n"),
+        "[UNKNOWN_TYPE] Unknown type 'NoSuch' (line 1, col 13)"
+    )
+    assertEqual(
+        compileErrors("type A[T] = int\ntype B[T] = A[T]\ntype C[T] = B[T]\n"),
+        unusedParamError("A", "T", 1, 8)
+    )
+    // A type parameter shadowing an earlier failed type name does not poison the alias
+    assertEqual(
+        compileErrors("type T[X] = int\ntype Good[T] = { x: T }\ntype Use = Good\n"),
+        "${unusedParamError("T", "X", 1, 8)} | [TYPE_ARITY_ERROR] Type 'Good' expects 1 type argument, but got 0 (line 3, col 12)"
+    )
+}
+
+summary()

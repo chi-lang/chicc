@@ -41,6 +41,10 @@ type Type = {
     defaults: int,
     // Record fields — each element is { name: string, fieldType: Type }
     fields: array[{ name: string, fieldType: Type }],
+    // Variant type arguments and their per-parameter variances ("covariant",
+    // "contravariant", "invariant"); empty for plain records and non-generic data.
+    typeArgs: array[Type],
+    variances: array[string],
     // Sum fields
     lhs: Type | unit,
     rhs: Type | unit,
@@ -62,56 +66,70 @@ type RecordField = { name: string, fieldType: Type }
 // Constructors
 pub fn primitiveType(ids: array[TypeId]): Type {
     { tag: "primitive", ids: ids, types: [], typeParams: [], defaults: 0,
-      fields: [], lhs: unit, rhs: unit, elementType: unit,
+      fields: [], typeArgs: [], variances: [], lhs: unit, rhs: unit, elementType: unit,
       name: "", level: 0, variable: unit, innerType: unit, body: unit }
 }
 
 pub fn functionType(paramAndReturn: array[Type], tps: array[string], defs: int): Type {
     { tag: "fn", ids: [], types: paramAndReturn, typeParams: tps, defaults: defs,
-      fields: [], lhs: unit, rhs: unit, elementType: unit,
+      fields: [], typeArgs: [], variances: [], lhs: unit, rhs: unit, elementType: unit,
       name: "", level: 0, variable: unit, innerType: unit, body: unit }
 }
 
 pub fn recordType(ids: array[TypeId], flds: array[RecordField], tps: array[string]): Type {
     { tag: "record", ids: ids, types: [], typeParams: tps, defaults: 0,
-      fields: flds, lhs: unit, rhs: unit, elementType: unit,
+      fields: flds, typeArgs: [], variances: [], lhs: unit, rhs: unit, elementType: unit,
       name: "", level: 0, variable: unit, innerType: unit, body: unit }
 }
 
-// A record with `t`'s identity (ids, type parameters, variant name) and new fields.
-pub fn rebuildRecord(t: Type, flds: array[RecordField]): Type {
+// Variance tags stored on generic `data` variant records.
+pub val varCovariant = "covariant"
+pub val varContravariant = "contravariant"
+pub val varInvariant = "invariant"
+
+// A record with `t`'s identity (ids, type parameters, variant name, variances)
+// and new fields and type arguments.
+pub fn rebuildRecordWithArgs(t: Type, flds: array[RecordField], args: array[Type]): Type {
     val result = recordType(t.ids, flds, t.typeParams)
     result.name = t.name
+    result.typeArgs = args
+    result.variances = t.variances
     result
+}
+
+// A record with `t`'s identity (ids, type parameters, variant name, type
+// arguments and variances) and new fields.
+pub fn rebuildRecord(t: Type, flds: array[RecordField]): Type {
+    rebuildRecordWithArgs(t, flds, t.typeArgs)
 }
 
 pub fn sumType(ids: array[TypeId], l: Type, r: Type, tps: array[string]): Type {
     { tag: "sum", ids: ids, types: [], typeParams: tps, defaults: 0,
-      fields: [], lhs: l, rhs: r, elementType: unit,
+      fields: [], typeArgs: [], variances: [], lhs: l, rhs: r, elementType: unit,
       name: "", level: 0, variable: unit, innerType: unit, body: unit }
 }
 
 pub fn arrayType(elem: Type, tps: array[string]): Type {
     { tag: "array", ids: [arrayTypeId], types: [], typeParams: tps, defaults: 0,
-      fields: [], lhs: unit, rhs: unit, elementType: elem,
+      fields: [], typeArgs: [], variances: [], lhs: unit, rhs: unit, elementType: elem,
       name: "", level: 0, variable: unit, innerType: unit, body: unit }
 }
 
 pub fn variableType(n: string, lvl: int): Type {
     { tag: "var", ids: [], types: [], typeParams: [], defaults: 0,
-      fields: [], lhs: unit, rhs: unit, elementType: unit,
+      fields: [], typeArgs: [], variances: [], lhs: unit, rhs: unit, elementType: unit,
       name: n, level: lvl, variable: unit, innerType: unit, body: unit }
 }
 
 pub fn recursiveType(v: Type, inner: Type): Type {
     { tag: "recursive", ids: [], types: [], typeParams: [], defaults: 0,
-      fields: [], lhs: unit, rhs: unit, elementType: unit,
+      fields: [], typeArgs: [], variances: [], lhs: unit, rhs: unit, elementType: unit,
       name: "", level: 0, variable: v, innerType: inner, body: unit }
 }
 
 pub fn polyType(lvl: int, b: Type): Type {
     { tag: "poly", ids: [], types: [], typeParams: [], defaults: 0,
-      fields: [], lhs: unit, rhs: unit, elementType: unit,
+      fields: [], typeArgs: [], variances: [], lhs: unit, rhs: unit, elementType: unit,
       name: "", level: lvl, variable: unit, innerType: unit, body: b }
 }
 
@@ -235,6 +253,16 @@ pub fn typeEquals(a: Type, b: Type): bool {
     } else if tagA == "record" {
         if a.name != b.name { return false }
         if a.name != "" && variantKey(a) != variantKey(b) { return false }
+        val aArgs = a.typeArgs
+        val bArgs = b.typeArgs
+        val aArgLen = aArgs.size()
+        val bArgLen = bArgs.size()
+        if aArgLen != bArgLen { return false }
+        var ai = 1
+        while ai <= aArgLen {
+            if aArgs[ai].typeEquals(bArgs[ai]) == false { return false }
+            ai = ai + 1
+        }
         val aFields = a.fields
         val bFields = b.fields
         val aLen = aFields.size()
@@ -307,6 +335,13 @@ pub fn typeChildren(t: Type): array[any] {
             result.push(ft)
             i = i + 1
         }
+        val args = t.typeArgs
+        val argCount = args.size()
+        var ai = 1
+        while ai <= argCount {
+            result.push(args[ai])
+            ai = ai + 1
+        }
         result
     } else if tag == "sum" {
         val lhs = t.lhs as Type
@@ -339,33 +374,113 @@ pub fn typeChildren(t: Type): array[any] {
     }
 }
 
-// A type written the way it appears in Chi source. `byName` writes a named
-// record (type alias, variant) as its name.
-fn typeText(t: Type, byName: bool): string {
+fn formatTypeArgs(base: string, args: array[string]): string {
+    if args.size() > 0 {
+        "$base[${args.joinToStringWithSeparator(", ")}]"
+    } else {
+        base
+    }
+}
+
+type CollisionSets = {
+    seenVariantKey: Map[string, string],
+    qualifyNames: Map[string, bool],
+    seenAliasType: Map[string, Type],
+    expandNames: Map[string, bool]
+}
+
+// Collects bare variant names that refer to more than one `variantKey`, and
+// bare record-alias names that refer to non-equal record types, so a pair
+// formatter can qualify or expand only the colliding names.
+fn collectNameCollisions(t: Type, sets: CollisionSets) {
+    val tag = t.tag
+    if tag == "record" {
+        if t.name != "" {
+            val vk = variantKey(t)
+            val prev: any = sets.seenVariantKey.get(t.name)
+            if prev == unit {
+                sets.seenVariantKey.put(t.name, vk)
+            } else if (prev as string) != vk {
+                sets.qualifyNames.put(t.name, true)
+            }
+            if sets.seenAliasType.has(t.name) {
+                sets.expandNames.put(t.name, true)
+            }
+            for a in t.typeArgs { collectNameCollisions(a, sets) }
+        } else {
+            if t.ids.size() > 0 {
+                val aname = t.ids[1].name
+                val prev: any = sets.seenAliasType.get(aname)
+                if prev == unit {
+                    sets.seenAliasType.put(aname, t)
+                } else if (prev as Type).typeEquals(t) == false {
+                    sets.expandNames.put(aname, true)
+                }
+                if sets.seenVariantKey.has(aname) {
+                    sets.expandNames.put(aname, true)
+                }
+            }
+            for f in t.fields { collectNameCollisions(f.fieldType, sets) }
+        }
+    } else if tag == "array" {
+        collectNameCollisions(t.elementType as Type, sets)
+    } else if tag == "fn" {
+        for p in t.types { collectNameCollisions(p, sets) }
+    } else if tag == "sum" {
+        collectNameCollisions(t.lhs as Type, sets)
+        collectNameCollisions(t.rhs as Type, sets)
+    } else if tag == "recursive" {
+        collectNameCollisions(t.innerType as Type, sets)
+    } else if tag == "poly" {
+        collectNameCollisions(t.body as Type, sets)
+    }
+}
+
+// Recursive type-alias binders are stored as `mod::pkg::Name` at level -1;
+// show only the Chi type name in user-facing diagnostics.
+fn displayVarName(t: Type): string {
+    if t.level < 0 {
+        val parts = t.name.split("::")
+        if parts.size() >= 3 {
+            return parts[parts.size()]
+        }
+    }
+    t.name
+}
+
+// A type written the way it appears in Chi source. `byName` writes named
+// records (type aliases, variants) by name; `expandNames` lists record-alias
+// names to expand to their fields; `qualifyNames` lists variant names to print
+// with their package-qualified `variantKey`.
+fn typeTextWith(t: Type, byName: bool, expandNames: any, qualifyNames: any): string {
     val tag = t.tag
     if tag == "primitive" {
         t.ids[1].name
     } else if tag == "record" {
-        if byName && t.ids.size() > 0 {
+        if byName && t.name != "" {
+            val qualify = qualifyNames != unit && (qualifyNames as Map[string, bool]).has(t.name)
+            val base = if qualify { variantKey(t) } else { t.name }
+            formatTypeArgs(base, t.typeArgs.map { a -> typeTextWith(a, byName, expandNames, qualifyNames) })
+        } else if byName && t.ids.size() > 0 && (expandNames == unit || (expandNames as Map[string, bool]).has(t.ids[1].name) == false) {
             t.ids[1].name
         } else {
-            val fields = t.fields.map { f -> "${f.name}: ${typeText(f.fieldType, byName)}" }
+            val fields = t.fields.map { f -> "${f.name}: ${typeTextWith(f.fieldType, byName, expandNames, qualifyNames)}" }
             if fields.isEmpty() { "{}" } else { "{ ${fields.joinToStringWithSeparator(", ")} }" }
         }
     } else if tag == "array" {
-        "array[${typeText(t.elementType as Type, byName)}]"
+        "array[${typeTextWith(t.elementType as Type, byName, expandNames, qualifyNames)}]"
     } else if tag == "fn" {
-        val params = t.types.map { p -> typeText(p, byName) }
+        val params = t.types.map { p -> typeTextWith(p, byName, expandNames, qualifyNames) }
         val returnType = params.pop()
         "(${params.joinToStringWithSeparator(", ")}) -> $returnType"
     } else if tag == "sum" {
-        "${typeText(t.lhs as Type, byName)} | ${typeText(t.rhs as Type, byName)}"
+        "${typeTextWith(t.lhs as Type, byName, expandNames, qualifyNames)} | ${typeTextWith(t.rhs as Type, byName, expandNames, qualifyNames)}"
     } else if tag == "var" {
-        t.name
+        if byName { displayVarName(t) } else { t.name }
     } else if tag == "recursive" {
-        typeText(t.innerType as Type, byName)
+        typeTextWith(t.innerType as Type, byName, expandNames, qualifyNames)
     } else if tag == "poly" {
-        typeText(t.body as Type, byName)
+        typeTextWith(t.body as Type, byName, expandNames, qualifyNames)
     } else {
         tag
     }
@@ -373,11 +488,36 @@ fn typeText(t: Type, byName: bool): string {
 
 // For diagnostics.
 pub fn typeToString(t: Type): string {
-    typeText(t, false)
+    typeTextWith(t, false, unit, unit)
 }
 
 pub fn typeToStringByName(t: Type): string {
-    typeText(t, true)
+    typeTextWith(t, true, unit, unit)
+}
+
+// Formats a variant record as its name (or package-qualified `variantKey`)
+// plus `[arg1, arg2]` when it carries type arguments.
+pub fn formatVariantType(t: Type, qualified: bool): string {
+    val base = if qualified { variantKey(t) } else { t.name }
+    formatTypeArgs(base, t.typeArgs.map { a -> typeTextWith(a, true, unit, unit) })
+}
+
+// Formats a mismatched `(exp, act)` pair by name while qualifying any variant
+// name that maps to distinct packages and expanding any record-alias name that
+// maps to distinct structures.
+pub fn formatTypePair(exp: Type, act: Type): { expected: string, actual: string } {
+    val sets: CollisionSets = {
+        seenVariantKey: emptyMap(),
+        qualifyNames: emptyMap(),
+        seenAliasType: emptyMap(),
+        expandNames: emptyMap()
+    }
+    collectNameCollisions(exp, sets)
+    collectNameCollisions(act, sets)
+    {
+        expected: typeTextWith(exp, true, sets.expandNames, sets.qualifyNames),
+        actual: typeTextWith(act, true, sets.expandNames, sets.qualifyNames)
+    }
 }
 
 // 8. Flatten nested sums into an array of leaf types (declared before sumCreate and occursInExcludingSumBranches)
@@ -525,7 +665,8 @@ pub fn replaceVariable(t: Type, toReplace: Type, substitution: Type): Type {
             newFields.push(newField)
             i = i + 1
         }
-        result = rebuildRecord(t, newFields as array[RecordField])
+        val newArgs = t.typeArgs.map { a -> a.replaceVariable(toReplace, substitution) }
+        result = rebuildRecordWithArgs(t, newFields as array[RecordField], newArgs)
     } else if tag == "sum" {
         val lhs = t.lhs as Type
         val rhs = t.rhs as Type
@@ -617,8 +758,21 @@ fn bulkReplace(t: Type, lookup: Map[string, Type], memo: Map[any, Type], resubst
             }
             fi = fi + 1
         }
+        val args = t.typeArgs
+        val argLen = args.size()
+        val newArgs: array[Type] = []
+        var ai = 1
+        while ai <= argLen {
+            val arg = args[ai]
+            val replaced = bulkReplace(arg, lookup, memo, resubstitute)
+            if replaced != arg {
+                changed = true
+            }
+            newArgs.push(replaced)
+            ai = ai + 1
+        }
         if changed {
-            result = rebuildRecord(t, newFields as array[RecordField])
+            result = rebuildRecordWithArgs(t, newFields as array[RecordField], newArgs)
         }
     } else if tag == "sum" {
         val lhs = t.lhs as Type
@@ -796,7 +950,8 @@ fn instantiateInner(t: Type, startingLevel: int, targetLevel: int, freshVar: (in
             newFields.push(newField)
             i = i + 1
         }
-        result = rebuildRecord(t, newFields as array[RecordField])
+        val newArgs = t.typeArgs.map { a -> instantiateInner(a, startingLevel, targetLevel, freshVar) }
+        result = rebuildRecordWithArgs(t, newFields as array[RecordField], newArgs)
     } else if tag == "sum" {
         val lhs = t.lhs as Type
         val rhs = t.rhs as Type

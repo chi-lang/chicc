@@ -273,7 +273,7 @@ test("a returned value of the wrong data type names both data types") {
 test("a returned instance of a generic data type names the differing type arguments") {
     withinLimits(30) {
         val src = "package t133/badgenret\ndata Opt[T] = Some(v: T) | None\nfn f(): Opt[int] { return Some(\"s\") }\n"
-        assertEqual(compileErrors(src), "[TYPE_MISMATCH] Expected type is 'int' but got 'string' (line 3, col 20)")
+        assertEqual(compileErrors(src), "[TYPE_MISMATCH] Expected type is 'Some[int] | None[int]' but got 'Some[string] | None[string]' (line 3, col 20)")
     }
 }
 

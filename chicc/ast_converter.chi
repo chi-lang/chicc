@@ -4,7 +4,7 @@ import std/lang.map { Map, emptyMap }
 import std/math { finf }
 import chicc/source { Section, sectionCodePoint }
 import chicc/messages { unboundNameError, nonUniformDataReference }
-import chicc/types { Type, TypeId, RecordField, rebuildRecord, tAny, tUnit, tBool, tInt, tFloat, tString, variableType, functionType, recordType, sumType, arrayType, recursiveType, polyType, occursIn, newTypeId, variantNameOf, sumListTypes }
+import chicc/types { Type, TypeId, RecordField, rebuildRecordWithArgs, varCovariant, varContravariant, varInvariant, tAny, tUnit, tBool, tInt, tFloat, tString, variableType, functionType, recordType, sumType, arrayType, recursiveType, polyType, occursIn, newTypeId, variantNameOf, sumListTypes }
 import chicc/ast { Expr, Target, FnParam, HandleCase, ExprField, localTarget, localTargetWithMutability, packageTarget, packageTargetWithMutability, setExprType, atomExpr, interpolatedStringExpr, createRecordExpr, createVariantExpr, createArrayExpr, variableAccessExpr, fieldAccessExpr, fieldAssignmentExpr, variableAssignmentExpr, declarationExpr, fnExpr, blockExpr, fnCallExpr, ifElseExpr, infixOpExpr, prefixOpExpr, castExpr_, annotationExpr, whileLoopExpr, forLoopExpr, breakExpr, continueExpr, indexOpExpr, indexedAssignmentExpr, isExpr, effectDefinitionExpr, handleExpr, returnExpr, newHandleCase, newExprField, newFnParam }
 import chicc/parse_ast { ParseAst, ParseProgram, ParseTypeAlias, ParseVariantTypeDefinition, VariantConstructor, namedFnRunEnd, paArguments, paArrayValues, paBody, paBoolValue, paCallee, paCondition, paEffectCases, paElseBody, paElseCase, paFloatValue, paForBody, paForInit, paForState, paForVars, paFormalArguments, paFuncBody, paHandleBody, paIndexExpr, paIndexValue, paInterpValue, paIsMutable, paIsPublic, paIterable, paLeft, paLongValue, paLoopBody, paMemberName, paMemberSection, paName, paOp, paOpTemplate, paParts, paReceiver, paReceiverName, paRecordFields, paReturnTypeRef, paReturnValue, paRight, paSection, paStringValue, paSymbolName, paTag, paThenBody, paTypeParameters, paTypeRef, paValue, paVariable, paVariableName, paWhenCases }
 import chicc/symbols { FnSymbolTable, Symbol, newFnSymbolTable, fstAddLocal, fstAddArgument, fstGet, fstRemove, newSymbol, ctGetLocalSymbol, ctDefineSymbol, ctRemoveSymbol, ctGetAliasedPackage, lookupLoadedPublicSymbol, CompileTables, TypeTable, resolveType, arrayContains }
@@ -83,7 +83,8 @@ fn closeVariantType(t: Type, placeholders: array[Type], definitions: array[Type]
             fields.push({ name: field.name, fieldType: fieldType })
             i = i + 1
         }
-        rebuildRecord(t, fields as array[RecordField])
+        val args = t.typeArgs.map { a -> closeVariantType(a, placeholders, definitions, stack) }
+        rebuildRecordWithArgs(t, fields as array[RecordField], args)
     } else if t.tag == "sum" {
         sumType(t.ids, closeVariantType(t.lhs as Type, placeholders, definitions, stack), closeVariantType(t.rhs as Type, placeholders, definitions, stack), t.typeParams)
     } else if t.tag == "array" {
@@ -1068,6 +1069,192 @@ fn refersUniformly(ref: any, ownNames: array[string], tpNames: array[string]): b
     true
 }
 
+// Polarities for variance inference.
+val polCovariant = 1
+val polContravariant = 0 - 1
+val polInvariant = 0
+
+type VarianceContext = {
+    tpNames: array[string],
+    placeholders: array[Type],
+    usedCov: array[bool],
+    usedContra: array[bool],
+    selfContraOrInv: bool
+}
+
+fn flipPolarity(pol: int): int {
+    0 - pol
+}
+
+fn combinePolarity(outer: int, inner: int): int {
+    if outer == polInvariant || inner == polInvariant { polInvariant } else { outer * inner }
+}
+
+fn varianceToPolarity(v: string): int {
+    if v == varCovariant { polCovariant }
+    else if v == varContravariant { polContravariant }
+    else { polInvariant }
+}
+
+fn sameVar(a: Type, b: Type): bool {
+    a.name == b.name && a.level == b.level
+}
+
+// Visits the immediate child types of compound `t` with their adjusted
+// polarities. When `walkGenericFields` is false, a generic variant record is
+// walked through its `typeArgs` (using its inferred `variances`) only.
+fn walkChildrenWithPolarity(t: Type, pol: int, walkGenericFields: bool, visit: (Type, int) -> unit) {
+    val tag = t.tag
+    if tag == "fn" {
+        val types = t.types
+        val last = types.size()
+        var i = 1
+        while i <= last {
+            val childPol = if i == last { pol } else { flipPolarity(pol) }
+            visit(types[i], childPol)
+            i = i + 1
+        }
+    } else if tag == "array" {
+        visit(t.elementType as Type, pol)
+    } else if tag == "sum" {
+        visit(t.lhs as Type, pol)
+        visit(t.rhs as Type, pol)
+    } else if tag == "record" {
+        var ai = 1
+        while ai <= t.typeArgs.size() {
+            val argPol = combinePolarity(pol, varianceToPolarity(t.variances[ai]))
+            visit(t.typeArgs[ai], argPol)
+            ai = ai + 1
+        }
+        if walkGenericFields || t.typeArgs.size() == 0 {
+            var fi = 1
+            while fi <= t.fields.size() {
+                visit(t.fields[fi].fieldType, pol)
+                fi = fi + 1
+            }
+        }
+    } else if tag == "poly" {
+        visit(t.body as Type, pol)
+    }
+}
+
+// Whether `target` (a recursive type's binder) occurs in a contravariant or
+// invariant position inside `t`.
+fn varOccursNonCovariantly(target: Type, t: Type, pol: int): bool {
+    var found = false
+    var visit: (Type, int) -> unit = { node: Type, p: int -> unit }
+    visit = { node: Type, p: int ->
+        if found { return unit }
+        val tag = node.tag
+        if tag == "var" {
+            if sameVar(node, target) && p != polCovariant { found = true }
+        } else if tag == "recursive" {
+            val innerVar = node.variable as Type
+            if !sameVar(innerVar, target) {
+                val innerBody = node.innerType as Type
+                val innerPol = if varOccursNonCovariantly(innerVar, innerBody, polCovariant) { polInvariant } else { p }
+                visit(innerBody, innerPol)
+            }
+        } else {
+            walkChildrenWithPolarity(node, p, true, visit)
+        }
+        unit
+    }
+    visit(t, pol)
+    found
+}
+
+fn collectParamPolarity(t: Type, pol: int, ctx: VarianceContext) {
+    val tag = t.tag
+    if tag == "var" {
+        if t.level == dataTypeParamLevel {
+            var idx = 1
+            while idx <= ctx.tpNames.size() {
+                if ctx.tpNames[idx] == t.name {
+                    if pol == polCovariant {
+                        ctx.usedCov[idx] = true
+                    } else if pol == polContravariant {
+                        ctx.usedContra[idx] = true
+                    } else {
+                        ctx.usedCov[idx] = true
+                        ctx.usedContra[idx] = true
+                    }
+                    return unit
+                }
+                idx = idx + 1
+            }
+        } else if pol != polCovariant {
+            var pi = 1
+            while pi <= ctx.placeholders.size() {
+                if sameVar(t, ctx.placeholders[pi]) {
+                    ctx.selfContraOrInv = true
+                    return unit
+                }
+                pi = pi + 1
+            }
+        }
+    } else if tag == "recursive" {
+        val v = t.variable as Type
+        val inner = t.innerType as Type
+        val innerPol = if varOccursNonCovariantly(v, inner, polCovariant) { polInvariant } else { pol }
+        collectParamPolarity(inner, innerPol, ctx)
+    } else {
+        walkChildrenWithPolarity(t, pol, false) { child: Type, childPol: int ->
+            collectParamPolarity(child, childPol, ctx)
+        }
+    }
+}
+
+// Infers per-parameter variance for a generic `data` declaration across all
+// fields of all its constructors (ADR 0009): covariant if used only in
+// covariant positions, contravariant if used only in contravariant positions,
+// invariant if used in both positions, in an invariant position, or in no
+// field at all (phantom parameter).
+fn inferDataVariances(tpNames: array[string], ctorRecords: array[Type], placeholders: array[Type]): array[string] {
+    val paramCount = tpNames.size()
+    val usedCov: array[bool] = []
+    val usedContra: array[bool] = []
+    var i = 1
+    while i <= paramCount {
+        usedCov.push(false)
+        usedContra.push(false)
+        i = i + 1
+    }
+    val ctx: VarianceContext = {
+        tpNames: tpNames,
+        placeholders: placeholders,
+        usedCov: usedCov,
+        usedContra: usedContra,
+        selfContraOrInv: false
+    }
+    var ci = 1
+    while ci <= ctorRecords.size() {
+        val fields = ctorRecords[ci].fields
+        var fi = 1
+        while fi <= fields.size() {
+            collectParamPolarity(fields[fi].fieldType, polCovariant, ctx)
+            fi = fi + 1
+        }
+        ci = ci + 1
+    }
+    val variances: array[string] = []
+    i = 1
+    while i <= paramCount {
+        val v = if ctx.selfContraOrInv {
+            varInvariant
+        } else if usedCov[i] && !usedContra[i] {
+            varCovariant
+        } else if usedContra[i] && !usedCov[i] {
+            varContravariant
+        } else {
+            varInvariant
+        }
+        variances.push(v)
+        i = i + 1
+    }
+    variances
+}
+
 // Register a `data` declaration's constructor types and sum type into the
 // type table, and materialise one constructor function declaration per variant
 // (a named fn whose body is a createVariantExpr; a variant without fields is a
@@ -1156,6 +1343,24 @@ pub fn lowerVariantType(vdef: any, pkg: any, tables: any): array[Expr] {
         ci = ci + 1
     }
 
+    // Generic data variants carry the parent `data`'s full type-argument list
+    // and inferred per-parameter variances (ADR 0009).
+    val paramTypeArgs: array[Type] = tpNames.map { n -> variableType(n, dataTypeParamLevel) }
+    val dataVariances: array[string] = if tpNames.size() > 0 {
+        inferDataVariances(tpNames, ctorRecords, placeholders)
+    } else {
+        []
+    }
+    if tpNames.size() > 0 {
+        ci = 1
+        while ci <= ctorCount {
+            ctorRecords[ci].typeParams = tpNames
+            ctorRecords[ci].typeArgs = paramTypeArgs
+            ctorRecords[ci].variances = dataVariances
+            ci = ci + 1
+        }
+    }
+
     // Data type: the single record for a one-constructor `data`, else the
     // sum of all constructor records. Raw sumType, NOT sumCreate — sumCreate
     // dedups via typeEquals (which ignores ids) and would collapse two
@@ -1215,6 +1420,10 @@ pub fn lowerVariantType(vdef: any, pkg: any, tables: any): array[Expr] {
         val ctorId = newTypeId(modName, pkgName, ctorName)
         val rec = recordType([ctorId], closedFields as array[RecordField], tpNames)
         rec.name = ctorName
+        if tpNames.size() > 0 {
+            rec.typeArgs = paramTypeArgs
+            rec.variances = dataVariances
+        }
         closedCtorRecords.push(rec)
         if ctorName != typeName {
             val ctorAlias = { typeId: ctorId, aliasType: rec, typeParams: tpNames }
@@ -1368,7 +1577,7 @@ pub fn typeDeclarationNames(d: TypeDeclaration): array[string] {
 }
 
 // Appends every type name `ref` mentions to `out`.
-fn collectTypeRefNames(ref: any, out: array[string]) {
+pub fn collectTypeRefNames(ref: any, out: array[string]) {
     if ref != unit {
         val tag = ref.tag as string
         if tag == "TypeNameRef" || tag == "TypeParameterRef" {
@@ -1383,6 +1592,41 @@ fn collectTypeRefNames(ref: any, out: array[string]) {
             for f in ref.fields as array[any] { collectTypeRefNames(f.typeRef, out) }
         }
     }
+}
+
+// Whether `ref` references `paramName` outside any recursive self-reference
+// to `selfAliasName` (`selfAliasName[...]`).
+pub fn typeRefUsesParam(ref: any, selfAliasName: string, paramName: string): bool {
+    if ref == unit { return false }
+    val tag = ref.tag as string
+    if tag == "TypeNameRef" || tag == "TypeParameterRef" {
+        return (ref.name as string) == paramName
+    }
+    if tag == "TypeConstructorRef" {
+        val base = ref.baseType
+        if base != unit && (base.tag as string) == "TypeNameRef" {
+            val baseName = base.name as string
+            // `array[...]` resolves to the built-in array type before aliases.
+            if baseName == selfAliasName && baseName != "array" && selfAliasName != paramName {
+                return false
+            }
+        }
+        if typeRefUsesParam(base, selfAliasName, paramName) { return true }
+        for a in ref.typeParameters as array[any] {
+            if typeRefUsesParam(a, selfAliasName, paramName) { return true }
+        }
+        return false
+    }
+    if typeRefUsesParam(ref.lhs, selfAliasName, paramName) { return true }
+    if typeRefUsesParam(ref.rhs, selfAliasName, paramName) { return true }
+    if typeRefUsesParam(ref.returnType, selfAliasName, paramName) { return true }
+    for a in ref.argumentTypeRefs as array[any] {
+        if typeRefUsesParam(a, selfAliasName, paramName) { return true }
+    }
+    for f in ref.fields as array[any] {
+        if typeRefUsesParam(f.typeRef, selfAliasName, paramName) { return true }
+    }
+    false
 }
 
 // Tarjan's strongly connected components over declaration indices; `deps[v]`

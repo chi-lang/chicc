@@ -1,5 +1,5 @@
 import chicc/test_util { test, assertEqual, assertTrue, summary }
-import chicc/types { Type, TypeId, RecordField, newTypeId, primitiveType, functionType, recordType, sumType, arrayType, variableType, recursiveType, polyType, tAny, tUnit, tBool, tInt, tFloat, tString, anyTypeId, unitTypeId, boolTypeId, intTypeId, floatTypeId, stringTypeId, arrayTypeId }
+import chicc/types { Type, TypeId, RecordField, newTypeId, primitiveType, functionType, recordType, sumType, arrayType, variableType, recursiveType, polyType, varInvariant, tAny, tUnit, tBool, tInt, tFloat, tString, anyTypeId, unitTypeId, boolTypeId, intTypeId, floatTypeId, stringTypeId, arrayTypeId }
 import chicc/type_writer { encodeType, encodeTypeWithContext, decodeType, clearTyperefCache }
 import std/lang { luaExpr, embedLua }
 
@@ -415,6 +415,22 @@ test("decode typeref caches resolved type") {
     val tag2 = luaExpr("decoded2.tag") as string
     assertEqual(tag1, "record")
     assertEqual(tag2, "record")
+}
+
+test("roundtrip generic variant record preserves typeArgs and variances without typeref") {
+    val phId = newTypeId("m", "p", "Ph")
+    val rec = recordType([phId], [{ name: "n", fieldType: tInt }], ["T"])
+    rec.name = "Ph"
+    rec.typeArgs = [tString]
+    rec.variances = [varInvariant]
+    val encoded = encodeType(rec)
+    val decoded = decodeType(encoded)
+    assertEqual(decoded.tag, "record")
+    assertEqual(decoded.name, "Ph")
+    assertEqual(decoded.typeArgs.size(), 1)
+    assertTrue(decoded.typeArgs[1].typeEquals(tString))
+    assertEqual(decoded.variances.size(), 1)
+    assertEqual(decoded.variances[1], varInvariant)
 }
 
 summary()
