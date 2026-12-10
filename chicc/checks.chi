@@ -1,7 +1,7 @@
 // chicc/chicc/checks.chi
 package chicc/checks
 import std/lang { luaExpr, embedLua }
-import chicc/types { Type, tUnit, typeEquals, typeToStringByName }
+import chicc/types { Type, tUnit, typeEquals, formatTypePair }
 import chicc/unification { newConstraint, unifyFailure }
 import chicc/messages { Message, unrecognizedName, ambiguousName, duplicateGroupMember, groupMemberShadowsName, packageAliasTaken, cannotAccessInternalName, notAFunction, cannotChangeImmutableVariable, typeMismatch, genericError }
 import chicc/ast { exprChildren }
@@ -712,16 +712,15 @@ fn rtWalkExprImpl(expr: any, messages: any) {
                 if typeEquals(actualType as Type, expRet as Type) == false {
                     val constraint = newConstraint(expRet, actualType, luaExpr("expr.section") as any, [])
                     val failure = unifyFailure([constraint])
-                    val expDescr = typeToStringByName(expRet as Type)
-                    val actDescr = typeToStringByName(actualType as Type)
-                    // Instances of one generic data type print alike, so the
-                    // failure names the type arguments that differ instead.
-                    if failure != unit && ((failure as Message).code == "MISSING_ELSE" || expDescr == actDescr) {
+                    val pair = formatTypePair(expRet as Type, actualType as Type)
+                    // When both sides still print alike, keep the unifier's
+                    // more specific failure.
+                    if failure != unit && ((failure as Message).code == "MISSING_ELSE" || pair.expected == pair.actual) {
                         (messages as array[any]).push(failure)
                     } else if failure != unit {
                         val sec = luaExpr("expr.section") as any
                         val cp = rtSectionToCp(sec)
-                        (messages as array[any]).push(typeMismatch(expDescr, actDescr, cp))
+                        (messages as array[any]).push(typeMismatch(pair.expected, pair.actual, cp))
                     }
                 }
             }

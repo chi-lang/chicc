@@ -121,15 +121,16 @@ test("type parameters reject type arguments and empty brackets") {
 
 // --- Type aliases of all shapes (identity, phantom, partial, swap, concrete, recursive) ---
 
-test("generic identity and phantom type aliases enforce arity") {
+test("generic identity and phantom-data type aliases enforce arity") {
     assertEqual(compileErrors("type Id[T] = T\nval x: Id = 1\n"), arityError("Id", 1, 0, 2, 8))
     assertEqual(compileErrors("type Id[T] = T\nval x: Id[int, string] = 1\n"), arityError("Id", 1, 2, 2, 8))
     assertEqual(runCaptured("type Id[T] = T\nval x: Id[int] = 5\nprintln(x + 1)\n"), "6\n")
     assertTrue(compileErrors("type Id[T] = T\nval x: Id[string] = 5\n").startsWith("[TYPE_MISMATCH]"))
 
-    assertEqual(compileErrors("type Phantom[T] = int\nval x: Phantom = 1\n"), arityError("Phantom", 1, 0, 2, 8))
-    assertEqual(compileErrors("type Phantom[T] = int\nval x: Phantom[int, string] = 1\n"), arityError("Phantom", 1, 2, 2, 8))
-    assertEqual(runCaptured("type Phantom[T] = int\nval x: Phantom[string] = 5\nprintln(x + 1)\n"), "6\n")
+    val phDecl = "data Ph[T](n: int)\ntype Phantom[T] = Ph[T]\n"
+    assertEqual(compileErrors("${phDecl}val x: Phantom = Ph(1)\n"), arityError("Phantom", 1, 0, 3, 8))
+    assertEqual(compileErrors("${phDecl}val x: Phantom[int, string] = Ph(1)\n"), arityError("Phantom", 1, 2, 3, 8))
+    assertEqual(runCaptured("${phDecl}val x: Phantom[string] = Ph(5)\nprintln(x.n + 1)\n"), "6\n")
 }
 
 test("non-generic and partially applied aliases over generic types have their own arity") {
@@ -230,11 +231,12 @@ test("cross-package generic and non-generic type aliases and variants enforce ar
             "data pub Box[T](v: T)\n" +
             "data pub IBox(v: int)\n" +
             "data pub Res[T] = pub Ok(v: T) | pub Err(msg: string)\n" +
+            "data pub Ph[T](n: int)\n" +
             "type Pair[A, B] = { first: A, second: B }\n" +
             "type Concrete = Pair[int, string]\n" +
             "type Partial[X] = Pair[X, int]\n" +
             "type Id[T] = T\n" +
-            "type Phantom[T] = int\n"
+            "type Phantom[T] = Ph[T]\n"
         )
         assertEqual(
             compileErrors("package t135/u1\nimport t135/defs { Box }\nval b: Box = Box(1)\n"),
@@ -261,22 +263,22 @@ test("cross-package generic and non-generic type aliases and variants enforce ar
             arityError("Id", 1, 0, 3, 8)
         )
         assertEqual(
-            compileErrors("package t135/u7\nimport t135/defs { Phantom }\nval x: Phantom = 1\n"),
+            compileErrors("package t135/u7\nimport t135/defs { Phantom, Ph }\nval x: Phantom = Ph(1)\n"),
             arityError("Phantom", 1, 0, 3, 8)
         )
         assertEqual(
             runCaptured(
                 "package t135/u8\n" +
-                "import t135/defs { Box, IBox, Res, Ok, Err, Concrete, Partial, Id, Phantom }\n" +
+                "import t135/defs { Box, IBox, Res, Ok, Err, Ph, Concrete, Partial, Id, Phantom }\n" +
                 "val b: Box[int] = Box(1)\n" +
                 "val ib: IBox = IBox(2)\n" +
                 "val r: Res[int] = Ok(3)\n" +
                 "val c: Concrete = { first: 4, second: \"x\" }\n" +
                 "val p: Partial[string] = { first: \"y\", second: 5 }\n" +
                 "val i: Id[int] = 6\n" +
-                "val ph: Phantom[string] = 7\n" +
+                "val ph: Phantom[string] = Ph(7)\n" +
                 "println(r is Ok[int])\n" +
-                "println(b.v + ib.v + c.first + p.second + i + ph)\n"
+                "println(b.v + ib.v + c.first + p.second + i + ph.n)\n"
             ),
             "true\n25\n"
         )

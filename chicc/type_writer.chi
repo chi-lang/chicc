@@ -126,9 +126,10 @@ fn writeLuaTypeImpl(sb: StringBuilder, t: Type) {
         val ids = t.ids
         val idCount = ids.size()
         val useRef = luaExpr("idCount > 0 and (__defining_type_id == nil or not (ids[1].moduleName == __defining_type_id.moduleName and ids[1].packageName == __defining_type_id.packageName and ids[1].name == __defining_type_id.name))") as bool
-        // A generic record carries its type arguments only in its field types;
-        // a typeref would resolve to the uninstantiated declaration.
-        if useRef && t.typeParams.size() == 0 {
+        // A generic record carries its type arguments on the record itself and
+        // in its field types; a typeref would resolve to the uninstantiated
+        // declaration.
+        if useRef && t.typeParams.size() == 0 && t.typeArgs.size() == 0 {
             writeTypeRef(sb, ids)
         } else {
             sb.append("{tag=\"record\",ids=")
@@ -145,6 +146,14 @@ fn writeLuaTypeImpl(sb: StringBuilder, t: Type) {
                 sb.append(",name=\"")
                 sb.append(escapeLua(vname as string))
                 sb.append("\"")
+            }
+            if t.typeArgs.size() > 0 {
+                sb.append(",typeArgs=")
+                writeTypeList(sb, t.typeArgs as array[any])
+            }
+            if t.variances.size() > 0 {
+                sb.append(",variances=")
+                writeStringList(sb, t.variances)
             }
             sb.append("}")
         }
@@ -202,7 +211,7 @@ fn writeLuaTypeImpl(sb: StringBuilder, t: Type) {
         val innerIds = inner.ids
         val innerIdCount = innerIds.size()
         val useRef = luaExpr("innerIdCount > 0 and (__defining_type_id == nil or not (innerIds[1].moduleName == __defining_type_id.moduleName and innerIds[1].packageName == __defining_type_id.packageName and innerIds[1].name == __defining_type_id.name))") as bool
-        if useRef && inner.typeParams.size() == 0 {
+        if useRef && inner.typeParams.size() == 0 && inner.typeArgs.size() == 0 {
             writeTypeRef(sb, innerIds)
         } else {
             sb.append("{tag=\"rec\",var=")
@@ -288,17 +297,16 @@ fn decodeWithExtraIds(tbl: any, base: Type): Type {
 
 var decodeTable: (any) -> Type = { tbl -> tUnit }
 
-fn decodeLuaTypeList(tbl: any): array[Type] {
-    val result = luaExpr("{}") as array[any]
-    val count = luaExpr("tbl.types and #tbl.types or 0") as int
+fn decodeLuaTypeList(raw: any): array[Type] {
+    val result: array[Type] = []
+    if raw == unit { return result }
+    val items = raw as array[any]
     var i = 1
-    while i <= count {
-        val sub = luaExpr("tbl.types[i]") as any
-        val decoded = decodeTable(sub)
-        result.push(decoded)
+    while i <= items.size() {
+        result.push(decodeTable(items[i]))
         i = i + 1
     }
-    luaExpr("result") as array[Type]
+    result
 }
 
 fn decodeLuaFields(tbl: any): array[RecordField] {
@@ -331,7 +339,7 @@ fn decodeTableImpl(tbl: any): Type {
     } else if tag == "any" {
         decodeWithExtraIds(tbl, tAny)
     } else if tag == "fn" {
-        val types = decodeLuaTypeList(tbl)
+        val types = decodeLuaTypeList(tbl.types)
         val tps = decodeLuaStringList(tbl, "typeParams")
         val defs = luaExpr("tbl.defaults") as int
         functionType(types, tps, defs)
@@ -344,6 +352,8 @@ fn decodeTableImpl(tbl: any): Type {
         if vname != unit {
             rec.name = vname as string
         }
+        rec.typeArgs = decodeLuaTypeList(tbl.typeArgs)
+        rec.variances = decodeLuaStringList(tbl, "variances")
         rec
     } else if tag == "sum" {
         // Decode with empty ids, then use sumCreate to restore optionTypeId
