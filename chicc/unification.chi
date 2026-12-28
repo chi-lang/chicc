@@ -275,14 +275,14 @@ fn lowerVariable(v: Type, level: int): Type {
     variableType("${v.name}@${v.level}", level)
 }
 
-// Moves every variable of `t` above `level` down to `level`; tells whether
-// there was any. `t` must be resolved through `uf`, so that its variables
-// are unbound.
+// Moves every variable of `t` above `level` down to `level`, except rigid
+// ones, which are generalized with their fn; tells whether there was any.
+// `t` must be resolved through `uf`, so that its variables are unbound.
 pub fn ufLowerAbove(uf: any, t: Type, level: int): bool {
     val tag = t.tag
     var moved = false
     if tag == "var" {
-        if t.level > level {
+        if t.level > level && !t.rigid {
             ufBind(uf, t, lowerVariable(t, level))
             moved = true
         }
@@ -322,7 +322,7 @@ pub fn ufLowerAbove(uf: any, t: Type, level: int): bool {
 // the inner one is bound, and the variables of `t` from scopes inner to
 // `variable` move down to its level.
 fn ufBindVariable(uf: any, variable: Type, t: Type) {
-    if t.tag == "var" && t.level > variable.level {
+    if t.tag == "var" && !t.rigid && t.level > variable.level {
         ufBind(uf, t, variable)
     } else {
         ufLowerAbove(uf, t, variable.level)
@@ -581,14 +581,16 @@ fn unifyCore(constraints: array[any], uf: any, outerAssumed: Assumed | unit): Me
                 val nc = newConstraint(newExpected, newActual, section, newHistory)
                 queue.insertAt(pos, nc)
             }
-        } else if expected.tag == "var" {
+        } else if expected.tag == "var" && !expected.rigid {
+            // A rigid variable is never bound: it fits only itself, `any`
+            // and a sum that holds it.
             if expected.occursInExcludingSumBranches(actual) {
                 val cp = sectionToCodePoint(section)
                 return infiniteType(expected.name, typeDescr(actual), cp)
             }
             ufBindVariable(uf, expected, actual)
             // No queue rebuild needed — next iteration resolves via union-find
-        } else if actual.tag == "var" {
+        } else if actual.tag == "var" && !actual.rigid {
             if actual.occursInExcludingSumBranches(expected) {
                 val cp = sectionToCodePoint(section)
                 return infiniteType(actual.name, typeDescr(expected), cp)
