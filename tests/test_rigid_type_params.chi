@@ -45,6 +45,11 @@ test("a nested fn in the body sees the type parameter as rigid") {
     assertEqual(compileErrors(src), mismatch("int", "T", 3, 21))
 }
 
+test("a type parameter does not escape through an outer binding") {
+    val src = "package t141/a8\nvar holder = []\nfn put[T](x: T) { holder.push(x) }\nfn get[T](): T { holder[1] }\nput(\"s\")\nval n: int = get()\n"
+    assertEqual(compileErrors(src), "[TYPE_MISMATCH] Expected type is 'T' but got 'a2@1' (line 3, col 30) | [TYPE_MISMATCH] Expected type is 'T' but got 'a2@1' (line 4, col 16)")
+}
+
 // --- Still valid ---
 
 test("identity, wrapping and indexing fns compile and run") {
