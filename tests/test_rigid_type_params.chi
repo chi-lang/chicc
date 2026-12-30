@@ -1,0 +1,80 @@
+import chicc/test_util { test, assertEqual, summary, compileErrors, runCaptured }
+
+// While a generic fn's body is typed, its type parameters are rigid: each
+// fits only itself and `any` (issue #141). Calls still instantiate the fn
+// with fresh variables.
+
+fn mismatch(expected: string, actual: string, line: int, col: int): string {
+    "[TYPE_MISMATCH] Expected type is '$expected' but got '$actual' (line $line, col $col)"
+}
+
+// --- Rejected: a type parameter used as a concrete type ---
+
+test("a type parameter is not an int in its fn body") {
+    val src = "package t141/a1\nfn bad[T](x: T): int { (x: int) }\nprintln(bad(\"s\"))\n"
+    assertEqual(compileErrors(src), mismatch("int", "T", 2, 25))
+}
+
+test("a value of a type parameter does not build a generic data of int") {
+    val src = "package t141/a2\ndata Box[T](value: T)\nfn bad[T](x: T): Box[int] { Box(x) }\nprintln(bad(\"s\").value + 1)\n"
+    assertEqual(compileErrors(src), mismatch("Box[int]", "Box[T]", 3, 27))
+}
+
+test("a generic call does not turn a type parameter into a string") {
+    val src = "package t141/a3\nfn h[T](x: T): T { x }\nfn k[T](x: T): string { h(x) }\nprintln(k(5))\n"
+    assertEqual(compileErrors(src), mismatch("string", "T", 3, 23))
+}
+
+test("an is test does not narrow a type parameter") {
+    val src = "package t141/a4\nfn g[T](x: T): int { if x is int { x + 1 } else { 0 } }\nprintln(g(\"s\"))\n"
+    assertEqual(compileErrors(src), mismatch("T", "int", 2, 40))
+}
+
+test("two type parameters of one fn are different types") {
+    val src = "package t141/a5\nfn swap[A, B](a: A, b: B): A { b }\nprintln(swap(1, 2))\n"
+    assertEqual(compileErrors(src), mismatch("A", "B", 2, 30))
+}
+
+test("a lambda in the body sees the type parameter as rigid") {
+    val src = "package t141/a6\nfn bad[T](x: T): int {\n    val f = { -> (x: int) }\n    f()\n}\nprintln(bad(\"s\"))\n"
+    assertEqual(compileErrors(src), mismatch("int", "T", 3, 19))
+}
+
+test("a nested fn in the body sees the type parameter as rigid") {
+    val src = "package t141/a7\nfn bad[T](x: T): int {\n    fn inner(): int { x }\n    inner()\n}\nprintln(bad(\"s\"))\n"
+    assertEqual(compileErrors(src), mismatch("int", "T", 3, 21))
+}
+
+test("a type parameter does not escape through an outer binding") {
+    val src = "package t141/a8\nvar holder = []\nfn put[T](x: T) { holder.push(x) }\nfn get[T](): T { holder[1] }\nput(\"s\")\nval n: int = get()\n"
+    assertEqual(compileErrors(src), "[TYPE_MISMATCH] Expected type is 'T' but got 'a2@1' (line 3, col 30) | [TYPE_MISMATCH] Expected type is 'T' but got 'a2@1' (line 4, col 16)")
+}
+
+// --- Still valid ---
+
+test("identity, wrapping and indexing fns compile and run") {
+    val src = "package t141/b1\ndata Box[T](value: T)\nfn id[T](x: T): T { x }\nfn wrap[T](x: T): Box[T] { Box(x) }\nfn first[T](xs: array[T]): T { xs[1] }\nprint(\"\${id(5) + 1} \${wrap(\"s\").value} \${first([2, 3]) * 2}\")\n"
+    assertEqual(runCaptured(src), "6 s 4")
+}
+
+test("a generic fn calls itself at its own and at another type") {
+    val src = "package t141/b2\nfn len[T](xs: array[T], i: int): int { if i > xs.size() { i - 1 } else { len(xs, i + 1) } }\nfn show[T](x: T, again: bool): string { if again { show(\"s\", false) } else { \"ok\" } }\nprint(\"\${len([1, 2, 3], 1)} \${show(1, true)}\")\n"
+    assertEqual(runCaptured(src), "3 ok")
+}
+
+test("a type parameter fits any and a cast takes it to a concrete type") {
+    val src = "package t141/b3\nfn toAny[T](x: T): any { x }\nfn g[T](x: T): int { if x is int { (x as int) + 1 } else { 0 } }\nprint(\"\${toAny(1)} \${g(4)} \${g(\"s\")}\")\n"
+    assertEqual(runCaptured(src), "1 5 0")
+}
+
+test("a lambda in the body may annotate its parameter with the type parameter") {
+    val src = "package t141/b4\nfn twice[T](x: T): array[T] {\n    val f = { y: T -> [y, x] }\n    f(x)\n}\nprint(\"\${twice(1).size()}\")\n"
+    assertEqual(runCaptured(src), "2")
+}
+
+test("non-generic code infers the result of generic calls") {
+    val src = "package t141/b5\nfn id[T](x: T): T { x }\nfn pair[A, B](a: A, b: B): { a: A, b: B } { { a: a, b: b } }\nfn main(): string {\n    val n = id(5) + 1\n    val p = pair(1, \"s\")\n    val s: string = id(p.b)\n    \"\$n \${p.a + 1} \$s\"\n}\nprint(main())\n"
+    assertEqual(runCaptured(src), "6 2 s")
+}
+
+summary()
