@@ -327,25 +327,37 @@ fn aliasTypeParams(alias: any): array[string] {
     if holderParams != unit { holderParams as array[string] } else { [] }
 }
 
+// A type parameter of a generic fn, rigid at the level its fn declares it.
+type RigidVar = { name: string, level: int }
+
+// The innermost of the type parameters called `name`.
+fn findRigidVar(rigidVars: array[RigidVar], name: string): RigidVar | unit {
+    var i = rigidVars.size()
+    while i >= 1 {
+        if rigidVars[i].name == name { return rigidVars[i] }
+        i = i - 1
+    }
+    unit
+}
+
 pub fn resolveType(typeTable: TypeTable, typeSchemeVars: array[string], ref: any, level: int): Type {
-    resolveTypeIn(typeTable, typeSchemeVars, false, ref, level)
+    resolveRigidType(typeTable, typeSchemeVars, [], ref, level)
 }
 
-// Like resolveType, but `typeSchemeVars` become rigid variables: the type
-// parameters of a generic fn, as its signature and body see them.
-pub fn resolveRigidType(typeTable: TypeTable, typeSchemeVars: array[string], ref: any, level: int): Type {
-    resolveTypeIn(typeTable, typeSchemeVars, true, ref, level)
-}
-
-fn resolveTypeIn(typeTable: TypeTable, typeSchemeVars: array[string], rigid: bool, ref: any, level: int): Type {
+// Like resolveType, but the names in `rigidVars` become rigid variables:
+// they are the type parameters of the generic fns `ref` is in, innermost last.
+pub fn resolveRigidType(typeTable: TypeTable, typeSchemeVars: array[string], rigidVars: array[RigidVar], ref: any, level: int): Type {
     val tag = ref.trTag()
 
     if tag == "TypeParameterRef" {
         variableType(ref.trName(), level)
     } else if tag == "TypeNameRef" {
         val name = ref.trName()
-        if arrayContains(typeSchemeVars, name) {
-            if rigid { rigidVariableType(name, level) } else { variableType(name, level) }
+        val rigidVar = findRigidVar(rigidVars, name)
+        if rigidVar != unit {
+            rigidVariableType(name, rigidVar.level)
+        } else if arrayContains(typeSchemeVars, name) {
+            variableType(name, level)
         } else if name == "any" {
             tAny
         } else if name == "string" {
@@ -388,7 +400,7 @@ fn resolveTypeIn(typeTable: TypeTable, typeSchemeVars: array[string], rigid: boo
         val refSec = if ref.trSection() != unit { ref.trSection() } else { baseRef.trSection() }
         if baseTag == "TypeNameRef" {
             val baseName = baseRef.trName()
-            if arrayContains(typeSchemeVars, baseName) || isPrimitiveTypeName(baseName) {
+            if findRigidVar(rigidVars, baseName) != unit || arrayContains(typeSchemeVars, baseName) || isPrimitiveTypeName(baseName) {
                 typeTable.messages.push(typeArityError(baseName, 0, actualCount, sectionCodePoint(refSec)))
                 tAny
             } else if baseName == "array" {
@@ -397,7 +409,7 @@ fn resolveTypeIn(typeTable: TypeTable, typeSchemeVars: array[string], rigid: boo
                     tAny
                 } else {
                     val elemRef = typeParams[1]
-                    val elemType = resolveTypeIn(typeTable, typeSchemeVars, rigid, elemRef, level)
+                    val elemType = resolveRigidType(typeTable, typeSchemeVars, rigidVars, elemRef, level)
                     arrayType(elemType, typeSchemeVars)
                 }
             } else {
@@ -418,7 +430,7 @@ fn resolveTypeIn(typeTable: TypeTable, typeSchemeVars: array[string], rigid: boo
                             while pi <= paramCount {
                                 val paramName = paramNames[pi]
                                 val actualRef = typeParams[pi]
-                                val actualType = resolveTypeIn(typeTable, typeSchemeVars, rigid, actualRef, level)
+                                val actualType = resolveRigidType(typeTable, typeSchemeVars, rigidVars, actualRef, level)
                                 val varType = variableType(paramName, 1)
                                 replacements.push({ variable: varType, replacement: actualType })
                                 pi = pi + 1
@@ -427,22 +439,22 @@ fn resolveTypeIn(typeTable: TypeTable, typeSchemeVars: array[string], rigid: boo
                         }
                     }
                 } else {
-                    resolveTypeIn(typeTable, typeSchemeVars, rigid, baseRef, level)
+                    resolveRigidType(typeTable, typeSchemeVars, rigidVars, baseRef, level)
                 }
             }
         } else {
-            resolveTypeIn(typeTable, typeSchemeVars, rigid, baseRef, level)
+            resolveRigidType(typeTable, typeSchemeVars, rigidVars, baseRef, level)
         }
     } else if tag == "FunctionTypeRef" {
         val retRef = ref.trReturnType()
         val argRefs = ref.trArgumentTypeRefs()
-        val resolvedReturnType = resolveTypeIn(typeTable, typeSchemeVars, rigid, retRef, level)
+        val resolvedReturnType = resolveRigidType(typeTable, typeSchemeVars, rigidVars, retRef, level)
         var resolvedTypes: array[any] = []
         var i = 1
         val argCount = argRefs.size()
         while i <= argCount {
             val argRef = argRefs[i]
-            val resolved = resolveTypeIn(typeTable, typeSchemeVars, rigid, argRef, level)
+            val resolved = resolveRigidType(typeTable, typeSchemeVars, rigidVars, argRef, level)
             resolvedTypes.push(resolved)
             i = i + 1
         }
@@ -451,8 +463,8 @@ fn resolveTypeIn(typeTable: TypeTable, typeSchemeVars: array[string], rigid: boo
     } else if tag == "SumTypeRef" {
         val lhsRef = ref.trLhs()
         val rhsRef = ref.trRhs()
-        val lhsType = resolveTypeIn(typeTable, typeSchemeVars, rigid, lhsRef, level)
-        val rhsType = resolveTypeIn(typeTable, typeSchemeVars, rigid, rhsRef, level)
+        val lhsType = resolveRigidType(typeTable, typeSchemeVars, rigidVars, lhsRef, level)
+        val rhsType = resolveRigidType(typeTable, typeSchemeVars, rigidVars, rhsRef, level)
         sumType([], lhsType, rhsType, typeSchemeVars)
     } else if tag == "RecordTypeRef" {
         val fieldRefs = ref.trFields()
@@ -463,7 +475,7 @@ fn resolveTypeIn(typeTable: TypeTable, typeSchemeVars: array[string], rigid: boo
             val fieldRef = fieldRefs[i]
             val fieldName = luaExpr("fieldRef.name") as string
             val fieldTypeRef = luaExpr("fieldRef.typeRef") as any
-            val resolvedFieldType = resolveTypeIn(typeTable, typeSchemeVars, rigid, fieldTypeRef, level)
+            val resolvedFieldType = resolveRigidType(typeTable, typeSchemeVars, rigidVars, fieldTypeRef, level)
             val field = luaExpr("{ name = fieldName, fieldType = resolvedFieldType }") as any
             resolvedFields.push(field)
             i = i + 1

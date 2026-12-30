@@ -77,4 +77,106 @@ test("non-generic code infers the result of generic calls") {
     assertEqual(runCaptured(src), "6 2 s")
 }
 
+// --- Nested fns: the enclosing fn's type parameters in a signature (issue #188) ---
+
+test("a nested fn names the enclosing fn's type parameter in its signature") {
+    val src = "package t188/a1\nfn g[T](x: T): array[T] {\n    fn pair(y: T): array[T] { [y, x] }\n    pair(x)\n}\nprint(\"\${g(\"s\").size()}\")\n"
+    assertEqual(runCaptured(src), "2")
+}
+
+test("the enclosing fn's type parameter stays rigid in a nested fn") {
+    val src = "package t188/a2\nfn g[T](x: T): int {\n    fn inner(y: T): int { y }\n    inner(x)\n}\nprintln(g(1))\n"
+    assertEqual(compileErrors(src), mismatch("int", "T", 3, 25))
+}
+
+test("a call of a nested fn does not instantiate the enclosing fn's type parameter") {
+    val src = "package t188/a3\nfn g[T](x: T): int {\n    fn inner[U](y: T, u: U): int { 1 }\n    inner(\"s\", 1)\n}\nprintln(g(\"s\"))\n"
+    assertEqual(compileErrors(src), mismatch("T", "string", 4, 10))
+}
+
+test("a nested fn's own type parameter shadows the enclosing one") {
+    val src = "package t188/a4\nfn g[T](x: T): string {\n    fn id[T](y: T): T { y }\n    val n: int = id(1)\n    val t: T = id(x)\n    \"\$n \$t\"\n}\nprint(g(\"s\"))\n"
+    assertEqual(runCaptured(src), "1 s")
+}
+
+test("a shadowing type parameter is not the enclosing one") {
+    val src = "package t188/a5\nfn g[T](x: T): T {\n    fn bad[T](y: T): T { x }\n    bad(x)\n}\nprintln(g(1))\n"
+    assertEqual(compileErrors(src), mismatch("T", "T", 3, 24))
+}
+
+test("a nested generic fn uses its own type parameter and the enclosing one") {
+    val src = "package t188/a6\nfn g[T](x: T): string {\n    fn pair[U](y: T, u: U): { a: T, b: U } { { a: y, b: u } }\n    val p = pair(x, 1)\n    val q = pair(p.a, \"s\")\n    val t: T = q.a\n    val n: int = p.b\n    val s: string = q.b\n    \"\$t \$n \$s\"\n}\nprint(g(true))\n"
+    assertEqual(runCaptured(src), "true 1 s")
+}
+
+test("a fn nested two levels deep uses the type parameters of both enclosing fns") {
+    val src = "package t188/a7\nfn a[T](x: T): string {\n    fn b[U](u: U): string {\n        fn c(t: T, v: U): array[T | U] { [t, v] }\n        val r = c(x, u)\n        \"\${r[1]} \${r[2]}\"\n    }\n    \"\${b(1)} \${b(\"z\")}\"\n}\nprint(a(true))\n"
+    assertEqual(runCaptured(src), "true 1 true z")
+}
+
+test("mutually recursive nested fns use the enclosing fn's type parameter") {
+    val src = "package t188/a8\nfn g[T](x: T, n: int): T {\n    fn even(y: T, n: int): T { if n == 0 { y } else { odd(y, n - 1) } }\n    fn odd(y: T, n: int): T { if n == 0 { x } else { even(y, n - 1) } }\n    even(x, n)\n}\nprint(g(\"s\", 3))\n"
+    assertEqual(runCaptured(src), "s")
+}
+
+test("the enclosing fn's type parameter takes no type arguments in a nested fn") {
+    val src = "package t188/a9\nfn g[T](x: T): int {\n    fn inner(y: T[int]): int { 1 }\n    1\n}\nprintln(g(1))\n"
+    assertEqual(compileErrors(src), "[TYPE_ARITY_ERROR] Type 'T' does not take type arguments (line 3, col 17)")
+}
+
+// --- Generic fns declared in lambdas, when cases and handle bodies (issue #189) ---
+
+test("a generic fn declared in a lambda is called at two types") {
+    val src = "package t189/a1\nval f = {\n    fn id[T](x: T): T { x }\n    \"\${id(1)}\${id(\"a\")}\"\n}\nprint(f())\n"
+    assertEqual(runCaptured(src), "1a")
+}
+
+test("a generic fn declared in a when case is called at two types") {
+    val src = "package t189/a2\nval s = when {\n    true -> {\n        fn id[T](x: T): T { x }\n        \"\${id(2)}\${id(\"b\")}\"\n    }\n    else -> \"\"\n}\nprint(s)\n"
+    assertEqual(runCaptured(src), "2b")
+}
+
+test("a generic fn declared in a handle body is called at two types") {
+    val src = "package t189/a3\nval s = handle {\n    fn id[T](x: T): T { x }\n    \"\${id(3)}\${id(\"c\")}\"\n} with { }\nprint(s)\n"
+    assertEqual(runCaptured(src), "3c")
+}
+
+test("a generic fn declared in a default value or a weave is called at two types") {
+    val body = "{ fn id[T](x: T): T { x }\n    \"\${id(4)}\${id(\"d\")}\" }"
+    val src = "package t189/a4\nfn k(f: () -> string = $body): string { f() }\nval w = 1 ~> when { _ == 1 -> $body\n    else -> \"\" }\nval v = (when { true -> $body\n    else -> \"\" }) ~> \"\${_}!\"\nprint(\"\${k()} \$w \$v\")\n"
+    assertEqual(runCaptured(src), "4d 4d 4d!")
+}
+
+test("mutually recursive generic fns in a lambda are called at two types") {
+    val src = "package t189/a5\nval f = {\n    fn even[T](x: T, n: int): string { if n == 0 { \"e\$x\" } else { odd(x, n - 1) } }\n    fn odd[T](x: T, n: int): string { if n == 0 { \"o\$x\" } else { even(x, n - 1) } }\n    \"\${even(1, 2)} \${even(\"z\", 3)}\"\n}\nprint(f())\n"
+    assertEqual(runCaptured(src), "e1 oz")
+}
+
+test("a generic fn declared in a lambda, when case or handle body of a generic fn is called at two types") {
+    val src = "package t189/a6\nfn outer[T](x: T): string {\n    val a = {\n        fn first[U](u: U, t: T): U { u }\n        \"\${first(1, x)}\${first(\"a\", x)}\"\n    }\n    val b = when {\n        true -> {\n            fn id[T](u: T): T { u }\n            val t: T = id(x)\n            \"\${id(2)}\${id(\"b\")}\$t\"\n        }\n        else -> \"\"\n    }\n    val c = handle {\n        fn first[U](u: U, t: T): U { u }\n        \"\${first(3, x)}\${first(\"c\", x)}\"\n    } with { }\n    \"\${a()} \$b \$c\"\n}\nprint(outer(true))\n"
+    assertEqual(runCaptured(src), "1a 2btrue 3c")
+}
+
+test("a generic fn that ends a lambda or a handle body is its value") {
+    val src = "package t189/a7\nval f = { fn id[T](x: T): T { x } }\nval g = handle { fn id[T](x: T): T { x } } with { }\nprint(\"\${f()(5)} \${f()(\"s\")} \${g(6)}\")\n"
+    assertEqual(runCaptured(src), "5 s 6")
+}
+
+test("a type parameter of a fn declared in a lambda or a when case is rigid") {
+    val inLambda = "package t189/b1\nval f = {\n    fn bad[T](x: T): int { x }\n    bad(\"s\")\n}\n"
+    assertEqual(compileErrors(inLambda), mismatch("int", "T", 3, 26))
+    val inWhen = "package t189/b2\nval w = when {\n    true -> {\n        fn bad[T](x: T): int { x }\n        bad(\"s\")\n    }\n    else -> 1\n}\n"
+    assertEqual(compileErrors(inWhen), mismatch("int", "T", 4, 30))
+}
+
+test("a type parameter of a fn declared in a lambda does not escape through the lambda's binding") {
+    val src = "package t189/b3\nval f = {\n    val holder = []\n    fn put[T](x: T) { holder.push(x) }\n    put(\"s\")\n}\n"
+    assertEqual(compileErrors(src).contains("Expected type is 'T' but got"), true)
+}
+
+test("a type parameter of a fn declared in a lambda does not escape through the lambda's parameter") {
+    val src = "package t189/b4\nval f = { y ->\n    fn bad[T](x: T): T { y }\n    bad(\"s\")\n}\n"
+    assertEqual(compileErrors(src).contains("Expected type is 'T' but got"), true)
+}
+
 summary()

@@ -740,7 +740,14 @@ fn typeTermImpl(term: any, level: int, constraints: any): Type {
                     for scheme in memberSchemes { pendingGroupMembers.remove(scheme) }
                     i = last + 1
                 }
-                lastItemType
+                // A fn declared last is the block's value: a use of the fn,
+                // so its type parameters do not escape through it.
+                val lastItem = items[bodyCount]
+                if lastItem.isNamedFn {
+                    icGetTargetType(lastItem.target, level + 1, lastItem.section)
+                } else {
+                    lastItemType
+                }
             })
             lastType
         }

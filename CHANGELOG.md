@@ -31,6 +31,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A lambda or array literal gets its expected type wherever that type is known, not only in `val x: T = ...`: in a `return` value, an `if`/`when` branch, a call argument, a default value, an assignment, an array value or a record field, also through a sum with one array or fn branch and a generic alias. `fn g(): array[X | Y] { [X(1), Y(2, 3)] }` no longer fails with `Expected type is 'X' but got 'Y'`. A generic array alias takes its type argument (`val o: Arr[int] = ["s"]` is a `TYPE_MISMATCH`), and a mismatched `return` names both types instead of `'fn' but got 'fn'` ([#133]).
 - Assigning another package's `pub var` works through a package alias, `import ./st as s` then `s.n = 7`, instead of failing with an internal error, and assigning a `pub val` or `pub fn` that way reports `CANNOT_CHANGE_IMMUTABLE` like the name-imported form. A file or REPL line whose only use of a package is an assignment to its variable (`n = 5`) no longer fails at runtime with `attempt to index global`. A top-level `val`, `var`, `fn`, `effect` or `data` constructor named like a package alias imported in the same file is a `DUPLICATE_NAME` error at the declaration, for example `var m = { pi: 0.0 }` after `import std/math as m`, where `m.pi = 1.0` used to write the variable and `m.pi` read the package. Locals and parameters still shadow an alias ([#148]).
 - A runtime error in a function of an imported package reports that package's Chi source line instead of the generated Lua line, also when another package or a REPL line calls it and in `chi build` executables: `Runtime error: dep.chi:7: attempt to call local 'f' (a nil value)` instead of `dep.chi:4:` ([#149]).
+- A fn nested in a generic fn can name the enclosing fn's type parameters in its signature and body: inside `fn g[T](x: T): array[T]`, `fn pair(y: T): array[T] { [y, x] }` compiles instead of failing with `UNKNOWN_TYPE`. They stay rigid there, and a type parameter that the nested fn declares itself shadows an enclosing one of the same name ([#188]).
+- A generic fn declared in a lambda, a `when` case, a `handle` body or any other block of a value (`val f = { ... }`, a default value, a `~>`) can be called at two types, like one declared directly in a named fn's body: `val f = { fn id[T](x: T): T { x } "${id(1)}${id("a")}" }` no longer fails with `TYPE_MISMATCH` ([#189]).
 
 ## [0.3.0] - 2026-12-04
 
@@ -229,3 +231,5 @@ Initial self-hosted release.
 [#149]: https://github.com/chi-lang/chicc/issues/149
 [#150]: https://github.com/chi-lang/chicc/issues/150
 [#161]: https://github.com/chi-lang/chicc/issues/161
+[#188]: https://github.com/chi-lang/chicc/issues/188
+[#189]: https://github.com/chi-lang/chicc/issues/189
