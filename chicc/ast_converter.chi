@@ -7,13 +7,14 @@ import chicc/messages { unboundNameError, nonUniformDataReference }
 import chicc/types { Type, TypeId, RecordField, rebuildRecordWithArgs, varCovariant, varContravariant, varInvariant, tAny, tUnit, tBool, tInt, tFloat, tString, variableType, functionType, recordType, sumType, arrayType, recursiveType, polyType, occursIn, newTypeId, variantNameOf, sumListTypes }
 import chicc/ast { Expr, Target, FnParam, HandleCase, ExprField, localTarget, localTargetWithMutability, packageTarget, packageTargetWithMutability, setExprType, atomExpr, interpolatedStringExpr, createRecordExpr, createVariantExpr, createArrayExpr, variableAccessExpr, fieldAccessExpr, fieldAssignmentExpr, variableAssignmentExpr, declarationExpr, fnExpr, blockExpr, fnCallExpr, ifElseExpr, infixOpExpr, prefixOpExpr, castExpr_, annotationExpr, whileLoopExpr, forLoopExpr, breakExpr, continueExpr, indexOpExpr, indexedAssignmentExpr, isExpr, effectDefinitionExpr, handleExpr, returnExpr, newHandleCase, newExprField, newFnParam }
 import chicc/parse_ast { ParseAst, ParseProgram, ParseTypeAlias, ParseVariantTypeDefinition, VariantConstructor, namedFnRunEnd, paArguments, paArrayValues, paBody, paBoolValue, paCallee, paCondition, paEffectCases, paElseBody, paElseCase, paFloatValue, paForBody, paForInit, paForState, paForVars, paFormalArguments, paFuncBody, paHandleBody, paIndexExpr, paIndexValue, paInterpValue, paIsMutable, paIsPublic, paIterable, paLeft, paLongValue, paLoopBody, paMemberName, paMemberSection, paName, paOp, paOpTemplate, paParts, paReceiver, paReceiverName, paRecordFields, paReturnTypeRef, paReturnValue, paRight, paSection, paStringValue, paSymbolName, paTag, paThenBody, paTypeParameters, paTypeRef, paValue, paVariable, paVariableName, paWhenCases }
-import chicc/symbols { FnSymbolTable, Symbol, newFnSymbolTable, fstAddLocal, fstAddArgument, fstGet, fstRemove, newSymbol, ctGetLocalSymbol, ctDefineSymbol, ctRemoveSymbol, ctGetAliasedPackage, lookupLoadedPublicSymbol, CompileTables, TypeTable, resolveType, resolveRigidType, arrayContains }
+import chicc/symbols { FnSymbolTable, Symbol, newFnSymbolTable, fstAddLocal, fstAddArgument, fstGet, fstRemove, newSymbol, ctGetLocalSymbol, ctDefineSymbol, ctRemoveSymbol, ctGetAliasedPackage, lookupLoadedPublicSymbol, CompileTables, TypeTable, RigidVar, resolveType, resolveRigidType, arrayContains }
 
 // --- State (module-level mutable variables) ---
 
 var currentFnSymbolTable: any = unit
 var currentTypeSchemeVars: array[string] = []
-var typeSchemeVarsRigid = false
+// The type parameters of the enclosing generic fns, innermost last.
+var currentRigidVars: array[RigidVar] = []
 var typeSchemeLevel: any = unit
 var currentTypeLevel: int = 0
 var nextTempVarId: int = 0
@@ -31,11 +32,14 @@ fn effectiveTypeLevel(): int {
 
 // The type an annotation names, with the current type scheme variables.
 fn resolveSchemeType(tt: any, ref: any): Type {
-    if typeSchemeVarsRigid {
-        resolveRigidType(tt, currentTypeSchemeVars, ref, effectiveTypeLevel())
-    } else {
-        resolveType(tt, currentTypeSchemeVars, ref, effectiveTypeLevel())
-    }
+    resolveRigidType(tt, currentTypeSchemeVars, currentRigidVars, ref, effectiveTypeLevel())
+}
+
+fn withRigidVars(names: array[string], level: int): array[RigidVar] {
+    val result: array[RigidVar] = []
+    for v in currentRigidVars { result.push(v) }
+    for name in names { result.push({ name: name, level: level }) }
+    result
 }
 
 fn nextTempVarName(): string {
@@ -234,7 +238,7 @@ fn convertEffectDefinition(node: any, pkg: any, tables: any): Expr {
     // Save and set type scheme
     val prevTypeSchemeVars = currentTypeSchemeVars
     val prevTypeSchemeLevel = typeSchemeLevel
-    val prevTypeSchemeVarsRigid = typeSchemeVarsRigid
+    val prevRigidVars = currentRigidVars
 
     var tpNames: array[string] = []
     var tpIdx = 1
@@ -247,7 +251,7 @@ fn convertEffectDefinition(node: any, pkg: any, tables: any): Expr {
     }
     currentTypeSchemeVars = tpNames
     typeSchemeLevel = currentTypeLevel
-    typeSchemeVarsRigid = false
+    currentRigidVars = []
 
     val tt = getTypeTable(tables)
 
@@ -282,7 +286,7 @@ fn convertEffectDefinition(node: any, pkg: any, tables: any): Expr {
     // Restore type scheme
     currentTypeSchemeVars = prevTypeSchemeVars
     typeSchemeLevel = prevTypeSchemeLevel
-    typeSchemeVarsRigid = prevTypeSchemeVarsRigid
+    currentRigidVars = prevRigidVars
 
     val modName = luaExpr("pkg.moduleName") as string
     val pkgName = luaExpr("pkg.packageName") as string
@@ -562,10 +566,10 @@ fn fnSignature(node: any, tables: any): FnSignature {
     val tpNames = typeParamNames(node)
     val prevTypeSchemeVars = currentTypeSchemeVars
     val prevTypeSchemeLevel = typeSchemeLevel
-    val prevTypeSchemeVarsRigid = typeSchemeVarsRigid
+    val prevRigidVars = currentRigidVars
     currentTypeSchemeVars = tpNames
     typeSchemeLevel = currentTypeLevel + 1
-    typeSchemeVarsRigid = true
+    currentRigidVars = withRigidVars(tpNames, currentTypeLevel + 1)
 
     val tt = getTypeTable(tables)
     var paramTypes: array[any] = []
@@ -606,7 +610,7 @@ fn fnSignature(node: any, tables: any): FnSignature {
 
     currentTypeSchemeVars = prevTypeSchemeVars
     typeSchemeLevel = prevTypeSchemeLevel
-    typeSchemeVarsRigid = prevTypeSchemeVarsRigid
+    currentRigidVars = prevRigidVars
     { typeParams: tpNames, paramTypes: paramTypes, returnType: returnType as Type, funcType: funcType, defaultArgCount: defaultArgCount }
 }
 
@@ -622,10 +626,10 @@ fn convertNamedFnBody(node: any, sig: FnSignature, fnTarget: Target, pkg: any, t
 
     val prevTypeSchemeVars = currentTypeSchemeVars
     val prevTypeSchemeLevel = typeSchemeLevel
-    val prevTypeSchemeVarsRigid = typeSchemeVarsRigid
+    val prevRigidVars = currentRigidVars
     currentTypeSchemeVars = sig.typeParams
     typeSchemeLevel = currentTypeLevel + 1
-    typeSchemeVarsRigid = true
+    currentRigidVars = withRigidVars(sig.typeParams, currentTypeLevel + 1)
 
     // Create FnSymbolTable for the function
     val parentFst = currentFnSymbolTable
@@ -666,7 +670,7 @@ fn convertNamedFnBody(node: any, sig: FnSignature, fnTarget: Target, pkg: any, t
     // Restore type scheme state
     currentTypeSchemeVars = prevTypeSchemeVars
     typeSchemeLevel = prevTypeSchemeLevel
-    typeSchemeVarsRigid = prevTypeSchemeVarsRigid
+    currentRigidVars = prevRigidVars
 
     val defaults: any = if defaultArgCount > 0 { defaultArgs } else { unit }
     val fnBody = fnExpr(params as array[FnParam], defaults, body as Expr, sec as Section | unit)
