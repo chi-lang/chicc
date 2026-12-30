@@ -533,8 +533,10 @@ fn convertLambdaImpl(node: any, pkg: any, tables: any): Expr {
     val retVar = variableType("_ret", 1)
     fnTypes.push(retVar)
 
-    // Convert body
+    // Typed as a block, one level in
+    currentTypeLevel = currentTypeLevel + 1
     val bodyExprs = convertStatements(bodyNodes, pkg, tables)
+    currentTypeLevel = currentTypeLevel - 1
 
     currentFnSymbolTable = prevFst
 
@@ -637,6 +639,9 @@ fn convertNamedFnBody(node: any, sig: FnSignature, fnTarget: Target, pkg: any, t
     val prevFst = currentFnSymbolTable
     currentFnSymbolTable = fst
 
+    // The fn, with its default values, is typed one level in
+    currentTypeLevel = currentTypeLevel + 1
+
     // Add arguments to the fn symbol table and build params
     var params: array[any] = []
     val defaultArgs: Map[string, any] = emptyMap()
@@ -660,8 +665,6 @@ fn convertNamedFnBody(node: any, sig: FnSignature, fnTarget: Target, pkg: any, t
         i = i + 1
     }
 
-    // Convert body with incremented type level
-    currentTypeLevel = currentTypeLevel + 1
     val body: any = convert(funcBodyNode, pkg, tables)
     currentTypeLevel = currentTypeLevel - 1
 
@@ -797,9 +800,9 @@ fn convertNameDeclarationImpl(node: any, pkg: any, tables: any): Expr {
     val typeRef: any = node.paTypeRef()
     val valNode: any = node.paValue()
 
-    val val_ = convert(valNode, pkg, tables)
-
+    // The value is typed one level in
     currentTypeLevel = currentTypeLevel + 1
+    val val_ = convert(valNode, pkg, tables)
 
     var expType: any = unit
     if typeRef != unit {
@@ -953,7 +956,11 @@ fn convertWeaveImpl(node: any, pkg: any, tables: any): Expr {
     val valNode: any = node.paValue()
     val templateNode: any = node.paOpTemplate()
 
+    // Typed as a block that declares a temp variable: the template one level
+    // in, the variable's value two
+    currentTypeLevel = currentTypeLevel + 2
     val inputValue: any = convert(valNode, pkg, tables)
+    currentTypeLevel = currentTypeLevel - 1
     val tempVarName = nextTempVarName()
 
     // Create temp variable declaration
@@ -968,6 +975,7 @@ fn convertWeaveImpl(node: any, pkg: any, tables: any): Expr {
     weaveInput = readVar
     val filledTemplate: any = convert(templateNode, pkg, tables)
     weaveInput = prevWeaveInput
+    currentTypeLevel = currentTypeLevel - 1
 
     blockExpr([tempDecl as Expr, filledTemplate as Expr], sec as Section | unit)
 }
